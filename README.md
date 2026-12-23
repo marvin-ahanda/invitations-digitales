@@ -75,7 +75,7 @@ node outils/embarquer.cjs
 cd dist/embarque && npx cf deploy
 ```
 
-Le site est identique, mais chaque fichier compte dans les 100 000 requêtes par jour. Un `npm run deploy` ordinaire suffit pour revenir aux fichiers gratuits.
+Le site est identique, mais chaque fichier compte dans les 100 000 requêtes par jour : environ 14 requêtes par invité, donc 7 000 invités par jour. Un `npm run deploy` ordinaire suffit pour revenir aux fichiers gratuits.
 
 ### Tenir dans l'offre gratuite
 
@@ -90,11 +90,12 @@ L'application est conçue pour l'offre gratuite de Cloudflare. Ses limites :
 
 Au-delà d'une limite quotidienne, le site affiche une erreur jusqu'à minuit (heure UTC). Rien n'est facturé et aucune donnée n'est perdue.
 
-Mesuré en local, une page demande de 1 à 4 ms de calcul, et de 4 à 14 ms à la première visite après une pause. L'export de 2 000 invités en demande 9, et 21 la première fois. Cloudflare tolère les dépassements rares. Pour rester sous la limite :
+Mesuré sur Cloudflare, une page demande en général de 1 à 5 ms de calcul. Les dépassements sont rares, et Cloudflare les tolère : une liste de 2 000 invités monte parfois à 14 ms, l'export de 2 000 invités demande de 11 à 20 ms et l'import de 1 770 invités 28 ms. Pour rester sous la limite :
 
 - le mot de passe est transformé en clé par le navigateur (`public/js/compte.js`), un calcul trop long pour le serveur ;
-- la base cherche, trie et découpe la liste des invités ;
-- `src/index.tsx` rend un carton au démarrage, pour préparer les dates et l'affichage avant la première visite.
+- la base cherche, trie et découpe la liste des invités, et l'événement arrive dans le même aller-retour ;
+- le QR code a un masque fixe (`src/vues/carton.tsx`) : comparer les huit possibles coûtait plus que toute la page ;
+- `src/index.tsx` affiche les écrans courants au démarrage, pour préparer les dates et l'affichage avant la première visite.
 
 ### E-mails de « Mot de passe oublié »
 
