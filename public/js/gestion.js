@@ -29,10 +29,11 @@ document.addEventListener("visibilitychange", () => {
 // Prépare l'image montrée par WhatsApp quand le carton a changé.
 const zone = document.querySelector("[data-apercu]");
 if (zone) {
-	const f = new FormData();
-	f.set("version", zone.dataset.version);
-	f.set("image", await carre(zone.querySelector("[data-image]")), "apercu.jpg");
-	const r = await fetch(zone.dataset.apercu, { method: "POST", body: f });
+	const r = await fetch(zone.dataset.apercu, {
+		method: "POST",
+		headers: { "Content-Type": "image/jpeg" },
+		body: await carre(zone.querySelector("[data-image]")),
+	});
 	if (!r.ok) {
 		console.error("Image d'aperçu refusée :", r.status);
 	}

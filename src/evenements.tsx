@@ -3,17 +3,29 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { exigerCompte } from "./comptes.tsx";
-import { exemple, heureLongue, jeton, jour, limites, numeroWhatsapp } from "./modele.ts";
+import {
+	exemple,
+	format,
+	heureLongue,
+	jeton,
+	jour,
+	lienWhatsapp,
+	limites,
+	messageFichiers,
+	numeroWhatsapp,
+	sansAccents,
+} from "./modele.ts";
 import type { Evenement, Invite, Stats } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
-import { lireEvenement, lireInvite, lireJpeg, lireListe, texte } from "./saisie.ts";
+import { lireEvenement, lireInvite, lireListe, texte } from "./saisie.ts";
 import type { Formulaire } from "./saisie.ts";
 import { Carte } from "./vues/carte.tsx";
 import { Editeur } from "./vues/editeur.tsx";
 import {
 	Confirmer,
 	FicheInvite,
+	Fichiers,
 	Importer,
 	PageEvenement,
 	Porte,
@@ -28,18 +40,19 @@ const STATS = `COUNT(i.id) total, COALESCE(SUM(${A_ENVOYER}), 0) a_envoyer, COUN
 	COALESCE(SUM(reponse = 'oui'), 0) oui, COALESCE(SUM(reponse = 'non'), 0) non, COALESCE(SUM(reponse = 'attente'), 0) attente,
 	COALESCE(SUM(presents), 0) personnes, COALESCE(SUM(arrives), 0) arrives`;
 
-export const lireStats = async (id: number) =>
-	(await db()
-		.prepare(`SELECT ${STATS} FROM invites i WHERE evenement_id = ?`)
-		.bind(id)
-		.first<Stats>())!;
+const stats = (id: number) =>
+	db().prepare(`SELECT ${STATS} FROM invites i WHERE evenement_id = ?`).bind(id);
+const nombreInvites = async (id: number) => (await stats(id).first<number>("total"))!;
 
 type C = Context<Env>;
 const moi = (c: C) => c.var.utilisateur!;
 
 const monEvenement = (c: C) =>
 	db()
-		.prepare("SELECT * FROM evenements WHERE code = ? AND utilisateur_id = ?")
+		.prepare(
+			`SELECT *, (SELECT version FROM apercus WHERE evenement_id = evenements.id) version_apercu
+			FROM evenements WHERE code = ? AND utilisateur_id = ?`,
+		)
 		.bind(c.req.param("code") ?? "", moi(c).id)
 		.first<Evenement>();
 
@@ -133,19 +146,12 @@ evenements.post("/:code/modifier", async (c) => {
 });
 
 async function enregistrer(c: C, ancien: Evenement | null) {
-	const f = (await c.req.parseBody()) as Formulaire;
-	const { e, erreurs } = lireEvenement(f);
-	const photo = await lireJpeg(f, "photo");
-	if (photo.invalide) {
-		erreurs["photo"] =
-			"Cette photo n'a pas pu être lue. Essayez une photo JPEG de moins de 1,5 Mo.";
-	}
+	const { e, erreurs } = lireEvenement((await c.req.parseBody()) as Formulaire);
 	if (ancien) {
 		Object.assign(e, {
 			id: ancien.id,
 			code: ancien.code,
 			publie: ancien.publie,
-			photo_version: ancien.photo_version,
 		});
 	}
 	if (Object.keys(erreurs).length) {
@@ -173,107 +179,88 @@ async function enregistrer(c: C, ancien: Evenement | null) {
 		}
 		Object.assign(e, cree);
 	}
-	if (photo.donnees) {
-		await poserImage(e.id, "photo", jeton(8), photo.donnees);
-	} else if (texte(f, "retirer_photo")) {
-		await db().batch([
-			db().prepare("DELETE FROM images WHERE evenement_id = ? AND genre = 'photo'").bind(e.id),
-			db().prepare("UPDATE evenements SET photo_version = '' WHERE id = ?").bind(e.id),
-		]);
-	}
 	message(c, "Carton enregistré.");
-	return c.redirect(`/evenements/${e.code}`, 303);
+	return c.redirect(`/evenements/${e.code}${ancien ? "" : "/fichiers"}`, 303);
 }
 
-async function poserImage(
-	id: number,
-	genre: "photo" | "apercu",
-	version: string,
-	donnees: ArrayBuffer,
-) {
-	const requetes = [
+/** Aucun fichier de client ne passe par le site : il les envoie sur WhatsApp, une fois le formulaire rempli. */
+evenements.get("/:code/fichiers", async (c) => {
+	const e = await monEvenement(c);
+	return e
+		? afficher(c, <Fichiers e={e} lien={lienWhatsapp(env.WHATSAPP, messageFichiers(e))} />)
+		: c.notFound();
+});
+
+const PAR_PAGE = 100;
+/** Une page de la liste. La base cherche, trie et découpe : charger 2 000 invités épuiserait le calcul permis. */
+async function pageInvites(
+	c: C,
+	e: Evenement,
+	q: string,
+	condition: string,
+	page = Math.max(1, Math.trunc(Number(c.req.query("page"))) || 1),
+): Promise<{ s: Stats; invites: Array<Invite>; page: number; pages: number }> {
+	const [liste, s] = await db().batch([
 		db()
-			.prepare("INSERT OR REPLACE INTO images VALUES (?, ?, ?, ?)")
-			.bind(id, genre, version, donnees),
-	];
-	if (genre === "photo") {
-		requetes.push(
-			db().prepare("UPDATE evenements SET photo_version = ? WHERE id = ?").bind(version, id),
-		);
+			.prepare(
+				`SELECT *, COUNT(*) OVER () trouves FROM invites WHERE evenement_id = ? AND instr(cherche, ?) AND ${condition}
+				ORDER BY nom COLLATE NOCASE, id LIMIT ${PAR_PAGE} OFFSET ?`,
+			)
+			.bind(e.id, sansAccents(q), (page - 1) * PAR_PAGE),
+		stats(e.id),
+	]);
+	const invites = liste.results as Array<Invite & { trouves: number }>;
+	if (!invites.length && page > 1) {
+		return pageInvites(c, e, q, condition, 1); // la liste a raccourci
 	}
-	await db().batch(requetes);
+	const pages = Math.max(1, Math.ceil((invites[0]?.trouves ?? 0) / PAR_PAGE));
+	return { s: s.results[0] as Stats, invites, page, pages };
 }
+const recherche = (c: C) => (c.req.query("q") ?? "").trim().slice(0, 60);
 
+const FILTRES = new Map([
+	["a_envoyer", A_ENVOYER],
+	["attente", "reponse = 'attente'"],
+	["oui", "reponse = 'oui'"],
+	["non", "reponse = 'non'"],
+]);
 evenements.get("/:code", async (c) => {
 	const e = await monEvenement(c);
 	if (!e) {
 		return c.notFound();
 	}
-	const q = (c.req.query("q") ?? "").trim().slice(0, 60),
+	const q = recherche(c),
 		filtre = c.req.query("filtre") ?? "";
-	const conditions = ["evenement_id = ?"],
-		valeurs: Array<string | number> = [e.id];
-	if (["attente", "oui", "non"].includes(filtre)) {
-		conditions.push("reponse = ?");
-		valeurs.push(filtre);
-	} else if (filtre === "a_envoyer") {
-		conditions.push(A_ENVOYER);
-	}
-	const [tous, stats, apercu] = await Promise.all([
-		db()
-			.prepare(
-				`SELECT * FROM invites WHERE ${conditions.join(" AND ")} ORDER BY nom COLLATE NOCASE, id`,
-			)
-			.bind(...valeurs)
-			.all<Invite>(),
-		lireStats(e.id),
-		db()
-			.prepare("SELECT version FROM images WHERE evenement_id = ? AND genre = 'apercu'")
-			.bind(e.id)
-			.first<string>("version"),
-	]);
-	const { visibles, page, pages } = paginer(c, chercher(tous.results, q));
+	const l = await pageInvites(c, e, q, FILTRES.get(filtre) ?? "1");
 	return afficher(
 		c,
 		<PageEvenement
 			e={e}
-			s={stats}
-			invites={visibles}
-			page={page}
-			pages={pages}
+			{...l}
 			q={q}
 			filtre={filtre}
 			origine={new URL(c.req.url).origin}
-			reste={limites(moi(c).formule).invites - stats.total}
-			apercuPerime={apercu !== String(e.modifie_le)}
+			reste={limites(moi(c).formule).invites - l.s.total}
+			apercuPerime={e.version_apercu !== e.modifie_le}
 		/>,
 	);
 });
 
-const PAR_PAGE = 100;
-function paginer<T>(c: C, l: Array<T>): { visibles: Array<T>; page: number; pages: number } {
-	const pages = Math.max(1, Math.ceil(l.length / PAR_PAGE));
-	const page = Math.min(pages, Math.max(1, Math.trunc(Number(c.req.query("page"))) || 1));
-	return { visibles: l.slice((page - 1) * PAR_PAGE, page * PAR_PAGE), page, pages };
-}
-
-/** Recherche sans tenir compte des accents ni des majuscules (SQLite ne sait pas le faire). */
-const simple = (s: string) => s.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase();
-const chercher = (l: Array<Invite>, q: string) =>
-	q ? l.filter((i) => simple(`${i.nom} ${i.telephone} ${i.numero_table}`).includes(simple(q))) : l;
-
-/** Image montrée par WhatsApp, dessinée par le navigateur de l'organisateur. */
+/** Image montrée par WhatsApp : le navigateur la dessine à partir du texte du carton (public/js/image.js). */
 evenements.post("/:code/apercu-lien", async (c) => {
 	const e = await monEvenement(c);
 	if (!e) {
 		return c.notFound();
 	}
-	const f = (await c.req.parseBody()) as Formulaire;
-	const image = await lireJpeg(f, "image");
-	if (!image.donnees || texte(f, "version") !== String(e.modifie_le)) {
+	const o = new Uint8Array(await c.req.arrayBuffer());
+	const jpeg = o[0] === 0xff && o[1] === 0xd8 && o[2] === 0xff;
+	if (!jpeg || c.req.query("version") !== String(e.modifie_le)) {
 		return c.text("Image refusée", 422);
 	}
-	await poserImage(e.id, "apercu", String(e.modifie_le), image.donnees);
+	await db()
+		.prepare("INSERT OR REPLACE INTO apercus VALUES (?, ?, ?)")
+		.bind(e.id, e.modifie_le, o.toBase64())
+		.run();
 	return c.body(null, 204);
 });
 
@@ -306,15 +293,13 @@ evenements.post("/:code/dupliquer", async (c) => {
 	if (!copie) {
 		return refusEvenement(c);
 	}
-	message(c, "Copie créée, sans les invités ni la photo.");
+	message(c, "Copie créée, sans les invités.");
 	return c.redirect(`/evenements/${copie.code}/modifier`, 303);
 });
 
 evenements.get("/:code/supprimer", async (c) => {
 	const e = await monEvenement(c);
-	return e
-		? afficher(c, <Confirmer e={e} invites={(await lireStats(e.id)).total} />)
-		: c.notFound();
+	return e ? afficher(c, <Confirmer e={e} invites={await nombreInvites(e.id)} />) : c.notFound();
 });
 evenements.post("/:code/supprimer", async (c) => {
 	const e = await monEvenement(c);
@@ -322,7 +307,7 @@ evenements.post("/:code/supprimer", async (c) => {
 		return c.notFound();
 	}
 	await db().batch(
-		["images", "invites"]
+		["apercus", "invites"]
 			.map((t) => db().prepare(`DELETE FROM ${t} WHERE evenement_id = ?`).bind(e.id))
 			.concat(db().prepare("DELETE FROM evenements WHERE id = ?").bind(e.id)),
 	);
@@ -332,7 +317,7 @@ evenements.post("/:code/supprimer", async (c) => {
 
 // ---------- Invités ----------
 
-const CHAMPS_INVITE = "evenement_id, jeton, nom, telephone, places, numero_table";
+const CHAMPS_INVITE = "evenement_id, jeton, nom, telephone, places, numero_table, cherche";
 const lireInviteDe = (c: C, e: Evenement) =>
 	db()
 		.prepare("SELECT * FROM invites WHERE id = ? AND evenement_id = ?")
@@ -358,7 +343,7 @@ evenements.post("/:code/invites/ajouter", async (c) => {
 	if (!Object.keys(erreurs).length) {
 		const r = await db()
 			.prepare(
-				`INSERT INTO invites (${CHAMPS_INVITE}) SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM invites WHERE evenement_id = ?) < ?`,
+				`INSERT INTO invites (${CHAMPS_INVITE}) SELECT ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM invites WHERE evenement_id = ?) < ?`,
 			)
 			.bind(
 				e.id,
@@ -367,6 +352,7 @@ evenements.post("/:code/invites/ajouter", async (c) => {
 				i.telephone,
 				i.places,
 				i.numero_table,
+				i.cherche,
 				e.id,
 				limites(moi(c).formule).invites,
 			)
@@ -399,7 +385,7 @@ evenements.post("/:code/invites/importer", async (c) => {
 		// Un seul paramètre JSON : D1 limite une requête à 100 paramètres.
 		const r = await db()
 			.prepare(
-				`INSERT INTO invites (${CHAMPS_INVITE}) SELECT ?1, value->>'jeton', value->>'nom', value->>'telephone', value->>'places', value->>'numero_table'
+				`INSERT INTO invites (${CHAMPS_INVITE}) SELECT ?1, value->>'jeton', value->>'nom', value->>'telephone', value->>'places', value->>'numero_table', value->>'cherche'
 				FROM json_each(?2) WHERE (SELECT COUNT(*) FROM invites WHERE evenement_id = ?1) + ?3 <= ?4`,
 			)
 			.bind(
@@ -413,7 +399,7 @@ evenements.post("/:code/invites/importer", async (c) => {
 			message(c, `${invites.length} invité${invites.length > 1 ? "s ajoutés" : " ajouté"}.`);
 			return c.redirect(`/evenements/${e.code}`, 303);
 		}
-		const reste = Math.max(0, max - (await lireStats(e.id)).total);
+		const reste = Math.max(0, max - (await nombreInvites(e.id)));
 		erreurs.push(
 			`Cette liste compte ${invites.length} invité${invites.length > 1 ? "s" : ""}. Votre formule n'en accepte plus${reste ? ` que ${reste}` : ""}.`,
 		);
@@ -440,7 +426,7 @@ evenements.get("/:code/invites/export.csv", async (c) => {
 		.all<Invite>();
 	const libelle = { attente: "En attente", oui: "Présent", non: "Absent" };
 	// Le suédois écrit « 2027-02-21 15:00 », qu'Excel reconnaît comme une date.
-	const quand = new Intl.DateTimeFormat("sv-SE", {
+	const quand = format("sv-SE", {
 		timeZone: e.fuseau,
 		dateStyle: "short",
 		timeStyle: "short",
@@ -508,7 +494,7 @@ evenements.post("/:code/invites/:id{[0-9]+}", async (c) => {
 	}
 	await db()
 		.prepare(
-			`UPDATE invites SET nom = ?1, telephone = ?2, places = ?3, numero_table = ?4, arrives = MIN(arrives, ?3),
+			`UPDATE invites SET nom = ?1, telephone = ?2, places = ?3, numero_table = ?4, cherche = ?9, arrives = MIN(arrives, ?3),
 			repondu_le = CASE WHEN reponse = ?5 AND presents = ?6 THEN repondu_le ELSE ?7 END, reponse = ?5, presents = ?6 WHERE id = ?8`,
 		)
 		.bind(
@@ -520,6 +506,7 @@ evenements.post("/:code/invites/:id{[0-9]+}", async (c) => {
 			presents,
 			reponse === "attente" ? null : Date.now(),
 			ancien.id,
+			i.cherche,
 		)
 		.run();
 	message(c, `${i.nom} : enregistré.`);
@@ -554,10 +541,7 @@ evenements.post("/:code/invites/:id{[0-9]+}/envoyer", async (c) => {
 		lien: new URL(`/i/${e.code}/${i.jeton}`, c.req.url).href,
 	};
 	const t = e.message_envoi.replaceAll(/\{(nom|titre|lien)\}/g, (_, k: string) => valeurs[k]);
-	return c.redirect(
-		`https://wa.me/${numeroWhatsapp(i.telephone, e.indicatif)}?text=${encodeURIComponent(t)}`,
-		303,
-	);
+	return c.redirect(lienWhatsapp(numeroWhatsapp(i.telephone, e.indicatif), t), 303);
 });
 
 // ---------- Jour J ----------
@@ -567,19 +551,9 @@ evenements.get("/:code/entree", async (c) => {
 	if (!e) {
 		return c.notFound();
 	}
-	const q = (c.req.query("q") ?? "").trim().slice(0, 60);
-	const [{ results }, s] = await Promise.all([
-		db()
-			.prepare("SELECT * FROM invites WHERE evenement_id = ? ORDER BY nom COLLATE NOCASE")
-			.bind(e.id)
-			.all<Invite>(),
-		lireStats(e.id),
-	]);
-	const { visibles, page, pages } = paginer(
-		c,
-		q ? chercher(results, q) : results.filter((i) => i.reponse === "oui" || i.arrives),
-	);
-	return afficher(c, <Porte e={e} s={s} q={q} invites={visibles} page={page} pages={pages} />);
+	const q = recherche(c),
+		l = await pageInvites(c, e, q, q ? "1" : "(reponse = 'oui' OR arrives > 0)");
+	return afficher(c, <Porte e={e} {...l} q={q} />);
 });
 
 /** Ouverte par le QR code de l'invité, scanné avec l'appareil photo de l'organisateur. */
@@ -597,7 +571,7 @@ entree.get("/:code/:jeton", async (c) => {
 		i = await inviteAuJeton(c, e);
 	const heure =
 		i?.arrive_le && e
-			? new Intl.DateTimeFormat("en-GB", {
+			? format("en-GB", {
 					timeZone: e.fuseau,
 					hour: "2-digit",
 					minute: "2-digit",

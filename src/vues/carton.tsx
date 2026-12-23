@@ -101,14 +101,6 @@ export function Carton({
 						</div>
 					)}
 					{e.mot && <p class="mot">{e.mot}</p>}
-					{e.photo_version && (
-						<img
-							class="photo"
-							src={`/i/${e.code}/photo.jpg?v=${e.photo_version}`}
-							alt=""
-							loading="lazy"
-						/>
-					)}
 
 					<section>
 						<h2>Rendez-vous</h2>

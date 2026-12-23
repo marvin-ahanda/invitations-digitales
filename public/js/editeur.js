@@ -8,12 +8,10 @@ function rafraichir() {
 	attente = setTimeout(async () => {
 		requete?.abort();
 		requete = new AbortController();
-		const f = new FormData(form);
-		f.delete("photo");
 		try {
 			const r = await fetch("/evenements/apercu", {
 				method: "POST",
-				body: f,
+				body: new URLSearchParams(new FormData(form)),
 				signal: requete.signal,
 			});
 			if (r.ok && !r.redirected) {
@@ -58,34 +56,4 @@ document.getElementById("etapes").addEventListener("click", (ev) => {
 	if (ev.target.matches("[data-retirer-etape]")) {
 		ev.target.closest(".etape").remove();
 	}
-});
-
-// La photo est réduite ici : envoi rapide, et la position GPS n'est jamais transmise.
-form.elements.photo.addEventListener("change", async (ev) => {
-	const champ = ev.target,
-		[fichier] = champ.files;
-	if (!fichier) {
-		return;
-	}
-	const envoyer = form.querySelector(".actions button");
-	envoyer.disabled = true;
-	try {
-		const im = await createImageBitmap(fichier, { imageOrientation: "from-image" });
-		const k = Math.min(1, 1400 / Math.max(im.width, im.height));
-		const c = Object.assign(document.createElement("canvas"), {
-			width: Math.round(im.width * k),
-			height: Math.round(im.height * k),
-		});
-		c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-		const b = await new Promise((ok) => {
-			c.toBlob(ok, "image/jpeg", 0.82);
-		});
-		const t = new DataTransfer();
-		t.items.add(new File([b], "photo.jpg", { type: "image/jpeg" }));
-		champ.files = t.files;
-	} catch {
-		champ.value = "";
-		alert("Cette image est illisible. Essayez une photo JPEG ou PNG.");
-	}
-	envoyer.disabled = false;
 });

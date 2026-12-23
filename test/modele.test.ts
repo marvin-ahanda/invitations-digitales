@@ -73,7 +73,13 @@ describe("numéros WhatsApp", () => {
 
 describe("import d'une liste", () => {
 	it("accepte Excel, les points-virgules et les virgules", () => {
-		const attendu = { nom: "Awa Diallo", telephone: "677000000", places: 2, numero_table: "T1" };
+		const attendu = {
+			nom: "Awa Diallo",
+			telephone: "677000000",
+			places: 2,
+			numero_table: "T1",
+			cherche: "awa diallo 677000000 t1",
+		};
 		for (const sep of ["\t", ";", ","]) {
 			expect(lireListe(["Awa Diallo", "677000000", "2", "T1"].join(sep)).invites).toEqual([
 				attendu,

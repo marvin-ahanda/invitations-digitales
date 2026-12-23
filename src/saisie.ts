@@ -1,6 +1,6 @@
 /** Lecture et contrôle des formulaires. */
 import { MODELES } from "./themes.ts";
-import { exemple, FUSEAUX, TYPES } from "./modele.ts";
+import { exemple, FUSEAUX, sansAccents, TYPES } from "./modele.ts";
 import type { Etape, Evenement } from "./modele.ts";
 
 export type Erreurs = Record<string, string>;
@@ -114,31 +114,12 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 	return { e, erreurs };
 }
 
-const OCTETS_PHOTO = 1_500_000; // une ligne D1 est limitée à 2 Mo
-
-/** Contrôle une image JPEG envoyée par le navigateur (qui l'a déjà réduite). Sans fichier : ni données ni erreur. */
-export async function lireJpeg(
-	f: Formulaire,
-	cle: string,
-): Promise<{ donnees: ArrayBuffer | null; invalide: boolean }> {
-	const v = f[cle];
-	if (v === undefined || typeof v === "string" || Array.isArray(v) || !v.size) {
-		return { donnees: null, invalide: false };
-	}
-	if (v.size > OCTETS_PHOTO) {
-		return { donnees: null, invalide: true };
-	}
-	const donnees = await v.arrayBuffer();
-	const o = new Uint8Array(donnees);
-	const jpeg = o[0] === 0xff && o[1] === 0xd8 && o[2] === 0xff;
-	return { donnees: jpeg ? donnees : null, invalide: !jpeg };
-}
-
 export interface SaisieInvite {
 	nom: string;
 	telephone: string;
 	places: number;
 	numero_table: string;
+	cherche: string;
 }
 
 export function lireInvite(
@@ -153,6 +134,7 @@ export function lireInvite(
 		telephone: telephone.trim(),
 		places: Number(places.trim() || "1"),
 		numero_table: table.trim(),
+		cherche: sansAccents(`${nom.trim()} ${telephone.trim()} ${table.trim()}`),
 	};
 	if (!i.nom) {
 		erreurs["nom"] = "Indiquez le nom.";

@@ -1,9 +1,11 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { Navigateur, organisateur, ORIGINE } from "./outils.ts";
+import { cle, Navigateur, organisateur, ORIGINE } from "./outils.ts";
 
-const connexion = (n: Navigateur, email: string, mdp: string, suite = "") =>
-	n.envoyer(`/compte/connexion${suite}`, { email, mdp });
+const connexion = async (n: Navigateur, email: string, mdp: string, suite = "") =>
+	n.envoyer(`/compte/connexion${suite}`, { email, cle: await cle(mdp) });
+
+const CLE = "ab".repeat(32);
 
 describe("inscription", () => {
 	it("ouvre une session et mène au premier carton", async () => {
@@ -11,7 +13,7 @@ describe("inscription", () => {
 		const r = await n.envoyer("/compte/inscription", {
 			prenom: "Awa",
 			email: " Awa@Exemple.fr ",
-			mdp: "motdepasse-1",
+			cle: await cle("motdepasse-1"),
 		});
 		expect(r.status).toBe(303);
 		expect(r.headers.get("Location")).toBe("/evenements/nouveau");
@@ -26,17 +28,18 @@ describe("inscription", () => {
 		const u = await env.DB.prepare("SELECT mot_de_passe FROM utilisateurs WHERE email = ?")
 			.bind(n.email)
 			.first<string>("mot_de_passe");
-		expect(u).toMatch(/^100000\$[0-9a-f]{32}\$[0-9a-f]{64}$/);
+		expect(u).toMatch(/^[0-9a-f]{32}\$[0-9a-f]{64}$/);
+		expect(u).not.toContain(await cle("motdepasse-1"));
 		const s = await env.DB.prepare("SELECT 1 FROM sessions WHERE empreinte = ?")
 			.bind(n.cookies.get("session")!)
 			.first();
 		expect(s).toBeNull();
 	});
 	it.each([
-		[{ prenom: "", email: "a@b.fr", mdp: "motdepasse-1" }, "Indiquez votre prénom."],
-		[{ prenom: "A", email: "pas-une-adresse", mdp: "motdepasse-1" }, "pas valide"],
-		[{ prenom: "A", email: "a@b.fr", mdp: "court" }, "8 caractères au moins"],
-		[{ prenom: "A", email: "a@b.fr", mdp: "1234567890" }, "Ajoutez des lettres"],
+		[{ prenom: "", email: "a@b.fr", cle: CLE }, "Indiquez votre prénom."],
+		[{ prenom: "A", email: "pas-une-adresse", cle: CLE }, "pas valide"],
+		[{ prenom: "A", email: "a@b.fr", mdp: "en-clair-1" }, "Activez JavaScript"],
+		[{ prenom: "A", email: "a@b.fr", cle: "trop-courte" }, "Activez JavaScript"],
 	])("refuse une saisie incomplète (%o)", async (champs, attendu) => {
 		const r = await new Navigateur().envoyer("/compte/inscription", champs);
 		expect(r.status).toBe(422);
@@ -47,7 +50,7 @@ describe("inscription", () => {
 		const r = await new Navigateur().envoyer("/compte/inscription", {
 			prenom: "Autre",
 			email: email.toUpperCase(),
-			mdp: "motdepasse-2",
+			cle: await cle("motdepasse-2"),
 		});
 		expect(r.status).toBe(422);
 	});
@@ -125,13 +128,15 @@ describe("mot de passe oublié", () => {
 			lien = (await demander(n.email))!;
 		const autre = new Navigateur();
 		expect((await autre.aller(lien)).status).toBe(200);
-		expect((await autre.envoyer(lien, { mdp: "nouveau-mdp-2" })).status).toBe(303);
+		expect((await autre.envoyer(lien, { cle: await cle("nouveau-mdp-2") })).status).toBe(303);
 		expect((await autre.aller("/evenements")).status).toBe(200);
 		expect((await n.aller("/evenements")).status).toBe(302);
 		expect((await connexion(new Navigateur(), n.email, "motdepasse-1")).status).toBe(422);
 		expect((await connexion(new Navigateur(), n.email, "nouveau-mdp-2")).status).toBe(303);
 		expect((await new Navigateur().aller(lien)).status).toBe(410);
-		expect((await new Navigateur().envoyer(lien, { mdp: "encore-un-mdp" })).status).toBe(410);
+		expect((await new Navigateur().envoyer(lien, { cle: await cle("encore-un-mdp") })).status).toBe(
+			410,
+		);
 	});
 	it("expire au bout d'une heure", async () => {
 		const n = await organisateur(),
@@ -142,7 +147,9 @@ describe("mot de passe oublié", () => {
 			.bind(Date.now() - 1, n.email)
 			.run();
 		expect((await new Navigateur().aller(lien)).status).toBe(410);
-		expect((await new Navigateur().envoyer(lien, { mdp: "nouveau-mdp-2" })).status).toBe(410);
+		expect((await new Navigateur().envoyer(lien, { cle: await cle("nouveau-mdp-2") })).status).toBe(
+			410,
+		);
 	});
 	it("ne dit pas si l'adresse est inconnue", async () => {
 		expect(await demander("personne@exemple.fr")).toBeUndefined();
@@ -157,7 +164,7 @@ describe("protections", () => {
 		expect((await n.aller("/evenements")).status).toBe(200);
 	});
 	it("refuse un envoi démesuré", async () => {
-		const r = await new Navigateur().envoyer("/compte/connexion", { mdp: "x".repeat(3_100_000) });
+		const r = await new Navigateur().envoyer("/compte/connexion", { cle: "x".repeat(1_100_000) });
 		expect(r.status).toBe(413);
 	});
 	it("pose les en-têtes de sécurité, y compris sur une page absente", async () => {

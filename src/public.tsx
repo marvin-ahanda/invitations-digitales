@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { tropDeReponses } from "./comptes.tsx";
-import { debut, jeton, limites, reponsesOuvertes } from "./modele.ts";
+import { debut, jeton, limites, reponsesOuvertes, sansAccents } from "./modele.ts";
 import type { Evenement, Invite } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
@@ -25,30 +25,23 @@ const lireInvite = (c: Context<Env>, e: Evenement) =>
 		.bind(e.id, c.req.param("jeton") ?? "")
 		.first<Invite>();
 
-async function image(c: Context<Env>, genre: string): Promise<Response | null> {
+/** Image montrée par WhatsApp ; à défaut, le décor. */
+invitations.get("/:code/apercu.jpg", async (c) => {
 	const e = await lire(c);
-	const donnees =
-		e &&
-		(await env.DB.prepare("SELECT donnees FROM images WHERE evenement_id = ? AND genre = ?")
-			.bind(e.id, genre)
-			.first<Array<number>>("donnees"));
-	if (!donnees) {
-		return null;
+	if (!e) {
+		return c.notFound();
 	}
-	return c.body(new Uint8Array(donnees), 200, {
+	const donnees = await env.DB.prepare("SELECT donnees FROM apercus WHERE evenement_id = ?")
+		.bind(e.id)
+		.first<string>("donnees");
+	if (!donnees) {
+		return c.redirect(`/decors/${e.modele}-mini.webp`);
+	}
+	return c.body(Uint8Array.fromBase64(donnees), 200, {
 		"Content-Type": "image/jpeg",
 		// L'adresse contient la version de l'image.
 		"Cache-Control": e.publie ? "public, max-age=86400" : "private, no-store",
 	});
-}
-invitations.get("/:code/photo.jpg", async (c) => (await image(c, "photo")) ?? c.notFound());
-invitations.get("/:code/apercu.jpg", async (c) => {
-	const r = await image(c, "apercu");
-	if (r) {
-		return r;
-	}
-	const e = await lire(c);
-	return e ? c.redirect(`/decors/${e.modele}-mini.webp`) : c.notFound();
 });
 
 invitations.get("/:code/agenda.ics", async (c) => {
@@ -185,10 +178,18 @@ async function repondre(c: Context<Env>, avecJeton: boolean) {
 			.bind(e.utilisateur_id)
 			.first<string>("formule");
 		i = await env.DB.prepare(
-			`INSERT INTO invites (evenement_id, jeton, nom, telephone, vu_le) SELECT ?1, ?2, ?3, ?4, ?5
+			`INSERT INTO invites (evenement_id, jeton, nom, telephone, vu_le, cherche) SELECT ?1, ?2, ?3, ?4, ?5, ?7
 			WHERE (SELECT COUNT(*) FROM invites WHERE evenement_id = ?1) < ?6 RETURNING *`,
 		)
-			.bind(e.id, jeton(16), v.nom, v.telephone, Date.now(), limites(u!).invites)
+			.bind(
+				e.id,
+				jeton(16),
+				v.nom,
+				v.telephone,
+				Date.now(),
+				limites(u!).invites,
+				sansAccents(`${v.nom} ${v.telephone}`),
+			)
 			.first<Invite>();
 		if (!i) {
 			return page(c, e, null, {

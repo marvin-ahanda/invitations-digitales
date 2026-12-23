@@ -45,18 +45,15 @@ CREATE TABLE evenements (
 	message_envoi TEXT NOT NULL,
 	programme TEXT NOT NULL DEFAULT '[]',
 	publie INTEGER NOT NULL DEFAULT 0,
-	photo_version TEXT NOT NULL DEFAULT '',
 	modifie_le INTEGER NOT NULL
 );
 CREATE INDEX evenements_utilisateur ON evenements (utilisateur_id, date);
 
--- genre : 'photo' (choisie par l'organisateur) ou 'apercu' (image montrée par WhatsApp)
-CREATE TABLE images (
-	evenement_id INTEGER NOT NULL REFERENCES evenements (id) ON DELETE CASCADE,
-	genre TEXT NOT NULL,
-	version TEXT NOT NULL,
-	donnees BLOB NOT NULL,
-	PRIMARY KEY (evenement_id, genre)
+-- Image du carton montrée par WhatsApp. En base64 : D1 rend un BLOB octet par octet, trop coûteux à relire.
+CREATE TABLE apercus (
+	evenement_id INTEGER PRIMARY KEY REFERENCES evenements (id) ON DELETE CASCADE,
+	version INTEGER NOT NULL,
+	donnees TEXT NOT NULL
 );
 
 CREATE TABLE invites (
@@ -67,6 +64,7 @@ CREATE TABLE invites (
 	telephone TEXT NOT NULL DEFAULT '',
 	places INTEGER NOT NULL DEFAULT 1,
 	numero_table TEXT NOT NULL DEFAULT '',
+	cherche TEXT NOT NULL, -- nom, téléphone et table, sans accents ni majuscules
 	reponse TEXT NOT NULL DEFAULT 'attente',
 	presents INTEGER NOT NULL DEFAULT 0,
 	message TEXT NOT NULL DEFAULT '',

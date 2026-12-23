@@ -105,8 +105,8 @@ export function Accueil({ origine }: { origine: string }) {
 					<li>
 						<h3>Composez</h3>
 						<p>
-							L'aperçu suit chaque mot. Ajoutez le programme, une photo, l'itinéraire et la tenue
-							souhaitée.
+							L'aperçu suit chaque mot. Ajoutez le programme, l'itinéraire et la tenue souhaitée,
+							puis envoyez-nous vos photos et vidéos sur WhatsApp.
 						</p>
 					</li>
 					<li>

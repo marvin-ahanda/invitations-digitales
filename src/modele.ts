@@ -36,8 +36,9 @@ export interface Evenement {
 	message_envoi: string;
 	programme: string;
 	publie: number;
-	photo_version: string;
 	modifie_le: number;
+	/** Version du carton que montre l'image pour WhatsApp (page de l'événement seulement). */
+	version_apercu?: number | null;
 }
 
 export interface Invite {
@@ -48,6 +49,7 @@ export interface Invite {
 	telephone: string;
 	places: number;
 	numero_table: string;
+	cherche: string;
 	reponse: "attente" | "oui" | "non";
 	presents: number;
 	message: string;
@@ -132,9 +134,18 @@ export function jeton(n: number): string {
 	return s;
 }
 
+const formats = new Map<string, Intl.DateTimeFormat>();
+/** Préparer un format de date coûte bien plus que s'en servir : chacun n'est créé qu'une fois. */
+export function format(langue: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+	const cle = langue + JSON.stringify(options);
+	const f = formats.get(cle) ?? new Intl.DateTimeFormat(langue, options);
+	formats.set(cle, f);
+	return f;
+}
+
 /** Date du jour (AAAA-MM-JJ) dans un fuseau, décalée de quelques jours. */
 export function jour(decalage = 0, fuseau = "Africa/Douala"): string {
-	return new Intl.DateTimeFormat("en-CA", {
+	return format("en-CA", {
 		timeZone: fuseau,
 		year: "numeric",
 		month: "2-digit",
@@ -147,7 +158,7 @@ export function instant(date: string, heure: string, fuseau: string): number {
 	const local = Date.parse(`${date}T${heure}Z`);
 	const decalage = (t: number) => {
 		const p = Object.fromEntries(
-			new Intl.DateTimeFormat("en-US", {
+			format("en-US", {
 				timeZone: fuseau,
 				hourCycle: "h23",
 				year: "numeric",
@@ -174,7 +185,7 @@ export function reponsesOuvertes(e: Evenement): boolean {
 }
 
 export function dateLongue(date: string): string {
-	const s = new Intl.DateTimeFormat("fr-FR", {
+	const s = format("fr-FR", {
 		timeZone: "UTC",
 		weekday: "long",
 		day: "numeric",
@@ -188,6 +199,10 @@ export function heureLongue(heure: string): string {
 	const [h, m] = heure.split(":") as [string, string];
 	return m === "00" ? `${Number(h)} h` : `${Number(h)} h ${m}`;
 }
+
+/** Pour chercher sans tenir compte des accents ni des majuscules (SQLite ne sait pas le faire). */
+export const sansAccents = (s: string) =>
+	s.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase();
 
 export const programme = (e: Evenement) => JSON.parse(e.programme) as Array<Etape>;
 
@@ -223,6 +238,21 @@ export function numeroWhatsapp(telephone: string, indicatif: string): string {
 	return indicatif + (SANS_ZERO.has(indicatif) ? n.replace(/^0/, "") : n);
 }
 
+export const lienWhatsapp = (numero: string, texte: string) =>
+	`https://wa.me/${numero}?text=${encodeURIComponent(texte)}`;
+
+/** Message du client qui nous envoie ses fichiers : il dit de quel événement il s'agit. */
+export const messageFichiers = (e: Evenement) =>
+	[
+		"Bonjour, je vous envoie les fichiers de mon événement :",
+		"",
+		e.titre,
+		TYPES[e.type].nom,
+		`${dateLongue(e.date)}, ${heureLongue(e.heure)}`,
+		e.lieu,
+		`Référence : ${e.code}`,
+	].join("\n");
+
 /** Événement fictif, pour les exemples et l'aperçu. */
 export function exemple(champs: Partial<Evenement>): Evenement {
 	return {
@@ -249,7 +279,6 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		message_envoi: MESSAGE_ENVOI,
 		programme: "[]",
 		publie: 0,
-		photo_version: "",
 		modifie_le: 0,
 		...champs,
 	};

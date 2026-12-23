@@ -24,7 +24,7 @@ export function PageCompte({
 	const [titre, bouton] = TITRES[page];
 	const choisir = page === "inscription" || page === "nouveau";
 	return (
-		<Page titre={titre}>
+		<Page titre={titre} scripts={bouton && actif && page !== "oubli" ? ["compte"] : []}>
 			<section class="etroit">
 				<h1>{titre}</h1>
 				{page === "envoye" && (
@@ -43,7 +43,7 @@ export function PageCompte({
 					<p class="message erreur">L'envoi d'e-mails n'est pas encore activé sur ce site.</p>
 				)}
 				{bouton && actif && (
-					<form method="post" class="pile">
+					<form method="post" class="pile" data-mdp={page === "oubli" ? undefined : ""}>
 						{page === "inscription" && (
 							<Champ
 								nom="prenom"
@@ -55,7 +55,16 @@ export function PageCompte({
 								autocomplete="given-name"
 							/>
 						)}
-						{page !== "nouveau" && (
+						{page === "nouveau" ? (
+							<input
+								type="email"
+								name="email"
+								value={valeurs["email"]}
+								autocomplete="username"
+								hidden
+								readonly
+							/>
+						) : (
 							<Champ
 								nom="email"
 								label="Adresse e-mail"
@@ -69,6 +78,7 @@ export function PageCompte({
 						{page !== "oubli" && (
 							<Champ
 								nom="mdp"
+								name={undefined}
 								label="Mot de passe"
 								type="password"
 								erreur={erreurs["mdp"]}
@@ -81,6 +91,14 @@ export function PageCompte({
 										}
 									: { autocomplete: "current-password" })}
 							/>
+						)}
+						{page !== "oubli" && (
+							<>
+								<input type="hidden" name="cle" />
+								<noscript>
+									<p class="message erreur">Activez JavaScript pour protéger votre mot de passe.</p>
+								</noscript>
+							</>
 						)}
 						<button class="bouton">{bouton}</button>
 					</form>

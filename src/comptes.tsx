@@ -12,7 +12,6 @@ import { PageCompte } from "./vues/compte.tsx";
 
 const JOUR = 86_400_000;
 const COOKIE = "session";
-const ITERATIONS = 100_000; // maximum accepté par Workers
 
 const hex = (b: ArrayBuffer | Uint8Array) =>
 	[...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -20,28 +19,27 @@ const octets = (h: string) => new Uint8Array(h.match(/../g)!.map((x) => Number.p
 const empreinte = async (s: string) =>
 	hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 
-async function deriver(mdp: string, sel: Uint8Array<ArrayBuffer>, iterations: number) {
-	const cle = await crypto.subtle.importKey("raw", new TextEncoder().encode(mdp), "PBKDF2", false, [
-		"deriveBits",
-	]);
-	return new Uint8Array(
-		await crypto.subtle.deriveBits(
-			{ name: "PBKDF2", hash: "SHA-256", salt: sel, iterations },
-			cle,
-			256,
-		),
-	);
+/**
+ * Le navigateur transforme le mot de passe en clé (public/js/compte.js, 600 000 tours de PBKDF2) et
+ * n'envoie qu'elle. Le serveur en garde une empreinte salée : une fuite de la base ne permet pas de
+ * se connecter, et chaque essai pour retrouver un mot de passe coûte les 600 000 tours.
+ * Ainsi le serveur ne calcule presque rien : l'offre gratuite de Workers limite à 10 ms par requête.
+ */
+const lireCle = (f: Formulaire) => {
+	const cle = texte(f, "cle");
+	return /^[0-9a-f]{64}$/.test(cle) ? cle : null;
+};
+const SANS_CLE = "Le mot de passe n'a pas pu être protégé. Activez JavaScript, puis réessayez.";
+async function hacher(cle: string): Promise<string> {
+	const sel = hex(crypto.getRandomValues(new Uint8Array(16)));
+	return `${sel}$${await empreinte(sel + cle)}`;
 }
-export async function hacher(mdp: string): Promise<string> {
-	const sel = crypto.getRandomValues(new Uint8Array(16));
-	return `${ITERATIONS}$${hex(sel)}$${hex(await deriver(mdp, sel, ITERATIONS))}`;
-}
-async function verifier(mdp: string, stocke: string): Promise<boolean> {
-	const [n, sel, h] = stocke.split("$") as [string, string, string];
-	return crypto.subtle.timingSafeEqual(await deriver(mdp, octets(sel), Number(n)), octets(h));
+async function verifier(cle: string, stocke: string): Promise<boolean> {
+	const [sel, h] = stocke.split("$") as [string, string];
+	return crypto.subtle.timingSafeEqual(octets(await empreinte(sel + cle)), octets(h));
 }
 // Comparé quand le compte n'existe pas : la durée de réponse ne trahit pas les adresses inscrites.
-const LEURRE = `${ITERATIONS}$${"00".repeat(16)}$${"00".repeat(32)}`;
+const LEURRE = `${"00".repeat(16)}$${"00".repeat(32)}`;
 
 const secret = () => hex(crypto.getRandomValues(new Uint8Array(32)));
 
@@ -84,7 +82,7 @@ export const exigerCompte: MiddlewareHandler<Env> = async (c, next) => {
 		return c.redirect(`/compte/connexion?suite=${encodeURIComponent(new URL(c.req.url).pathname)}`);
 	}
 	await next();
-	c.header("Cache-Control", "private, no-store");
+	c.res.headers.set("Cache-Control", "private, no-store");
 };
 
 const adresseIp = (c: Context<Env>) => c.req.header("CF-Connecting-IP") ?? "local";
@@ -113,7 +111,7 @@ comptes.post("/inscription", async (c) => {
 	const f = (await c.req.parseBody()) as Formulaire;
 	const prenom = texte(f, "prenom"),
 		email = texte(f, "email").toLowerCase(),
-		mdp = String(f["mdp"] ?? "");
+		cle = lireCle(f);
 	const erreurs: Erreurs = {};
 	if (!prenom || prenom.length > 60) {
 		erreurs["prenom"] = "Indiquez votre prénom.";
@@ -121,19 +119,17 @@ comptes.post("/inscription", async (c) => {
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) {
 		erreurs["email"] = "Cette adresse n'est pas valide.";
 	}
-	if (mdp.length < 8 || mdp.length > 200) {
-		erreurs["mdp"] = "8 caractères au moins.";
-	} else if (/^\d+$/.test(mdp)) {
-		erreurs["mdp"] = "Ajoutez des lettres : uniquement des chiffres, c'est trop facile à deviner.";
+	if (!cle) {
+		erreurs["mdp"] = SANS_CLE;
 	}
 	if (await tropDEssais(c)) {
 		erreurs["mdp"] = TROP;
 	}
-	if (!Object.keys(erreurs).length) {
+	if (cle && !Object.keys(erreurs).length) {
 		const r = await env.DB.prepare(
 			"INSERT INTO utilisateurs (email, prenom, mot_de_passe, cree_le) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING RETURNING id",
 		)
-			.bind(email, prenom, await hacher(mdp), Date.now())
+			.bind(email, prenom, await hacher(cle), Date.now())
 			.first<{ id: number }>();
 		if (r) {
 			await ouvrirSession(c, r.id);
@@ -155,16 +151,20 @@ comptes.get("/connexion", (c) =>
 );
 comptes.post("/connexion", async (c) => {
 	const f = (await c.req.parseBody()) as Formulaire;
-	const email = texte(f, "email").toLowerCase();
+	const email = texte(f, "email").toLowerCase(),
+		cle = lireCle(f);
 	const refus = (m: string) =>
 		afficher(c, <PageCompte page="connexion" valeurs={{ email }} erreurs={{ mdp: m }} />, 422);
 	if (await tropDEssais(c)) {
 		return refus(TROP);
 	}
+	if (!cle) {
+		return refus(SANS_CLE);
+	}
 	const u = await env.DB.prepare("SELECT id, mot_de_passe FROM utilisateurs WHERE email = ?")
 		.bind(email)
 		.first<{ id: number; mot_de_passe: string }>();
-	const bon = await verifier(String(f["mdp"] ?? "").slice(0, 200), u?.mot_de_passe ?? LEURRE);
+	const bon = await verifier(cle, u?.mot_de_passe ?? LEURRE);
 	if (!u || !bon) {
 		return refus("Adresse ou mot de passe incorrect.");
 	}
@@ -235,25 +235,31 @@ async function envoyerLien(email: string, lien: string) {
 	}
 }
 
-comptes.get("/oubli/:jeton", async (c) => {
-	const ok = await env.DB.prepare(
-		"SELECT 1 FROM reinitialisations WHERE empreinte = ? AND expire_le > ?",
+/** Adresse du compte visé par un lien de réinitialisation encore valable. */
+const compteDuLien = async (c: Context<Env>) =>
+	env.DB.prepare(
+		"SELECT email FROM reinitialisations JOIN utilisateurs u ON u.id = utilisateur_id WHERE empreinte = ? AND expire_le > ?",
 	)
-		.bind(await empreinte(c.req.param("jeton")), Date.now())
-		.first();
-	return afficher(c, <PageCompte page={ok ? "nouveau" : "perime"} />, ok ? 200 : 410);
+		.bind(await empreinte(c.req.param("jeton") ?? ""), Date.now())
+		.first<string>("email");
+
+comptes.get("/oubli/:jeton", async (c) => {
+	const email = await compteDuLien(c);
+	return email
+		? afficher(c, <PageCompte page="nouveau" valeurs={{ email }} />)
+		: afficher(c, <PageCompte page="perime" />, 410);
 });
 comptes.post("/oubli/:jeton", async (c) => {
-	const mdp = String((await c.req.parseBody())["mdp"] ?? "");
-	if (mdp.length < 8 || mdp.length > 200 || /^\d+$/.test(mdp)) {
-		return afficher(
-			c,
-			<PageCompte
-				page="nouveau"
-				erreurs={{ mdp: "8 caractères au moins, pas uniquement des chiffres." }}
-			/>,
-			422,
-		);
+	const cle = lireCle((await c.req.parseBody()) as Formulaire);
+	if (!cle) {
+		const email = await compteDuLien(c);
+		return email
+			? afficher(
+					c,
+					<PageCompte page="nouveau" valeurs={{ email }} erreurs={{ mdp: SANS_CLE }} />,
+					422,
+				)
+			: afficher(c, <PageCompte page="perime" />, 410);
 	}
 	const r = await env.DB.prepare(
 		"DELETE FROM reinitialisations WHERE empreinte = ? AND expire_le > ? RETURNING utilisateur_id",
@@ -265,7 +271,7 @@ comptes.post("/oubli/:jeton", async (c) => {
 	}
 	await env.DB.batch([
 		env.DB.prepare("UPDATE utilisateurs SET mot_de_passe = ? WHERE id = ?").bind(
-			await hacher(mdp),
+			await hacher(cle),
 			r.utilisateur_id,
 		),
 		env.DB.prepare("DELETE FROM sessions WHERE utilisateur_id = ?").bind(r.utilisateur_id),

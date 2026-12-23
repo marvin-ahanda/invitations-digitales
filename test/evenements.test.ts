@@ -1,11 +1,27 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
 import { jour } from "../src/modele.ts";
-import { carton, creer, evenement, inviter, invites, Navigateur, organisateur } from "./outils.ts";
+import {
+	carton,
+	creer,
+	evenement,
+	inviter,
+	invites,
+	Navigateur,
+	organisateur,
+	ORIGINE,
+} from "./outils.ts";
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
-const photo = (octets: Uint8Array<ArrayBuffer> = JPEG) =>
-	new File([octets], "photo.jpg", { type: "image/jpeg" });
+/** L'image du carton, envoyée par le navigateur de l'organisateur. */
+const poserApercu = async (n: Navigateur, code: string, version: number, image = JPEG) =>
+	(
+		await n.aller(`/evenements/${code}/apercu-lien?version=${version}`, {
+			method: "POST",
+			body: image,
+			headers: { Origin: ORIGINE, "Content-Type": "image/jpeg" },
+		})
+	).status;
 
 describe("cloisonnement entre comptes", () => {
 	it("cache à un autre compte toutes les pages et toutes les actions", async () => {
@@ -19,6 +35,7 @@ describe("cloisonnement entre comptes", () => {
 			base,
 			`${base}/modifier`,
 			`${base}/supprimer`,
+			`${base}/fichiers`,
 			`${base}/entree`,
 			`${base}/invites/ajouter`,
 			`${base}/invites/importer`,
@@ -187,12 +204,13 @@ describe("carton", () => {
 	});
 	it("disparaît entièrement quand on le supprime", async () => {
 		const n = await organisateur(),
-			code = await creer(n, { photo: photo() });
+			code = await creer(n);
 		await inviter(n, code, "Awa\nPaul");
-		const { id } = await evenement(code);
+		const { id, modifie_le } = await evenement(code);
+		expect(await poserApercu(n, code, modifie_le)).toBe(204);
 		await n.envoyer(`/evenements/${code}/supprimer`);
 		const reste = await env.DB.prepare(
-			"SELECT (SELECT COUNT(*) FROM evenements WHERE id = ?1) + (SELECT COUNT(*) FROM invites WHERE evenement_id = ?1) + (SELECT COUNT(*) FROM images WHERE evenement_id = ?1) n",
+			"SELECT (SELECT COUNT(*) FROM evenements WHERE id = ?1) + (SELECT COUNT(*) FROM invites WHERE evenement_id = ?1) + (SELECT COUNT(*) FROM apercus WHERE evenement_id = ?1) n",
 		)
 			.bind(id)
 			.first<number>("n");
@@ -200,35 +218,60 @@ describe("carton", () => {
 	});
 });
 
-describe("images", () => {
-	it("garde une photo JPEG et permet de la retirer", async () => {
-		const n = await organisateur(),
-			code = await creer(n, { photo: photo() });
-		const r = await new Navigateur().aller(`/i/${code}/photo.jpg`);
-		expect(r.headers.get("Content-Type")).toBe("image/jpeg");
-		expect(new Uint8Array(await r.arrayBuffer())).toEqual(JPEG);
-		await n.envoyer(`/evenements/${code}/modifier`, carton({ retirer_photo: "1" }));
-		expect((await n.aller(`/i/${code}/photo.jpg`)).status).toBe(404);
-		expect(await n.lire(`/i/${code}`)).not.toContain("photo.jpg");
-	});
-	it("refuse un fichier qui n'est pas une photo", async () => {
+describe("fichiers des clients", () => {
+	it("mène du formulaire à WhatsApp, avec un message qui désigne l'événement", async () => {
 		const n = await organisateur();
-		const faux = photo(new TextEncoder().encode("<svg onload=alert(1)>"));
-		expect((await n.envoyer("/evenements/nouveau", carton({ photo: faux }))).status).toBe(422);
+		const r = await n.envoyer(
+			"/evenements/nouveau",
+			carton({ type: "dot", date: "2030-06-15", heure: "14:30" }),
+		);
+		const suite = r.headers.get("Location")!,
+			code = suite.split("/")[2];
+		expect(suite).toBe(`/evenements/${code}/fichiers`);
+		const lien = /href="(https:\/\/wa\.me\/[^"]+)"/.exec(await n.lire(suite))![1];
+		const url = new URL(lien.replaceAll("&amp;", "&"));
+		expect(url.pathname).toBe("/237600000000"); // le numéro fictif de cloudflare.config.ts
+		expect(url.searchParams.get("text")!.split("\n").slice(2)).toEqual([
+			"Aïcha & Samuel",
+			"Dot, mariage coutumier",
+			"samedi 15 juin 2030, 14 h 30",
+			"Domaine des Manguiers",
+			`Référence : ${code}`,
+		]);
+		// Une simple modification ne repasse pas par cette étape.
+		expect(await n.lire(`/evenements/${code}/modifier`)).not.toContain("vous nous les enverrez");
+		const s = await n.envoyer(`/evenements/${code}/modifier`, carton());
+		expect(s.headers.get("Location")).toBe(`/evenements/${code}`);
 	});
-	it("montre à WhatsApp l'image du carton à jour, sinon le décor", async () => {
+	it("n'offre aucun champ de fichier et ignore ceux qu'on enverrait quand même", async () => {
+		const n = await organisateur();
+		expect(await n.lire("/evenements/nouveau")).not.toContain('type="file"');
+		const photo = new File([JPEG], "photo.jpg", { type: "image/jpeg" });
+		const code = await creer(n, { photo });
+		expect(await n.lire(`/i/${code}`)).not.toContain("photo");
+		expect((await n.aller(`/i/${code}/photo.jpg`)).status).toBe(404);
+	});
+});
+
+describe("image montrée par WhatsApp", () => {
+	it("est celle du carton à jour, sinon le décor", async () => {
 		const n = await organisateur(),
 			code = await creer(n),
 			anonyme = new Navigateur();
 		const avant = await anonyme.aller(`/i/${code}/apercu.jpg`);
 		expect(avant.headers.get("Location")).toBe("/decors/wax-cobalt-mini.webp");
-		const chemin = `/evenements/${code}/apercu-lien`;
-		expect((await n.envoyer(chemin, { version: "1", image: photo() })).status).toBe(422);
-		const version = String((await evenement(code)).modifie_le);
-		expect((await n.envoyer(chemin, { version, image: photo() })).status).toBe(204);
-		expect((await anonyme.aller(`/i/${code}/apercu.jpg`)).headers.get("Content-Type")).toBe(
-			"image/jpeg",
-		);
+		const { modifie_le } = await evenement(code);
+		expect(await poserApercu(n, code, 1)).toBe(422);
+		expect(await poserApercu(n, code, modifie_le)).toBe(204);
+		const r = await anonyme.aller(`/i/${code}/apercu.jpg`);
+		expect(r.headers.get("Content-Type")).toBe("image/jpeg");
+		expect(new Uint8Array(await r.arrayBuffer())).toEqual(JPEG);
+	});
+	it("refuse ce qui n'est pas une image JPEG", async () => {
+		const n = await organisateur(),
+			code = await creer(n);
+		const faux = new TextEncoder().encode("<svg onload=alert(1)>");
+		expect(await poserApercu(n, code, (await evenement(code)).modifie_le, faux)).toBe(422);
 	});
 });
 
@@ -253,9 +296,32 @@ describe("liste des invités", () => {
 			((await n.lire(`/evenements/${code}${suite}`)).match(/class="statut /g) ?? []).length;
 		expect(await compter("")).toBe(100);
 		expect(await compter("?page=2")).toBe(30);
-		expect(await compter("?page=99")).toBe(30);
+		expect(await compter("?page=99")).toBe(100); // au-delà de la fin : retour au début
 		expect(await compter("?page=-1")).toBe(100);
 		expect(await compter("?q=HELENE+12")).toBe(10);
+		expect(await compter("?filtre=attente&page=2")).toBe(30);
+		expect(await compter("?filtre=oui")).toBe(0);
+		expect(await compter("?filtre=constructor")).toBe(100);
+	});
+	it("retrouve un invité par son nom, son téléphone ou sa table, même après une correction", async () => {
+		const n = await organisateur(),
+			code = await creer(n, { inscription_libre: "1" });
+		await inviter(n, code, "Zoé Mbarga;677 11 22 33;2;Baobab\nPaul");
+		await new Navigateur().envoyer(`/i/${code}`, { nom: "Éric Ndo", reponse: "oui" });
+		const trouver = async (q: string) =>
+			[
+				...(await n.lire(`/evenements/${code}?q=${encodeURIComponent(q)}`)).matchAll(
+					/invites\/\d+">([^<]+)</g,
+				),
+			].map((x) => x[1]);
+		expect(await trouver("zoe")).toEqual(["Zoé Mbarga"]);
+		expect(await trouver("11 22")).toEqual(["Zoé Mbarga"]);
+		expect(await trouver("BAOBAB")).toEqual(["Zoé Mbarga"]);
+		expect(await trouver("eric")).toEqual(["Éric Ndo"]);
+		const { id } = (await invites(code)).find((i) => i.nom === "Paul")!;
+		await n.envoyer(`/evenements/${code}/invites/${id}`, { nom: "Inès", places: "1" });
+		expect(await trouver("paul")).toEqual([]);
+		expect(await trouver("ines")).toEqual(["Inès"]);
 	});
 	it("s'exporte pour Excel sans formule exécutable", async () => {
 		const n = await organisateur(),

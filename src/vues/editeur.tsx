@@ -49,7 +49,6 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 			<div class="editeur">
 				<form
 					method="post"
-					enctype="multipart/form-data"
 					id="editeur"
 					novalidate
 					data-phrases={JSON.stringify(
@@ -183,19 +182,6 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 							placeholder="Nom et téléphone"
 						/>
 						{zone("mot", "Mot aux invités", 4, 1500)}
-						<Champ
-							nom="photo"
-							label="Photo"
-							large
-							type="file"
-							accept="image/jpeg,image/png,image/webp"
-							erreur={erreurs["photo"]}
-						/>
-						{e.photo_version && (
-							<label class="case large">
-								<input type="checkbox" name="retirer_photo" value="1" /> Retirer la photo actuelle
-							</label>
-						)}
 						<div class="large" id="etapes">
 							<p class="etiquette">Programme</p>
 							{(etapes.length ? etapes : [undefined]).map((x) => (
@@ -257,9 +243,17 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 						)}
 					</fieldset>
 
-					<div class="actions">
-						<button class="bouton">Enregistrer</button>
-						<a href={modifier ? `/evenements/${e.code}` : "/evenements"}>Annuler</a>
+					<div class="pile">
+						{!modifier && (
+							<p>
+								Vos photos, vidéos et autres fichiers : vous nous les enverrez sur WhatsApp, juste
+								après avoir enregistré.
+							</p>
+						)}
+						<div class="actions">
+							<button class="bouton">Enregistrer</button>
+							<a href={modifier ? `/evenements/${e.code}` : "/evenements"}>Annuler</a>
+						</div>
 					</div>
 				</form>
 				<aside aria-label="Aperçu du carton">

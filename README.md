@@ -2,6 +2,8 @@
 
 L'organisateur compose un carton, importe ses invités, envoie à chacun son lien personnel par WhatsApp, suit les réponses et valide les entrées avec un QR code.
 
+Aucun fichier de client ne passe par le site : une fois le formulaire rempli, l'organisateur est invité à envoyer ses photos et vidéos sur WhatsApp, avec un message déjà écrit qui désigne son événement.
+
 L'application est écrite en TypeScript avec [Hono](https://hono.dev). Elle tourne sur Cloudflare Workers, avec une base Cloudflare D1. Les pages sont rendues par le serveur, avec très peu de JavaScript dans le navigateur.
 
 ## Travailler en local
@@ -33,29 +35,54 @@ La base locale est créée au premier lancement et le site s'ouvre sur <http://l
    npx cf auth login
    ```
 
-2. Déployer. Le premier déploiement crée aussi la base `invitations-digitales` :
+2. Indiquer le numéro WhatsApp qui reçoit les fichiers des clients, au format international et sans le `+`. Le fichier `.env.secrets` reste sur votre ordinateur : git l'ignore.
 
    ```bash
-   npm run deploy
+   echo "WHATSAPP=237600000000" > .env.secrets
    ```
 
-3. Relever l'identifiant (`uuid`) de la base :
+3. Déployer. Le premier déploiement crée aussi la base `invitations-digitales` :
+
+   ```bash
+   npm run deploy -- --secrets-file .env.secrets
+   ```
+
+4. Relever l'identifiant (`uuid`) de la base :
 
    ```bash
    npx cf d1 list
    ```
 
-4. Créer les tables, en remplaçant `UUID` par cet identifiant :
+5. Créer les tables, en remplaçant `UUID` par cet identifiant :
 
    ```bash
    npx cf d1 migrations apply UUID
    ```
 
-Ensuite, `npm run deploy` suffit. L'étape 4 n'est à refaire que si un fichier a été ajouté dans `migrations/`.
+Ensuite, `npm run deploy` suffit : Cloudflare garde le numéro. Pour en changer, refaites les étapes 2 et 3. L'étape 5 n'est à refaire que si un fichier a été ajouté dans `migrations/`.
 
-**Offre Cloudflare.** L'offre gratuite accorde 10 ms de calcul par requête. Chiffrer un mot de passe en demande environ 16 (mesure faite en local) : l'inscription et la connexion peuvent donc être interrompues. Prévoyez l'offre Workers payante, et redéployez après le changement d'offre pour que la nouvelle limite s'applique.
+### Tenir dans l'offre gratuite
 
-**E-mails de « Mot de passe oublié ».** Tant qu'ils ne sont pas réglés, la page indique que l'envoi n'est pas activé. Pour les activer :
+L'application est conçue pour l'offre gratuite de Cloudflare. Ses limites :
+
+| Limite                          | Ce que cela permet                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------ |
+| 100 000 requêtes par jour       | Environ 20 000 invités par jour, à 5 requêtes chacun (images et styles à part) |
+| 10 ms de calcul par requête     | Voir les mesures ci-dessous                                                    |
+| 100 000 lignes écrites par jour | Largement plus que les réponses de 20 000 invités                              |
+| 500 Mo par base                 | Environ 3 700 événements, à 135 Ko l'image montrée par WhatsApp                |
+
+Au-delà d'une limite quotidienne, le site affiche une erreur jusqu'à minuit (heure UTC). Rien n'est facturé et aucune donnée n'est perdue.
+
+Mesuré en local, une page demande de 1 à 4 ms de calcul, et de 4 à 14 ms à la première visite après une pause. L'export de 2 000 invités en demande 9, et 21 la première fois. Cloudflare tolère les dépassements rares. Pour rester sous la limite :
+
+- le mot de passe est transformé en clé par le navigateur (`public/js/compte.js`), un calcul trop long pour le serveur ;
+- la base cherche, trie et découpe la liste des invités ;
+- `src/index.tsx` rend un carton au démarrage, pour préparer les dates et l'affichage avant la première visite.
+
+### E-mails de « Mot de passe oublié »
+
+Tant qu'ils ne sont pas réglés, la page indique que l'envoi n'est pas activé. Pour les activer :
 
 - vérifier un domaine chez [Resend](https://resend.com) et y créer une clé ;
 - indiquer l'expéditeur dans `EXPEDITEUR` (`cloudflare.config.ts`), par exemple `Carton <bonjour@exemple.fr>`, puis redéployer ;

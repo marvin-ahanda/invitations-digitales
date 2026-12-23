@@ -112,12 +112,14 @@ export function PageEvenement({
 		<Page titre={e.titre} scripts={["gestion"]}>
 			<section class="contenu evenement">
 				<aside
-					data-apercu={apercuPerime ? `${base}/apercu-lien` : undefined}
-					data-version={String(e.modifie_le)}
+					data-apercu={apercuPerime ? `${base}/apercu-lien?version=${e.modifie_le}` : undefined}
 				>
 					<Carte e={e} />
 					<a class="bouton second" href={`${base}/modifier`}>
 						Modifier le carton
+					</a>
+					<a class="bouton second" href={`${base}/fichiers`}>
+						Envoyer mes photos et vidéos
 					</a>
 					<button class="bouton second" type="button" data-telecharger>
 						Télécharger l'image
@@ -287,14 +289,39 @@ export function PageEvenement({
 	);
 }
 
+/** Étape qui suit le formulaire : le client envoie ses fichiers sur WhatsApp, jamais par le site. */
+export const Fichiers = ({ e, lien }: { e: Evenement; lien: string }) => (
+	<Page titre="Vos photos et vidéos">
+		<section class="etroit">
+			<h1>Vos photos et vidéos</h1>
+			<p>
+				Envoyez-nous sur WhatsApp les photos, les vidéos et les autres fichiers de votre événement.
+			</p>
+			<ol>
+				<li>
+					Ouvrez WhatsApp : le message est déjà écrit, il nous dit de quel événement il s'agit.
+				</li>
+				<li>Envoyez-le, puis joignez vos fichiers dans la même conversation.</li>
+			</ol>
+			<div class="actions">
+				<a class="bouton whatsapp" href={lien} target="_blank" rel="noopener noreferrer">
+					Ouvrir WhatsApp
+				</a>
+				<a href={`/evenements/${e.code}`}>Continuer vers mon carton</a>
+			</div>
+		</section>
+	</Page>
+);
+
 export const Confirmer = ({ e, invites }: { e: Evenement; invites: number }) => (
 	<Page titre="Supprimer l'événement">
 		<section class="etroit">
 			<h1>Supprimer « {e.titre} » ?</h1>
 			<p>
-				Le carton,{" "}
-				{invites ? `les ${invites} invité${s(invites)} et leurs réponses` : "son texte et sa photo"}{" "}
-				seront effacés définitivement.
+				{invites
+					? `Le carton, les ${invites} invité${s(invites)} et leurs réponses seront effacés`
+					: "Le carton sera effacé"}{" "}
+				définitivement.
 			</p>
 			<form method="post" class="actions">
 				<button class="bouton rouge">Supprimer l'événement</button>

@@ -53,6 +53,12 @@ export class Navigateur {
 	}
 }
 
+/** Clé envoyée à la place du mot de passe (le vrai calcul est fait par le navigateur). */
+export async function cle(mdp: string): Promise<string> {
+	const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(mdp));
+	return new Uint8Array(h).toHex();
+}
+
 /** Une personne inscrite et connectée. */
 export async function organisateur(formule = "decouverte"): Promise<Navigateur> {
 	const n = new Navigateur();
@@ -60,7 +66,7 @@ export async function organisateur(formule = "decouverte"): Promise<Navigateur> 
 	const r = await n.envoyer("/compte/inscription", {
 		prenom: "Test",
 		email: n.email,
-		mdp: "motdepasse-1",
+		cle: await cle("motdepasse-1"),
 	});
 	if (r.status !== 303) {
 		throw new Error(`Inscription refusée : ${r.status}`);
@@ -87,7 +93,9 @@ export const carton = (champs: Champs = {}): Champs => ({
 /** Crée un carton et renvoie son code. */
 export async function creer(n: Navigateur, champs: Champs = {}, publier = true): Promise<string> {
 	const r = await n.envoyer("/evenements/nouveau", carton(champs));
-	const code = /^\/evenements\/([a-z0-9]{10})$/.exec(r.headers.get("Location") ?? "")?.[1];
+	const code = /^\/evenements\/([a-z0-9]{10})\/fichiers$/.exec(
+		r.headers.get("Location") ?? "",
+	)?.[1];
 	if (!code) {
 		throw new Error(`Carton refusé : ${r.status} ${r.headers.get("Location")}`);
 	}
