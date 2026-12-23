@@ -1,11 +1,29 @@
 import { raw } from "hono/html";
-import { renderSVG } from "uqr";
+import { encode } from "uqr";
 import { dateLongue, debut, heureLongue, programme } from "../modele.ts";
 import type { Evenement, Invite } from "../modele.ts";
 import type { Erreurs } from "../saisie.ts";
 import { lireModele } from "../themes.ts";
 import { Carte, styleTheme } from "./carte.tsx";
 import { Champ, Html, Message } from "./page.tsx";
+
+/** Masque imposé : départager les huit prend sept fois plus de calcul, et tous se lisent. Une bande par suite de cases noires. */
+function qrCode(contenu: string): string {
+	const { data, size } = encode(contenu, { ecc: "M", border: 2, maskPattern: 0 });
+	let trace = "";
+	for (let y = 0; y < size; y++) {
+		for (let x = 0; x < size; x++) {
+			const debutBande = x;
+			while (data[y][x]) {
+				x++;
+			}
+			if (x > debutBande) {
+				trace += `M${debutBande} ${y}h${x - debutBande}v1H${debutBande}z`;
+			}
+		}
+	}
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h${size}v${size}H0z"/><path d="${trace}"/></svg>`;
+}
 
 export function Carton({
 	e,
@@ -168,11 +186,7 @@ export function Carton({
 							<Message />
 							{i?.reponse === "oui" && (
 								<div class="passe">
-									<div class="qr">
-										{raw(
-											renderSVG(`${origine}/entree/${e.code}/${i.jeton}`, { ecc: "M", border: 2 }),
-										)}
-									</div>
+									<div class="qr">{raw(qrCode(`${origine}/entree/${e.code}/${i.jeton}`))}</div>
 									<p>
 										<span class="fort">{i.nom}</span>
 										<br />

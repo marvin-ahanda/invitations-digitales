@@ -12,8 +12,11 @@ export default defineConfig((ctx) => {
 			compatibilityDate: "2026-12-17",
 			entrypoint,
 			observability: { enabled: true, logs: { enabled: true } },
+			// Sans adresse publique pour les anciennes versions : elles liraient la vraie base.
+			workersDev: true,
+			previewUrls: false,
 			env: {
-				// Sans identifiant, `cf deploy` crée la base au premier déploiement.
+				// Sans identifiant, `cf deploy` retrouve la base par son nom.
 				DB: bindings.d1({
 					name: "invitations-digitales",
 					...(enLocal ? { id: BASE_LOCALE } : null),

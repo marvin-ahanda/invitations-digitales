@@ -1,5 +1,6 @@
+import { html } from "hono/html";
 import { dateLongue, heureLongue, jour } from "../modele.ts";
-import type { Evenement, Invite, Stats } from "../modele.ts";
+import type { Evenement, Invite, Ligne, Stats } from "../modele.ts";
 import type { Erreurs, SaisieInvite } from "../saisie.ts";
 import { Carte } from "./carte.tsx";
 import { Champ, Page } from "./page.tsx";
@@ -50,7 +51,7 @@ export const Tableau = ({ evenements }: { evenements: Array<Evenement & Stats> }
 );
 
 const REPONSES = { attente: "En attente", oui: "Présent", non: "Absent" };
-function etat(i: Invite): string {
+function etat(i: Ligne): string {
 	if (i.reponse === "oui") {
 		return i.places > 1 ? `Présent, ${i.presents} sur ${i.places}` : "Présent";
 	}
@@ -59,6 +60,36 @@ function etat(i: Invite): string {
 	}
 	return i.vu_le ? "Carton ouvert" : i.envoye_le ? "Envoyé" : "À envoyer";
 }
+
+/** Un invité de la liste. En gabarit et non en JSX : les 100 lignes d'une page demandent bien moins de calcul. */
+const ligne = (e: Evenement, i: Ligne, lien: string) => {
+	const adresse = `/evenements/${e.code}/invites/${i.id}`,
+		details = [i.telephone, i.numero_table, i.places > 1 ? `${i.places} places` : ""];
+	return html`<li>
+		<div>
+			<a href="${adresse}">${i.nom}</a>
+			<small>${details.filter(Boolean).join(", ")}</small>
+			${i.message && html`<q>${i.message}</q>`}
+		</div>
+		<span class="statut ${i.reponse}">${etat(i)}</span>
+		<div class="outils">
+			<form method="post" action="${adresse}/envoyer" ${e.publie ? html`target="_blank"` : ""}>
+				<button class="bouton petit whatsapp">${i.envoye_le ? "Relancer" : "WhatsApp"}</button>
+			</form>
+			<button type="button" class="lien" data-copier="${lien}${i.jeton}">Copier le lien</button>
+		</div>
+	</li>`;
+};
+const ligneEntree = (e: Evenement, i: Ligne) => {
+	const n = i.arrives || i.presents || i.places;
+	return html`<li>
+		<a href="/entree/${e.code}/${i.jeton}">${i.nom}</a>
+		<small>${i.numero_table}</small>
+		<span class="statut${i.arrives ? " oui" : ""}"
+			>${n} ${i.arrives ? "entré" : "attendu"}${s(n)}</span
+		>
+	</li>`;
+};
 
 /** Précédents et suivants, au-delà de 100 invités. */
 function Pages({ page, pages, q, filtre }: Pagination & { q: string; filtre?: string }) {
@@ -93,7 +124,7 @@ export function PageEvenement({
 }: {
 	e: Evenement;
 	s: Stats;
-	invites: Array<Invite>;
+	invites: Array<Ligne>;
 	q: string;
 	filtre: string;
 	origine: string;
@@ -226,40 +257,7 @@ export function PageEvenement({
 									</a>
 								))}
 							</nav>
-							<ul class="invites">
-								{invites.map((i) => (
-									<li>
-										<div>
-											<a href={`${base}/invites/${i.id}`}>{i.nom}</a>
-											<small>
-												{[i.telephone, i.numero_table, i.places > 1 ? `${i.places} places` : ""]
-													.filter(Boolean)
-													.join(", ")}
-											</small>
-											{i.message && <q>{i.message}</q>}
-										</div>
-										<span class={`statut ${i.reponse}`}>{etat(i)}</span>
-										<div class="outils">
-											<form
-												method="post"
-												action={`${base}/invites/${i.id}/envoyer`}
-												target={e.publie ? "_blank" : undefined}
-											>
-												<button class="bouton petit whatsapp">
-													{i.envoye_le ? "Relancer" : "WhatsApp"}
-												</button>
-											</form>
-											<button
-												type="button"
-												class="lien"
-												data-copier={`${origine}/i/${e.code}/${i.jeton}`}
-											>
-												Copier le lien
-											</button>
-										</div>
-									</li>
-								))}
-							</ul>
+							<ul class="invites">{invites.map((i) => ligne(e, i, `${origine}/i/${e.code}/`))}</ul>
 							{!invites.length && <p class="vide">Aucun invité ne correspond.</p>}
 							<Pages page={page} pages={pages} q={q} filtre={filtre} />
 						</>
@@ -482,7 +480,7 @@ export function Porte({
 	e: Evenement;
 	s?: Stats;
 	q?: string;
-	invites?: Array<Invite>;
+	invites?: Array<Ligne>;
 	scan?: Invite;
 	arriveA?: string;
 }) {
@@ -554,19 +552,7 @@ export function Porte({
 					/>
 					<button class="bouton petit">Chercher</button>
 				</form>
-				<ul class="invites simple">
-					{invites.map((i) => (
-						<li>
-							<a href={`/entree/${e.code}/${i.jeton}`}>{i.nom}</a>
-							<small>{i.numero_table}</small>
-							<span class={i.arrives ? "statut oui" : "statut"}>
-								{i.arrives
-									? `${i.arrives} entré${s(i.arrives)}`
-									: `${i.presents || i.places} attendu${s(i.presents || i.places)}`}
-							</span>
-						</li>
-					))}
-				</ul>
+				<ul class="invites simple">{invites.map((i) => ligneEntree(e, i))}</ul>
 				{!invites.length && (
 					<p class="vide">
 						{q ? "Aucun invité ne correspond." : "Aucune réponse positive pour l'instant."}

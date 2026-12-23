@@ -95,6 +95,11 @@ describe("connexion", () => {
 	it("bloque après 20 essais par minute, sans gêner les autres adresses", async () => {
 		const { email } = await organisateur(),
 			n = new Navigateur();
+		// Le compteur repart à chaque minute pile : ne pas commencer juste avant.
+		const reste = 60_000 - (Date.now() % 60_000);
+		if (reste < 5000) {
+			await new Promise((ok) => setTimeout(ok, reste));
+		}
 		const essais: Array<string> = [];
 		for (let i = 0; i < 21; i++) {
 			// L'un après l'autre : c'est l'ordre qui est testé.
@@ -103,7 +108,7 @@ describe("connexion", () => {
 		expect(essais[19]).toContain("incorrect");
 		expect(essais[20]).toContain("Patientez une minute");
 		expect((await connexion(new Navigateur(), email, "motdepasse-1")).status).toBe(303);
-	});
+	}, 15_000);
 	it("ferme la session côté serveur à la déconnexion", async () => {
 		const n = await organisateur(),
 			copie = new Navigateur();

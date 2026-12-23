@@ -60,6 +60,9 @@ export interface Invite {
 	arrive_le: number | null;
 }
 
+/** Ce que montrent les listes d'invités. */
+export type Ligne = Omit<Invite, "evenement_id" | "cherche" | "repondu_le" | "arrive_le">;
+
 export interface Stats {
 	total: number;
 	a_envoyer: number;
@@ -184,15 +187,13 @@ export function reponsesOuvertes(e: Evenement): boolean {
 	return Date.now() <= Math.min(fin, debut(e));
 }
 
+const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+const MOIS =
+	"janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(" ");
 export function dateLongue(date: string): string {
-	const s = format("fr-FR", {
-		timeZone: "UTC",
-		weekday: "long",
-		day: "numeric",
-		month: "long",
-		year: "numeric",
-	}).format(Date.parse(`${date}T12:00Z`));
-	return s.replace(/ 1 /, " 1er ");
+	const d = new Date(`${date}T12:00Z`),
+		n = d.getUTCDate();
+	return `${JOURS[d.getUTCDay()]} ${n === 1 ? "1er" : n} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
 export function heureLongue(heure: string): string {

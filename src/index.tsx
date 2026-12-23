@@ -4,12 +4,14 @@ import { csrf } from "hono/csrf";
 import { chargerUtilisateur, comptes } from "./comptes.tsx";
 import { entree, evenements } from "./evenements.tsx";
 import { exemple } from "./modele.ts";
-import type { Invite } from "./modele.ts";
+import type { Invite, Stats } from "./modele.ts";
 import { invitations } from "./public.tsx";
 import { afficher } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { Accueil } from "./vues/accueil.tsx";
 import { Carton } from "./vues/carton.tsx";
+import { Editeur } from "./vues/editeur.tsx";
+import { PageEvenement, Porte } from "./vues/gestion.tsx";
 import { Simple } from "./vues/page.tsx";
 
 const app = new Hono<Env>();
@@ -62,18 +64,30 @@ app.onError((err, c) => {
 	);
 });
 
-// Un carton rendu au démarrage, avant toute visite : les formats de date, le moteur d'affichage, le QR
-// code et le routeur se préparent ici, hors des 10 ms de calcul que l'offre gratuite accorde par visite.
+// Les écrans courants sont affichés au démarrage, avant toute visite, et plusieurs fois pour que le moteur les
+// compile : formats de date, affichage, QR code et routeur se préparent hors des 10 ms de calcul que l'offre
+// gratuite accorde par visite. toString() et non String(), que la construction retirerait comme inutile.
 app.router.match("GET", "/");
-String(
-	<Carton
-		e={exemple({ code: "a".repeat(10) })}
-		invite={{ reponse: "oui", jeton: "a".repeat(16) } as Invite}
-		origine="https://exemple.workers.dev"
-		proprietaire={false}
-		ouvert
-		direct
-	/>,
-);
+const essai = exemple({ code: "a".repeat(10), publie: 1 });
+const inviteEssai = { id: 1, nom: "", places: 2, reponse: "oui", jeton: "a".repeat(16) } as Invite;
+const liste = { e: essai, s: {} as Stats, invites: [inviteEssai], page: 1, pages: 1, q: "" };
+for (let n = 0; n < 20; n++) {
+	for (const ecran of [
+		<Carton
+			e={essai}
+			invite={inviteEssai}
+			origine="https://exemple.workers.dev"
+			proprietaire={false}
+			ouvert
+			direct
+		/>,
+		<PageEvenement {...liste} filtre="" origine="" reste={1} apercuPerime={false} />,
+		<Porte {...liste} />,
+		<Editeur e={essai} />,
+		<Accueil origine="" />,
+	]) {
+		ecran.toString();
+	}
+}
 
 export default app;

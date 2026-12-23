@@ -35,31 +35,47 @@ La base locale est créée au premier lancement et le site s'ouvre sur <http://l
    npx cf auth login
    ```
 
-2. Indiquer le numéro WhatsApp qui reçoit les fichiers des clients, au format international et sans le `+`. Le fichier `.env.secrets` reste sur votre ordinateur : git l'ignore.
+2. Créer la base en Europe de l'Ouest, l'emplacement proposé le plus proche de l'Afrique centrale, et relever son identifiant (`uuid`) :
 
    ```bash
-   echo "WHATSAPP=237600000000" > .env.secrets
+   npx cf d1 create --name invitations-digitales --primary-location-hint weur
    ```
 
-3. Déployer. Le premier déploiement crée aussi la base `invitations-digitales` :
-
-   ```bash
-   npm run deploy -- --secrets-file .env.secrets
-   ```
-
-4. Relever l'identifiant (`uuid`) de la base :
-
-   ```bash
-   npx cf d1 list
-   ```
-
-5. Créer les tables, en remplaçant `UUID` par cet identifiant :
+3. Créer les tables, en remplaçant `UUID` par cet identifiant :
 
    ```bash
    npx cf d1 migrations apply UUID
    ```
 
-Ensuite, `npm run deploy` suffit : Cloudflare garde le numéro. Pour en changer, refaites les étapes 2 et 3. L'étape 5 n'est à refaire que si un fichier a été ajouté dans `migrations/`.
+4. Indiquer le numéro WhatsApp qui reçoit les fichiers des clients, au format international et sans le `+`. Le fichier `.env.secrets` reste sur votre ordinateur : git l'ignore.
+
+   ```bash
+   echo "WHATSAPP=237600000000" > .env.secrets
+   ```
+
+5. Déployer. La base est retrouvée par son nom :
+
+   ```bash
+   npm run deploy -- --secrets-file .env.secrets
+   ```
+
+Juste après le tout premier déploiement, certaines visites peuvent afficher « error code: 1042 » pendant une à deux minutes, le temps que le site se propage chez Cloudflare.
+
+Ensuite, `npm run deploy` suffit : Cloudflare garde le numéro. Pour en changer, refaites les étapes 4 et 5. L'étape 3 n'est à refaire que si un fichier a été ajouté dans `migrations/`.
+
+### Si l'envoi des fichiers est refusé
+
+`cf deploy` envoie les images, styles et polices avec une clé temporaire. Certains réseaux d'entreprise la remplacent, et l'envoi échoue avec une erreur 401 sur `assets/upload`. Le site peut alors contenir lui-même ses fichiers, à partir du dernier commit :
+
+```bash
+node outils/embarquer.cjs
+```
+
+```bash
+cd dist/embarque && npx cf deploy
+```
+
+Le site est identique, mais chaque fichier compte dans les 100 000 requêtes par jour. Un `npm run deploy` ordinaire suffit pour revenir aux fichiers gratuits.
 
 ### Tenir dans l'offre gratuite
 

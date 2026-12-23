@@ -14,30 +14,42 @@ import { Carton } from "./vues/carton.tsx";
 export const invitations = new Hono<Env>();
 
 /** Un brouillon n'est visible que par son organisateur. */
+const visible = (c: Context<Env>, e: Pick<Evenement, "publie" | "utilisateur_id"> | null) =>
+	!!e && (!!e.publie || e.utilisateur_id === c.var.utilisateur?.id);
 async function lire(c: Context<Env>): Promise<Evenement | null> {
 	const e = await env.DB.prepare("SELECT * FROM evenements WHERE code = ?")
 		.bind(c.req.param("code") ?? "")
 		.first<Evenement>();
-	return e && (e.publie || e.utilisateur_id === c.var.utilisateur?.id) ? e : null;
+	return visible(c, e) ? e : null;
 }
-const lireInvite = (c: Context<Env>, e: Evenement) =>
-	env.DB.prepare("SELECT * FROM invites WHERE evenement_id = ? AND jeton = ?")
-		.bind(e.id, c.req.param("jeton") ?? "")
-		.first<Invite>();
+/** Le carton et l'invité d'un lien personnel, en un seul aller-retour vers la base. */
+async function lireLien(c: Context<Env>): Promise<{ e: Evenement; i: Invite } | null> {
+	const code = c.req.param("code") ?? "";
+	const [evenement, invite] = await env.DB.batch([
+		env.DB.prepare("SELECT * FROM evenements WHERE code = ?").bind(code),
+		env.DB.prepare(
+			"SELECT * FROM invites WHERE jeton = ? AND evenement_id = (SELECT id FROM evenements WHERE code = ?)",
+		).bind(c.req.param("jeton") ?? "", code),
+	]);
+	const e = (evenement.results[0] ?? null) as Evenement | null,
+		i = invite.results[0] as Invite | undefined;
+	return e && i && visible(c, e) ? { e, i } : null;
+}
 
 /** Image montrée par WhatsApp ; à défaut, le décor. */
 invitations.get("/:code/apercu.jpg", async (c) => {
-	const e = await lire(c);
-	if (!e) {
+	const e = await env.DB.prepare(
+		"SELECT publie, utilisateur_id, modele, donnees FROM evenements e LEFT JOIN apercus ON evenement_id = e.id WHERE code = ?",
+	)
+		.bind(c.req.param("code"))
+		.first<Evenement & { donnees: string | null }>();
+	if (!e || !visible(c, e)) {
 		return c.notFound();
 	}
-	const donnees = await env.DB.prepare("SELECT donnees FROM apercus WHERE evenement_id = ?")
-		.bind(e.id)
-		.first<string>("donnees");
-	if (!donnees) {
+	if (!e.donnees) {
 		return c.redirect(`/decors/${e.modele}-mini.webp`);
 	}
-	return c.body(Uint8Array.fromBase64(donnees), 200, {
+	return c.body(Uint8Array.fromBase64(e.donnees), 200, {
 		"Content-Type": "image/jpeg",
 		// L'adresse contient la version de l'image.
 		"Cache-Control": e.publie ? "public, max-age=86400" : "private, no-store",
@@ -112,30 +124,28 @@ invitations.get("/:code", async (c) => {
 	return e ? page(c, e, null) : c.notFound();
 });
 invitations.get("/:code/:jeton", async (c) => {
-	const e = await lire(c),
-		i = e && (await lireInvite(c, e));
-	return i ? page(c, e, i) : c.notFound();
+	const l = await lireLien(c);
+	return l ? page(c, l.e, l.i) : c.notFound();
 });
 
 /** Signalé quand l'invité ouvre l'enveloppe : les robots d'aperçu de lien ne comptent pas. */
 invitations.post("/:code/:jeton/vu", async (c) => {
-	const e = await lire(c);
-	if (e && e.utilisateur_id !== c.var.utilisateur?.id) {
-		await env.DB.prepare(
-			"UPDATE invites SET vu_le = ? WHERE evenement_id = ? AND jeton = ? AND vu_le IS NULL",
-		)
-			.bind(Date.now(), e.id, c.req.param("jeton"))
-			.run();
-	}
+	await env.DB.prepare(
+		`UPDATE invites SET vu_le = ? WHERE jeton = ? AND vu_le IS NULL
+		AND evenement_id = (SELECT id FROM evenements WHERE code = ? AND publie = 1 AND utilisateur_id <> ?)`,
+	)
+		.bind(Date.now(), c.req.param("jeton"), c.req.param("code"), c.var.utilisateur?.id ?? 0)
+		.run();
 	return c.body(null, 204);
 });
 
 async function repondre(c: Context<Env>, avecJeton: boolean) {
-	const e = await lire(c);
-	let i = e && avecJeton ? await lireInvite(c, e) : null;
-	if (!e || (avecJeton && !i)) {
+	const l = avecJeton ? await lireLien(c) : { e: await lire(c), i: null };
+	if (!l?.e) {
 		return c.notFound();
 	}
+	const { e } = l;
+	let i: Invite | null = l.i;
 	if (!reponsesOuvertes(e) || (!i && !e.inscription_libre)) {
 		message(c, "Les réponses sont closes.", true);
 		return c.redirect(`${c.req.path}?vu#reponse`, 303);
