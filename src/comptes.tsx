@@ -87,14 +87,22 @@ export const exigerCompte: MiddlewareHandler<Env> = async (c, next) => {
 	c.header("Cache-Control", "private, no-store");
 };
 
-/** 20 envois par minute et par adresse IP. */
-export async function tropDEssais(c: Context<Env>): Promise<boolean> {
-	return !(await env.LIMITE.limit({ key: c.req.header("CF-Connecting-IP") ?? "local" })).success;
-}
+const adresseIp = (c: Context<Env>) => c.req.header("CF-Connecting-IP") ?? "local";
+/** 20 envois par minute, pour la connexion et l'inscription, depuis une même adresse IP. */
+const tropDEssais = async (c: Context<Env>) =>
+	!(await env.LIMITE.limit({ key: `compte:${adresseIp(c)}` })).success;
+/** Un invité a sa propre limite : beaucoup partagent l'adresse IP de leur opérateur mobile. */
+export const tropDeReponses = async (c: Context<Env>, code: string, jeton: string | undefined) =>
+	!(
+		await env.LIMITE.limit({
+			key: jeton ? `invite:${jeton}` : `inscription:${code}:${adresseIp(c)}`,
+		})
+	).success;
 
 const TROP = "Trop d'essais. Patientez une minute.";
 const suiteSure = (s: string | undefined) => (s && /^\/[a-z0-9]/i.test(s) ? s : "/evenements");
 const cleResend = () => (env as unknown as { RESEND_CLE?: string }).RESEND_CLE;
+const envoiActif = () => import.meta.env.DEV || !!(cleResend() && env.EXPEDITEUR);
 
 export const comptes = new Hono<Env>();
 
@@ -175,11 +183,12 @@ comptes.post("/deconnexion", async (c) => {
 	return c.redirect("/", 303);
 });
 
-comptes.get("/oubli", (c) =>
-	afficher(c, <PageCompte page="oubli" actif={import.meta.env.DEV || !!cleResend()} />),
-);
+comptes.get("/oubli", (c) => afficher(c, <PageCompte page="oubli" actif={envoiActif()} />));
 comptes.post("/oubli", async (c) => {
 	const email = texte((await c.req.parseBody()) as Formulaire, "email").toLowerCase();
+	if (!envoiActif()) {
+		return c.redirect("/compte/oubli", 303);
+	}
 	if (await tropDEssais(c)) {
 		return afficher(c, <PageCompte page="oubli" actif erreurs={{ email: TROP }} />, 429);
 	}
@@ -232,7 +241,6 @@ comptes.get("/oubli/:jeton", async (c) => {
 	)
 		.bind(await empreinte(c.req.param("jeton")), Date.now())
 		.first();
-	c.header("Referrer-Policy", "no-referrer");
 	return afficher(c, <PageCompte page={ok ? "nouveau" : "perime"} />, ok ? 200 : 410);
 });
 comptes.post("/oubli/:jeton", async (c) => {

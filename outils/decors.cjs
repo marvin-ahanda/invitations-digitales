@@ -15,10 +15,18 @@ const place = (x, y, rot, contenu, ech = 1) =>
 const lineaire = (id, a, b, vertical = true) =>
 	`<linearGradient id="${id}" x1="0" y1="0" x2="${vertical ? 0 : 1}" y2="${vertical ? 1 : 0}"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
 
+// Demi-largeur d'une feuille (en part de w) à une hauteur donnée (en part de l), sur la courbe de son bord.
+const bord = (h) => {
+	let t = 0;
+	while (0.75 * t * (1 - t) ** 2 + 2.1 * t ** 2 * (1 - t) + t ** 3 < h) t += 0.002;
+	return 3 * t * (1 - t);
+};
+const nervure = (l, w, t) =>
+	`M0 ${-l * t}Q${w * 0.5 * bord(t + 0.05)} ${-l * (t + 0.05)} ${w * 0.8 * bord(t + 0.12)} ${-l * (t + 0.12)}`;
 const feuille = (l, w, clair, sombre) => `
   <path d="M0 0C${w} ${-l * 0.25} ${w} ${-l * 0.7} 0 ${-l}C${-w} ${-l * 0.7} ${-w} ${-l * 0.25} 0 0" fill="${clair}"/>
   <path d="M0 0C${w} ${-l * 0.25} ${w} ${-l * 0.7} 0 ${-l}Z" fill="${sombre}"/>
-  ${[0.2, 0.35, 0.5, 0.65, 0.8].map((t) => `<path d="M0 ${-l * t}Q${w * 0.35} ${-l * (t + 0.06)} ${w * 0.62 * Math.sin(Math.PI * t)} ${-l * (t + 0.13)}M0 ${-l * t}Q${-w * 0.35} ${-l * (t + 0.06)} ${-w * 0.62 * Math.sin(Math.PI * t)} ${-l * (t + 0.13)}" stroke="${clair}" stroke-width="2.5" fill="none" opacity=".75"/>`).join("")}
+  <path d="${[0.2, 0.35, 0.5, 0.65, 0.8].map((t) => nervure(l, w, t)).join("")}" stroke="${clair}" stroke-width="2.5" fill="none" opacity=".75"/>
   <path d="M0 0V${-l * 0.96}" stroke="${clair}" stroke-width="4"/>`;
 
 function hibiscus(p) {

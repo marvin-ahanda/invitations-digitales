@@ -2,7 +2,7 @@
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
-import { tropDEssais } from "./comptes.tsx";
+import { tropDeReponses } from "./comptes.tsx";
 import { debut, jeton, limites, reponsesOuvertes } from "./modele.ts";
 import type { Evenement, Invite } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
@@ -73,9 +73,9 @@ invitations.get("/:code/agenda.ics", async (c) => {
 	const lignes = [
 		"BEGIN:VCALENDAR",
 		"VERSION:2.0",
-		"PRODID:-//Carton//FR",
+		`PRODID:-//${env.NOM_SITE}//FR`,
 		"BEGIN:VEVENT",
-		`UID:${e.code}@carton`,
+		`UID:${e.code}@invitations-digitales`,
 		`DTSTAMP:${utc(e.modifie_le)}`,
 		`DTSTART:${utc(debut(e))}`,
 		`DTEND:${utc(debut(e) + 4 * 3_600_000)}`,
@@ -174,7 +174,7 @@ async function repondre(c: Context<Env>, avecJeton: boolean) {
 	if (!i && v.telephone && !/^\+?[\d\s().-]{6,30}$/.test(v.telephone)) {
 		erreurs["telephone"] = "Ce numéro n'est pas valide.";
 	}
-	if (await tropDEssais(c)) {
+	if (await tropDeReponses(c, e.code, i?.jeton)) {
 		erreurs["reponse"] = "Trop d'envois. Patientez une minute.";
 	}
 	if (Object.keys(erreurs).length) {

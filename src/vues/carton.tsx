@@ -33,6 +33,8 @@ export function Carton({
 	const presents = Number(valeurs["presents"] ?? (i?.presents || i?.places || 1));
 	const ics = `/i/${e.code}/agenda.ics`,
 		places = i?.places ?? 1;
+	const hommage = e.type === "hommage",
+		sobre = hommage || e.type === "professionnel";
 	const resume = `${dateLongue(e.date)}, ${heureLongue(e.heure)}. ${e.lieu}.`;
 	return (
 		<Html
@@ -69,14 +71,15 @@ export function Carton({
 							<span class="rabat" />
 							<span class="cachet" />
 						</span>
-						<span class="destinataire">{i ? i.nom : "Vous êtes invité"}</span>
+						<span class="destinataire">{i ? i.nom : "Une invitation pour vous"}</span>
 						<span class="consigne">Touchez pour ouvrir</span>
 					</button>
 				</div>
 			)}
 			{!e.publie && proprietaire && (
 				<p class="bandeau">
-					Brouillon : vous seul voyez cette page. <a href={`/evenements/${e.code}`}>Retour</a>
+					Brouillon : cette page n'est visible que par vous.{" "}
+					<a href={`/evenements/${e.code}`}>Retour</a>
 				</p>
 			)}
 			<main>
@@ -84,7 +87,7 @@ export function Carton({
 					<Carte e={e} {...(i ? { invite: i.nom } : {})} />
 				</div>
 				<div class="suite">
-					{quand > Date.now() && (
+					{quand > Date.now() && !hommage && (
 						<div class="compte" id="compte" data-debut={String(quand)} hidden>
 							{[
 								["j", "jours"],
@@ -193,7 +196,9 @@ export function Carton({
 									<summary>
 										{i && i.reponse !== "attente"
 											? "Modifier ma réponse"
-											: "Serez-vous des nôtres ?"}
+											: sobre
+												? "Pourrez-vous venir ?"
+												: "Serez-vous des nôtres ?"}
 									</summary>
 									<form method="post" action={`/i/${e.code}${i ? `/${i.jeton}` : ""}`}>
 										{!i && (
@@ -227,7 +232,7 @@ export function Carton({
 													required
 													checked={reponse === "oui"}
 												/>
-												<span>Oui, avec joie</span>
+												<span>{sobre ? "Oui, je viendrai" : "Oui, avec joie"}</span>
 											</label>
 											<label>
 												<input
@@ -236,7 +241,7 @@ export function Carton({
 													value="non"
 													checked={reponse === "non"}
 												/>
-												<span>Non, hélas</span>
+												<span>{sobre ? "Non, je ne pourrai pas" : "Non, hélas"}</span>
 											</label>
 										</div>
 										{erreurs["reponse"] && <p class="erreur-champ">{erreurs["reponse"]}</p>}
@@ -257,7 +262,7 @@ export function Carton({
 										)}
 										<Champ
 											nom="message"
-											label="Un mot pour les hôtes (facultatif)"
+											label={`Un mot pour ${hommage ? "la famille" : "les hôtes"} (facultatif)`}
 											erreur={erreurs["message"]}
 										>
 											<textarea id="message" name="message" rows={3} maxlength={500}>

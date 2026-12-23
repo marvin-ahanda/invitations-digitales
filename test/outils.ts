@@ -1,0 +1,116 @@
+import { env, exports } from "cloudflare:workers";
+import { jour, MESSAGE_ENVOI } from "../src/modele.ts";
+import type { Evenement, Invite } from "../src/modele.ts";
+
+export const ORIGINE = "https://carton.test";
+export type Champs = Record<string, string | File | Array<string>>;
+let compteur = 0;
+
+/** Un navigateur : il garde ses cookies et a sa propre adresse IP. */
+export class Navigateur {
+	cookies = new Map<string, string>();
+	email = "";
+	readonly ip: string;
+
+	constructor(ip?: string) {
+		compteur++;
+		this.ip = ip ?? `10.0.${Math.floor(compteur / 250)}.${compteur % 250}`;
+	}
+
+	async aller(chemin: string, init: RequestInit = {}): Promise<Response> {
+		const entetes = new Headers(init.headers);
+		entetes.set("CF-Connecting-IP", this.ip);
+		entetes.set("Cookie", [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; "));
+		const r = await exports.default.fetch(new URL(chemin, ORIGINE).href, {
+			redirect: "manual",
+			...init,
+			headers: entetes,
+		});
+		for (const c of r.headers.getSetCookie()) {
+			const [nom, valeur] = c.split(";")[0].split("=");
+			if (/max-age=0/i.test(c)) {
+				this.cookies.delete(nom);
+			} else {
+				this.cookies.set(nom, valeur);
+			}
+		}
+		return r;
+	}
+
+	async lire(chemin: string): Promise<string> {
+		const r = await this.aller(chemin);
+		return r.text();
+	}
+
+	async envoyer(chemin: string, champs: Champs = {}, origine = ORIGINE): Promise<Response> {
+		const f = new FormData();
+		for (const [cle, v] of Object.entries(champs)) {
+			for (const x of Array.isArray(v) ? v : [v]) {
+				f.append(cle, x);
+			}
+		}
+		return this.aller(chemin, { method: "POST", body: f, headers: { Origin: origine } });
+	}
+}
+
+/** Une personne inscrite et connectée. */
+export async function organisateur(formule = "decouverte"): Promise<Navigateur> {
+	const n = new Navigateur();
+	n.email = `compte${compteur}@exemple.fr`;
+	const r = await n.envoyer("/compte/inscription", {
+		prenom: "Test",
+		email: n.email,
+		mdp: "motdepasse-1",
+	});
+	if (r.status !== 303) {
+		throw new Error(`Inscription refusée : ${r.status}`);
+	}
+	await env.DB.prepare("UPDATE utilisateurs SET formule = ? WHERE email = ?")
+		.bind(formule, n.email)
+		.run();
+	return n;
+}
+
+export const carton = (champs: Champs = {}): Champs => ({
+	type: "mariage",
+	modele: "wax-cobalt",
+	titre: "Aïcha & Samuel",
+	date: jour(30),
+	heure: "15:00",
+	fuseau: "Africa/Douala",
+	lieu: "Domaine des Manguiers",
+	indicatif: "237",
+	message_envoi: MESSAGE_ENVOI,
+	...champs,
+});
+
+/** Crée un carton et renvoie son code. */
+export async function creer(n: Navigateur, champs: Champs = {}, publier = true): Promise<string> {
+	const r = await n.envoyer("/evenements/nouveau", carton(champs));
+	const code = /^\/evenements\/([a-z0-9]{10})$/.exec(r.headers.get("Location") ?? "")?.[1];
+	if (!code) {
+		throw new Error(`Carton refusé : ${r.status} ${r.headers.get("Location")}`);
+	}
+	if (publier) {
+		await n.envoyer(`/evenements/${code}/publier`);
+	}
+	return code;
+}
+
+export const evenement = async (code: string) =>
+	(await env.DB.prepare("SELECT * FROM evenements WHERE code = ?").bind(code).first<Evenement>())!;
+
+export const invites = async (code: string) =>
+	(
+		await env.DB.prepare(
+			"SELECT i.* FROM invites i JOIN evenements e ON e.id = evenement_id WHERE code = ? ORDER BY i.id",
+		)
+			.bind(code)
+			.all<Invite>()
+	).results;
+
+/** Ajoute des invités (une ligne par invité) et les renvoie. */
+export async function inviter(n: Navigateur, code: string, liste: string): Promise<Array<Invite>> {
+	await n.envoyer(`/evenements/${code}/invites/importer`, { liste });
+	return invites(code);
+}

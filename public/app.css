@@ -69,8 +69,11 @@ img {
 	align-items: center;
 	gap: clamp(12px, 2vw, 24px);
 }
-.entete nav a:not(.bouton) {
+.entete nav :is(a, button):not(.bouton) {
 	text-decoration: none;
+}
+.entete nav :is(a, button):not(.bouton):hover {
+	text-decoration: underline;
 }
 .marque {
 	font:
@@ -156,6 +159,9 @@ main > .message {
 .contenu {
 	width: min(1240px, 100% - max(10vw, 32px));
 	margin: 20px auto 80px;
+}
+.contenu > .vide {
+	margin-top: 24px;
 }
 .etroit {
 	width: min(520px, 100% - 32px);
@@ -475,6 +481,15 @@ legend {
 	font-size: 15px;
 	overflow-wrap: anywhere;
 }
+.pages {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 20px;
+}
+.pages a {
+	padding: 10px 0;
+}
 .statut {
 	font-weight: 600;
 	color: var(--doux);
@@ -513,17 +528,17 @@ legend {
 	background: var(--rose);
 	padding: clamp(20px, 4vw, 56px) max(5vw, 16px) 0;
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+	grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
 	gap: 32px clamp(24px, 5vw, 80px);
 	align-items: center;
 	overflow: hidden;
 }
 .heros h1 {
 	font:
-		400 clamp(36px, 4.7vw, 60px)/1.04 shrikhand,
+		400 clamp(36px, 4.1vw, 56px)/1.06 shrikhand,
 		serif;
 	letter-spacing: 0;
-	color: var(--encre-app);
+	text-wrap: wrap;
 }
 .heros > div:first-child p {
 	font-size: 18px;
@@ -684,7 +699,8 @@ legend {
 	.modeles {
 		gap: 16px 14px;
 	}
+	/* L'inscription reste proposée dans la page. */
 	.entete .petit {
-		padding-inline: 13px;
+		display: none;
 	}
 }

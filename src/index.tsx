@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { csrf } from "hono/csrf";
 import { chargerUtilisateur, comptes } from "./comptes.tsx";
 import { entree, evenements } from "./evenements.tsx";
@@ -13,9 +14,7 @@ const app = new Hono<Env>();
 app.use(async (c, next) => {
 	await next();
 	c.header("X-Content-Type-Options", "nosniff");
-	if (!c.res.headers.has("Referrer-Policy")) {
-		c.header("Referrer-Policy", "same-origin");
-	} // les liens personnels ne fuient pas
+	c.header("Referrer-Policy", "same-origin"); // les liens personnels ne fuient pas
 	if (c.res.headers.get("Content-Type")?.startsWith("text/html")) {
 		c.header(
 			"Content-Security-Policy",
@@ -24,9 +23,10 @@ app.use(async (c, next) => {
 	}
 });
 app.use(csrf());
+app.use(bodyLimit({ maxSize: 3_000_000, onError: (c) => c.text("Envoi trop volumineux.", 413) }));
 app.use(chargerUtilisateur);
 
-app.get("/", (c) => afficher(c, <Accueil />));
+app.get("/", (c) => afficher(c, <Accueil origine={new URL(c.req.url).origin} />));
 app.route("/compte", comptes);
 app.route("/evenements", evenements);
 app.route("/entree", entree);

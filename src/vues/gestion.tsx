@@ -60,10 +60,31 @@ function etat(i: Invite): string {
 	return i.vu_le ? "Carton ouvert" : i.envoye_le ? "Envoyé" : "À envoyer";
 }
 
+/** Précédents et suivants, au-delà de 100 invités. */
+function Pages({ page, pages, q, filtre }: Pagination & { q: string; filtre?: string }) {
+	const vers = (n: number) =>
+		`?${new URLSearchParams({ ...(q && { q }), ...(filtre && { filtre }), page: String(n) })}`;
+	return pages > 1 ? (
+		<nav class="pages" aria-label="Pages">
+			{page > 1 && <a href={vers(page - 1)}>Précédents</a>}
+			<span>
+				Page {page} sur {pages}
+			</span>
+			{page < pages && <a href={vers(page + 1)}>Suivants</a>}
+		</nav>
+	) : null;
+}
+interface Pagination {
+	page: number;
+	pages: number;
+}
+
 export function PageEvenement({
 	e,
 	s: st,
 	invites,
+	page,
+	pages,
 	q,
 	filtre,
 	origine,
@@ -78,11 +99,11 @@ export function PageEvenement({
 	origine: string;
 	reste: number;
 	apercuPerime: boolean;
-}) {
+} & Pagination) {
 	const base = `/evenements/${e.code}`;
 	const filtres: Array<[string, string, number]> = [
 		["", "Tous", st.total],
-		["a_envoyer", "À envoyer", st.total - st.envoyes],
+		["a_envoyer", "À envoyer", st.a_envoyer],
 		["attente", "En attente", st.attente],
 		["oui", "Présents", st.oui],
 		["non", "Absents", st.non],
@@ -111,7 +132,7 @@ export function PageEvenement({
 						<p>
 							{e.publie
 								? "En ligne : vos invités peuvent ouvrir leur carton."
-								: "Brouillon : vous seul pouvez voir ce carton."}
+								: "Brouillon : ce carton n'est visible que par vous."}
 						</p>
 						<div>
 							<a href={`/i/${e.code}`} target="_blank">
@@ -238,6 +259,7 @@ export function PageEvenement({
 								))}
 							</ul>
 							{!invites.length && <p class="vide">Aucun invité ne correspond.</p>}
+							<Pages page={page} pages={pages} q={q} filtre={filtre} />
 						</>
 					) : (
 						<p class="vide">
@@ -289,7 +311,7 @@ export const FicheInvite = ({
 	erreurs = {},
 }: {
 	e: Evenement;
-	valeurs?: SaisieInvite;
+	valeurs?: SaisieInvite & Partial<Pick<Invite, "reponse" | "presents">>;
 	id?: number;
 	erreurs?: Erreurs;
 }) => (
@@ -336,6 +358,25 @@ export const FicheInvite = ({
 					erreur={erreurs["numero_table"]}
 					maxlength={40}
 				/>
+				{id && v && (
+					<Champ
+						nom="reponse"
+						label="Réponse"
+						aide="Changez-la ici si l'invité vous a répondu de vive voix."
+					>
+						<select id="reponse" name="reponse">
+							<option value="attente">En attente</option>
+							<option value="non" selected={v.reponse === "non"}>
+								Absent
+							</option>
+							{Array.from({ length: Math.min(20, v.places || 1) }, (_, n) => (
+								<option value={n + 1} selected={v.reponse === "oui" && v.presents === n + 1}>
+									Présent, {n + 1} personne{s(n + 1)}
+								</option>
+							))}
+						</select>
+					</Champ>
+				)}
 				<div class="actions">
 					<button class="bouton">Enregistrer</button>
 					{!id && (
@@ -406,9 +447,11 @@ export function Porte({
 	s: st,
 	q = "",
 	invites = [],
+	page = 1,
+	pages = 1,
 	scan,
 	arriveA = "",
-}: {
+}: Partial<Pagination> & {
 	e: Evenement;
 	s?: Stats;
 	q?: string;
@@ -425,7 +468,7 @@ export function Porte({
 					<h1>{i.nom}</h1>
 					{i.arrives > 0 && (
 						<p class="message erreur">
-							Déjà entré à {arriveA} ({i.arrives} personne{s(i.arrives)}).
+							Entrée déjà validée à {arriveA} ({i.arrives} personne{s(i.arrives)}).
 						</p>
 					)}
 					<dl class="chiffres">
@@ -502,6 +545,7 @@ export function Porte({
 						{q ? "Aucun invité ne correspond." : "Aucune réponse positive pour l'instant."}
 					</p>
 				)}
+				<Pages page={page} pages={pages} q={q} />
 			</section>
 		</Page>
 	);

@@ -60,7 +60,7 @@ export interface Invite {
 
 export interface Stats {
 	total: number;
-	envoyes: number;
+	a_envoyer: number;
 	vus: number;
 	oui: number;
 	non: number;

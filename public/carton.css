@@ -207,6 +207,7 @@ textarea {
 }
 .choix label {
 	position: relative;
+	display: grid;
 }
 .choix input {
 	position: absolute;
@@ -274,6 +275,14 @@ form small {
 	gap: 8px;
 	padding: 20px;
 	width: min(440px, 100%);
+}
+/* Le bouton occupe toute la largeur : le repère du clavier va sur la consigne. */
+#ouvrir:focus-visible {
+	outline: none;
+}
+#ouvrir:focus-visible .consigne {
+	text-decoration: underline;
+	text-underline-offset: 4px;
 }
 .pli {
 	position: relative;

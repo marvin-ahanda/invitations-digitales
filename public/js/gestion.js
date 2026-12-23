@@ -15,6 +15,17 @@ for (const b of document.querySelectorAll("[data-copier]")) {
 	});
 }
 
+// Au retour de WhatsApp, la liste montre que l'invitation est partie.
+let envoi = false;
+document.addEventListener("submit", (ev) => {
+	envoi ||= ev.target.target === "_blank";
+});
+document.addEventListener("visibilitychange", () => {
+	if (envoi && document.visibilityState === "visible") {
+		location.reload();
+	}
+});
+
 // Prépare l'image montrée par WhatsApp quand le carton a changé.
 const zone = document.querySelector("[data-apercu]");
 if (zone) {

@@ -46,11 +46,13 @@ export function Page({
 	titre,
 	scripts = [],
 	classe = "",
+	tete,
 	children,
 }: {
 	titre: string;
 	scripts?: Array<string>;
 	classe?: string;
+	tete?: Child;
 	children?: Child;
 }) {
 	const { utilisateur } = useContext(ContexteInfos);
@@ -64,6 +66,7 @@ export function Page({
 					{scripts.map((s) => (
 						<script src={`/js/${s}.js`} type="module" />
 					))}
+					{tete}
 				</>
 			}
 		>

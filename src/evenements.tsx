@@ -22,7 +22,9 @@ import {
 
 const db = () => env.DB;
 
-const STATS = `COUNT(i.id) total, COUNT(envoye_le) envoyes, COUNT(vu_le) vus,
+// Rien à envoyer à qui a déjà ouvert son carton ou s'est inscrit lui-même.
+const A_ENVOYER = "envoye_le IS NULL AND vu_le IS NULL AND reponse = 'attente'";
+const STATS = `COUNT(i.id) total, COALESCE(SUM(${A_ENVOYER}), 0) a_envoyer, COUNT(vu_le) vus,
 	COALESCE(SUM(reponse = 'oui'), 0) oui, COALESCE(SUM(reponse = 'non'), 0) non, COALESCE(SUM(reponse = 'attente'), 0) attente,
 	COALESCE(SUM(presents), 0) personnes, COALESCE(SUM(arrives), 0) arrives`;
 
@@ -151,10 +153,19 @@ async function enregistrer(c: C, ancien: Evenement | null) {
 	}
 	e.modifie_le = Date.now();
 	if (ancien) {
-		await db()
-			.prepare(`UPDATE evenements SET ${COLONNES.map((k) => `${k} = ?`).join(", ")} WHERE id = ?`)
-			.bind(...COLONNES.map((k) => e[k]), e.id)
+		// Repousser un événement passé le fait compter de nouveau dans la formule.
+		const max = limites(moi(c).formule).evenements;
+		const r = await db()
+			.prepare(
+				`UPDATE evenements SET ${COLONNES.map((k) => `${k} = ?`).join(", ")} WHERE id = ? AND (date >= ? OR ? < ?
+				OR (SELECT COUNT(*) FROM evenements WHERE utilisateur_id = ? AND date >= ?) < ?)`,
+			)
+			.bind(...COLONNES.map((k) => e[k]), e.id, jour(), e.date, jour(), moi(c).id, jour(), max)
 			.run();
+		if (!r.meta.changes) {
+			const date = `Votre formule permet ${max} événement${max > 1 ? "s" : ""} à venir, et la limite est atteinte.`;
+			return afficher(c, <Editeur e={e} erreurs={{ date }} />, 422);
+		}
 	} else {
 		const cree = await creer(c, e);
 		if (!cree) {
@@ -206,7 +217,7 @@ evenements.get("/:code", async (c) => {
 		conditions.push("reponse = ?");
 		valeurs.push(filtre);
 	} else if (filtre === "a_envoyer") {
-		conditions.push("envoye_le IS NULL");
+		conditions.push(A_ENVOYER);
 	}
 	const [tous, stats, apercu] = await Promise.all([
 		db()
@@ -221,12 +232,15 @@ evenements.get("/:code", async (c) => {
 			.bind(e.id)
 			.first<string>("version"),
 	]);
+	const { visibles, page, pages } = paginer(c, chercher(tous.results, q));
 	return afficher(
 		c,
 		<PageEvenement
 			e={e}
 			s={stats}
-			invites={chercher(tous.results, q)}
+			invites={visibles}
+			page={page}
+			pages={pages}
 			q={q}
 			filtre={filtre}
 			origine={new URL(c.req.url).origin}
@@ -235,6 +249,13 @@ evenements.get("/:code", async (c) => {
 		/>,
 	);
 });
+
+const PAR_PAGE = 100;
+function paginer<T>(c: C, l: Array<T>): { visibles: Array<T>; page: number; pages: number } {
+	const pages = Math.max(1, Math.ceil(l.length / PAR_PAGE));
+	const page = Math.min(pages, Math.max(1, Math.trunc(Number(c.req.query("page"))) || 1));
+	return { visibles: l.slice((page - 1) * PAR_PAGE, page * PAR_PAGE), page, pages };
+}
 
 /** Recherche sans tenir compte des accents ni des majuscules (SQLite ne sait pas le faire). */
 const simple = (s: string) => s.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase();
@@ -373,24 +394,31 @@ evenements.post("/:code/invites/importer", async (c) => {
 	}
 	const brut = String((await c.req.parseBody())["liste"] ?? "").slice(0, 200_000);
 	const { invites, erreurs } = lireListe(brut);
-	const reste = limites(moi(c).formule).invites - (await lireStats(e.id)).total;
-	if (invites.length > reste) {
-		erreurs.unshift(
-			`Cette liste compte ${invites.length} invités et il reste ${Math.max(0, reste)} place(s) dans votre formule.`,
+	const max = limites(moi(c).formule).invites;
+	if (!erreurs.length) {
+		// Un seul paramètre JSON : D1 limite une requête à 100 paramètres.
+		const r = await db()
+			.prepare(
+				`INSERT INTO invites (${CHAMPS_INVITE}) SELECT ?1, value->>'jeton', value->>'nom', value->>'telephone', value->>'places', value->>'numero_table'
+				FROM json_each(?2) WHERE (SELECT COUNT(*) FROM invites WHERE evenement_id = ?1) + ?3 <= ?4`,
+			)
+			.bind(
+				e.id,
+				JSON.stringify(invites.map((i) => ({ ...i, jeton: jeton(16) }))),
+				invites.length,
+				max,
+			)
+			.run();
+		if (r.meta.changes) {
+			message(c, `${invites.length} invité${invites.length > 1 ? "s ajoutés" : " ajouté"}.`);
+			return c.redirect(`/evenements/${e.code}`, 303);
+		}
+		const reste = Math.max(0, max - (await lireStats(e.id)).total);
+		erreurs.push(
+			`Cette liste compte ${invites.length} invité${invites.length > 1 ? "s" : ""}. Votre formule n'en accepte plus${reste ? ` que ${reste}` : ""}.`,
 		);
 	}
-	if (erreurs.length) {
-		return afficher(c, <Importer e={e} brut={brut} erreurs={erreurs.slice(0, 10)} />, 422);
-	}
-	// Un seul paramètre JSON : D1 limite une requête à 100 paramètres.
-	await db()
-		.prepare(
-			`INSERT INTO invites (${CHAMPS_INVITE}) SELECT ?1, value->>'jeton', value->>'nom', value->>'telephone', value->>'places', value->>'numero_table' FROM json_each(?2)`,
-		)
-		.bind(e.id, JSON.stringify(invites.map((i) => ({ ...i, jeton: jeton(16) }))))
-		.run();
-	message(c, `${invites.length} invité${invites.length > 1 ? "s ajoutés" : " ajouté"}.`);
-	return c.redirect(`/evenements/${e.code}`, 303);
+	return afficher(c, <Importer e={e} brut={brut} erreurs={erreurs.slice(0, 10)} />, 422);
 });
 
 /** Empêche Excel d'exécuter un texte saisi par un invité. */
@@ -411,14 +439,32 @@ evenements.get("/:code/invites/export.csv", async (c) => {
 		.bind(e.id)
 		.all<Invite>();
 	const libelle = { attente: "En attente", oui: "Présent", non: "Absent" };
+	// Le suédois écrit « 2027-02-21 15:00 », qu'Excel reconnaît comme une date.
+	const quand = new Intl.DateTimeFormat("sv-SE", {
+		timeZone: e.fuseau,
+		dateStyle: "short",
+		timeStyle: "short",
+	});
 	const lignes = [
-		["Nom", "Téléphone", "Places", "Table", "Réponse", "Présents", "Arrivés", "Message", "Lien"],
+		[
+			"Nom",
+			"Téléphone",
+			"Places",
+			"Table",
+			"Réponse",
+			"Répondu le",
+			"Présents",
+			"Arrivés",
+			"Message",
+			"Lien",
+		],
 		...results.map((i) => [
 			i.nom,
 			i.telephone,
 			i.places,
 			i.numero_table,
 			libelle[i.reponse],
+			i.repondu_le ? quand.format(i.repondu_le) : "",
 			i.presents,
 			i.arrives,
 			i.message,
@@ -449,14 +495,32 @@ evenements.post("/:code/invites/:id{[0-9]+}", async (c) => {
 		texte(f, "places"),
 		texte(f, "numero_table"),
 	);
+	// « attente », « non » ou le nombre de personnes présentes.
+	const choix = texte(f, "reponse") || String(ancien.presents || ancien.reponse),
+		presents = Math.max(0, Math.min(Math.trunc(Number(choix)) || 0, i.places)),
+		reponse = presents ? "oui" : choix === "non" ? "non" : "attente";
 	if (Object.keys(erreurs).length) {
-		return afficher(c, <FicheInvite e={e} valeurs={i} id={ancien.id} erreurs={erreurs} />, 422);
+		return afficher(
+			c,
+			<FicheInvite e={e} valeurs={{ ...i, reponse, presents }} id={ancien.id} erreurs={erreurs} />,
+			422,
+		);
 	}
 	await db()
 		.prepare(
-			"UPDATE invites SET nom = ?1, telephone = ?2, places = ?3, numero_table = ?4, presents = MIN(presents, ?3), arrives = MIN(arrives, ?3) WHERE id = ?5",
+			`UPDATE invites SET nom = ?1, telephone = ?2, places = ?3, numero_table = ?4, arrives = MIN(arrives, ?3),
+			repondu_le = CASE WHEN reponse = ?5 AND presents = ?6 THEN repondu_le ELSE ?7 END, reponse = ?5, presents = ?6 WHERE id = ?8`,
 		)
-		.bind(i.nom, i.telephone, i.places, i.numero_table, ancien.id)
+		.bind(
+			i.nom,
+			i.telephone,
+			i.places,
+			i.numero_table,
+			reponse,
+			presents,
+			reponse === "attente" ? null : Date.now(),
+			ancien.id,
+		)
 		.run();
 	message(c, `${i.nom} : enregistré.`);
 	return c.redirect(`/evenements/${e.code}`, 303);
@@ -511,15 +575,11 @@ evenements.get("/:code/entree", async (c) => {
 			.all<Invite>(),
 		lireStats(e.id),
 	]);
-	return afficher(
+	const { visibles, page, pages } = paginer(
 		c,
-		<Porte
-			e={e}
-			s={s}
-			q={q}
-			invites={q ? chercher(results, q) : results.filter((i) => i.reponse === "oui" || i.arrives)}
-		/>,
+		q ? chercher(results, q) : results.filter((i) => i.reponse === "oui" || i.arrives),
 	);
+	return afficher(c, <Porte e={e} s={s} q={q} invites={visibles} page={page} pages={pages} />);
 });
 
 /** Ouverte par le QR code de l'invité, scanné avec l'appareil photo de l'organisateur. */

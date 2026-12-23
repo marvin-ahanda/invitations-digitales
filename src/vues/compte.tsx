@@ -87,7 +87,7 @@ export function PageCompte({
 				)}
 				{page === "inscription" && (
 					<p>
-						Déjà inscrit ? <a href="/compte/connexion">Se connecter</a>
+						Vous avez déjà un compte ? <a href="/compte/connexion">Se connecter</a>
 					</p>
 				)}
 				{page === "connexion" && (

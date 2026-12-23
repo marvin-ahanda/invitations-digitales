@@ -52,19 +52,31 @@ const EXEMPLES: Array<Partial<Evenement>> = [
 	},
 ];
 
-export function Accueil() {
+const RESUME =
+	"Choisissez un carton, écrivez vos noms, envoyez-le sur WhatsApp. Chaque invité reçoit le sien et vous répond en un geste.";
+
+export function Accueil({ origine }: { origine: string }) {
 	const { utilisateur } = useContext(ContexteInfos);
 	const cartes = EXEMPLES.map(exemple);
 	const lien = utilisateur ? "/evenements/nouveau" : "/compte/inscription";
 	return (
-		<Page titre="Invitations digitales" classe="accueil">
+		<Page
+			titre="Invitations digitales"
+			classe="accueil"
+			tete={
+				<>
+					<meta name="description" content={RESUME} />
+					<meta property="og:title" content="Votre invitation, ouverte comme une vraie enveloppe" />
+					<meta property="og:description" content={RESUME} />
+					<meta property="og:image" content={`${origine}/partage.jpg`} />
+					<meta property="og:type" content="website" />
+				</>
+			}
+		>
 			<section class="heros">
 				<div>
 					<h1>Votre invitation, ouverte comme une vraie enveloppe</h1>
-					<p>
-						Choisissez un carton, écrivez vos noms, envoyez-le sur WhatsApp. Chaque invité reçoit le
-						sien et vous répond en un geste.
-					</p>
+					<p>{RESUME}</p>
 					<a class="bouton" href={lien}>
 						Créer mon carton
 					</a>

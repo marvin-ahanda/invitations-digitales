@@ -28,6 +28,12 @@ function rafraichir() {
 }
 form.addEventListener("input", rafraichir);
 
+// Après un refus, le premier champ à corriger est visible sans chercher.
+form
+	.querySelector(".erreur-champ")
+	?.parentElement.querySelector("input, select, textarea")
+	?.focus();
+
 // La phrase suit le type tant qu'elle n'a pas été personnalisée.
 const phrases = JSON.parse(form.dataset.phrases);
 form.elements.type.addEventListener("change", () => {
