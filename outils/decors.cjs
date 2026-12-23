@@ -1,5 +1,5 @@
 // Dessine les décors des cartons (1080 × 1920) et les enregistre dans public/decors.
-// Usage : node outils/decors.cjs   (nécessite Playwright et Chromium)
+// Usage : node outils/decors.cjs   (nécessite Playwright avec Chromium, et Python avec Pillow)
 const { chromium } = require("playwright");
 const path = require("node:path");
 const W = 1080,
