@@ -29,7 +29,7 @@ export function Carton({
 	e,
 	invite: i,
 	origine,
-	proprietaire,
+	retour,
 	ouvert,
 	direct,
 	erreurs = {},
@@ -38,7 +38,8 @@ export function Carton({
 	e: Evenement;
 	invite: Invite | null;
 	origine: string;
-	proprietaire: boolean;
+	/** Page de gestion de ce carton, proposée sur un brouillon à qui peut le voir. */
+	retour: string;
 	ouvert: boolean;
 	direct: boolean;
 	erreurs?: Erreurs;
@@ -94,10 +95,9 @@ export function Carton({
 					</button>
 				</div>
 			)}
-			{!e.publie && proprietaire && (
+			{!e.publie && (
 				<p class="bandeau">
-					Brouillon : cette page n'est visible que par vous.{" "}
-					<a href={`/evenements/${e.code}`}>Retour</a>
+					Brouillon : les invités ne voient pas encore cette page. <a href={retour}>Retour</a>
 				</p>
 			)}
 			<main>

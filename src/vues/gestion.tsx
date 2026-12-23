@@ -5,7 +5,9 @@ import type { Erreurs, SaisieInvite } from "../saisie.ts";
 import { Carte } from "./carte.tsx";
 import { Champ, Page } from "./page.tsx";
 
-const s = (n: number) => (n > 1 ? "s" : "");
+export const s = (n: number) => (n > 1 ? "s" : "");
+export const statut = (e: Pick<Evenement, "date" | "publie">) =>
+	e.date < jour() ? "Terminé" : e.publie ? "En ligne" : "Brouillon";
 
 export const Tableau = ({ evenements }: { evenements: Array<Evenement & Stats> }) => (
 	<Page titre="Mes cartons">
@@ -28,8 +30,8 @@ export const Tableau = ({ evenements }: { evenements: Array<Evenement & Stats> }
 									<h2>{e.titre}</h2>
 									<p>{dateLongue(e.date)}</p>
 									<p>
-										{e.date < jour() ? "Terminé" : e.publie ? "En ligne" : "Brouillon"}, {e.oui}{" "}
-										réponse{s(e.oui)} positive{s(e.oui)} sur {e.total} invité{s(e.total)}
+										{statut(e)}, {e.oui} réponse{s(e.oui)} positive{s(e.oui)} sur {e.total} invité
+										{s(e.total)}
 									</p>
 								</div>
 							</a>
@@ -91,8 +93,8 @@ const ligneEntree = (e: Evenement, i: Ligne) => {
 	</li>`;
 };
 
-/** Précédents et suivants, au-delà de 100 invités. */
-function Pages({ page, pages, q, filtre }: Pagination & { q: string; filtre?: string }) {
+/** Précédents et suivants, quand la liste ne tient pas sur une page. */
+export function Pages({ page, pages, q, filtre }: Pagination & { q: string; filtre?: string }) {
 	const vers = (n: number) =>
 		`?${new URLSearchParams({ ...(q && { q }), ...(filtre && { filtre }), page: String(n) })}`;
 	return pages > 1 ? (
@@ -165,7 +167,7 @@ export function PageEvenement({
 						<p>
 							{e.publie
 								? "En ligne : vos invités peuvent ouvrir leur carton."
-								: "Brouillon : ce carton n'est visible que par vous."}
+								: "Brouillon : vos invités ne peuvent pas encore ouvrir leur carton."}
 						</p>
 						<div>
 							<a href={`/i/${e.code}`} target="_blank">

@@ -77,6 +77,7 @@ export function Page({
 				<nav>
 					{utilisateur ? (
 						<>
+							{!!utilisateur.admin && <a href="/admin">Administration</a>}
 							<a href="/evenements">Mes cartons</a>
 							<form method="post" action="/compte/deconnexion">
 								<button class="lien">Se déconnecter</button>

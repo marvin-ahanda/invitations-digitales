@@ -22,7 +22,7 @@ describe("carton reçu", () => {
 			expect((await inconnu.aller(chemin)).status).toBe(404);
 		}
 		expect((await inconnu.envoyer(`/i/${code}/${i.jeton}`, { reponse: "oui" })).status).toBe(404);
-		expect(await n.lire(`/i/${code}`)).toContain("visible que par vous");
+		expect(await n.lire(`/i/${code}`)).toContain("les invités ne voient pas encore cette page");
 	});
 	it("porte le nom de l'invité et reste hors des moteurs de recherche", async () => {
 		const { lien, guest } = await preparer();

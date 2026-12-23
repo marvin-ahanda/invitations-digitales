@@ -8,5 +8,5 @@ export default defineConfig({
 			miniflare: { bindings: { MIGRATIONS: await readD1Migrations("./migrations") } },
 		})),
 	],
-	test: { setupFiles: ["./test/base.ts"] },
+	test: { dir: "test", setupFiles: ["./test/base.ts"] },
 });

@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { sansAccents } from "./modele.ts";
 import type { Utilisateur } from "./modele.ts";
 import { texte } from "./saisie.ts";
 import type { Erreurs, Formulaire } from "./saisie.ts";
@@ -68,7 +69,7 @@ export const chargerUtilisateur: MiddlewareHandler<Env> = async (c, next) => {
 		"utilisateur",
 		s
 			? await env.DB.prepare(
-					"SELECT u.id, email, prenom, formule FROM sessions s JOIN utilisateurs u ON u.id = utilisateur_id WHERE empreinte = ? AND expire_le > ?",
+					"SELECT u.id, email, prenom, formule, admin FROM sessions s JOIN utilisateurs u ON u.id = utilisateur_id WHERE empreinte = ? AND expire_le > ?",
 				)
 					.bind(await empreinte(s), Date.now())
 					.first<Utilisateur>()
@@ -84,6 +85,10 @@ export const exigerCompte: MiddlewareHandler<Env> = async (c, next) => {
 	await next();
 	c.res.headers.set("Cache-Control", "private, no-store");
 };
+
+/** À placer après exigerCompte. Pour tout autre compte, l'administration n'existe pas. */
+export const exigerAdmin: MiddlewareHandler<Env> = async (c, next) =>
+	c.var.utilisateur!.admin ? next() : c.notFound();
 
 const adresseIp = (c: Context<Env>) => c.req.header("CF-Connecting-IP") ?? "local";
 /** 20 envois par minute, pour la connexion et l'inscription, depuis une même adresse IP. */
@@ -127,9 +132,9 @@ comptes.post("/inscription", async (c) => {
 	}
 	if (cle && !Object.keys(erreurs).length) {
 		const r = await env.DB.prepare(
-			"INSERT INTO utilisateurs (email, prenom, mot_de_passe, cree_le) VALUES (?, ?, ?, ?) ON CONFLICT (email) DO NOTHING RETURNING id",
+			"INSERT INTO utilisateurs (email, prenom, mot_de_passe, cree_le, cherche) VALUES (?, ?, ?, ?, ?) ON CONFLICT (email) DO NOTHING RETURNING id",
 		)
-			.bind(email, prenom, await hacher(cle), Date.now())
+			.bind(email, prenom, await hacher(cle), Date.now(), sansAccents(`${prenom} ${email}`))
 			.first<{ id: number }>();
 		if (r) {
 			await ouvrirSession(c, r.id);

@@ -13,9 +13,9 @@ import { Carton } from "./vues/carton.tsx";
 
 export const invitations = new Hono<Env>();
 
-/** Un brouillon n'est visible que par son organisateur. */
+/** Un brouillon n'est visible que par son organisateur et par le propriétaire du site. */
 const visible = (c: Context<Env>, e: Pick<Evenement, "publie" | "utilisateur_id"> | null) =>
-	!!e && (!!e.publie || e.utilisateur_id === c.var.utilisateur?.id);
+	!!e && (!!e.publie || e.utilisateur_id === c.var.utilisateur?.id || !!c.var.utilisateur?.admin);
 async function lire(c: Context<Env>): Promise<Evenement | null> {
 	const e = await env.DB.prepare("SELECT * FROM evenements WHERE code = ?")
 		.bind(c.req.param("code") ?? "")
@@ -110,7 +110,7 @@ async function page(
 			e={e}
 			invite={invite}
 			origine={new URL(c.req.url).origin}
-			proprietaire={e.utilisateur_id === c.var.utilisateur?.id}
+			retour={`${e.utilisateur_id === c.var.utilisateur?.id ? "" : "/admin"}/evenements/${e.code}`}
 			ouvert={reponsesOuvertes(e) && (!!invite || !!e.inscription_libre)}
 			direct={!!extra.erreurs || c.req.query("vu") !== undefined}
 			{...extra}

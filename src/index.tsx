@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { csrf } from "hono/csrf";
+import { admin } from "./admin.tsx";
 import { chargerUtilisateur, comptes } from "./comptes.tsx";
 import { entree, evenements } from "./evenements.tsx";
 import { exemple } from "./modele.ts";
@@ -37,6 +38,7 @@ app.route("/compte", comptes);
 app.route("/evenements", evenements);
 app.route("/entree", entree);
 app.route("/i", invitations);
+app.route("/admin", admin);
 
 app.notFound((c) =>
 	afficher(
@@ -77,7 +79,7 @@ for (let n = 0; n < 20; n++) {
 			e={essai}
 			invite={inviteEssai}
 			origine="https://exemple.workers.dev"
-			proprietaire={false}
+			retour=""
 			ouvert
 			direct
 		/>,

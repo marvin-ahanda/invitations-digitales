@@ -111,6 +111,7 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 		erreurs["programme"] = "Chaque étape a besoin d'une heure et d'un titre.";
 	}
 	e.programme = JSON.stringify(etapes);
+	e.cherche = sansAccents(`${e.titre} ${e.lieu}`);
 	return { e, erreurs };
 }
 

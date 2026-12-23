@@ -59,15 +59,17 @@ img {
 }
 .entete {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
 	align-items: center;
-	gap: 16px;
+	gap: 0 16px;
 	padding: 12px max(5vw, 16px);
 }
 .entete nav {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	gap: clamp(12px, 2vw, 24px);
+	gap: 0 clamp(12px, 2vw, 24px);
 }
 .entete nav :is(a, button):not(.bouton) {
 	text-decoration: none;
@@ -470,6 +472,9 @@ legend {
 	padding: 12px 0;
 	border-top: 1px solid var(--trait);
 }
+.invites li > div {
+	overflow-wrap: anywhere;
+}
 .invites li a {
 	font-weight: 600;
 }
@@ -518,6 +523,34 @@ legend {
 	font-size: 26px;
 	text-align: center;
 	min-height: 64px;
+}
+
+/* administration */
+.fiches li {
+	position: relative;
+}
+/* Toute la ligne ouvre la fiche. */
+.fiches li a::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+}
+.consultation {
+	grid-template-columns: minmax(0, 1fr) minmax(0, 270px);
+}
+.fiche {
+	display: grid;
+	grid-template-columns: minmax(0, 170px) minmax(0, 1fr);
+	gap: 12px 24px;
+	margin: 0;
+}
+.fiche dt {
+	color: var(--doux);
+}
+.fiche dd {
+	margin: 0;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
 }
 
 /* accueil */
@@ -690,6 +723,13 @@ legend {
 		grid-column: 1/-1;
 		justify-self: start;
 	}
+	.fiche {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2px;
+	}
+	.fiche dd {
+		margin-bottom: 12px;
+	}
 	.galerie {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
@@ -698,6 +738,9 @@ legend {
 	}
 	.modeles {
 		gap: 16px 14px;
+	}
+	.entete nav {
+		font-size: 15px;
 	}
 	/* L'inscription reste proposée dans la page. */
 	.entete .petit {

@@ -4,6 +4,8 @@ export interface Utilisateur {
 	email: string;
 	prenom: string;
 	formule: string;
+	/** 1 pour le propriétaire du site. */
+	admin: number;
 }
 
 export interface Etape {
@@ -37,6 +39,7 @@ export interface Evenement {
 	programme: string;
 	publie: number;
 	modifie_le: number;
+	cherche: string;
 	/** Version du carton que montre l'image pour WhatsApp (page de l'événement seulement). */
 	version_apercu?: number | null;
 }
@@ -281,6 +284,7 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		programme: "[]",
 		publie: 0,
 		modifie_le: 0,
+		cherche: "",
 		...champs,
 	};
 }

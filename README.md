@@ -61,7 +61,7 @@ La base locale est créée au premier lancement et le site s'ouvre sur <http://l
 
 Juste après le tout premier déploiement, certaines visites peuvent afficher « error code: 1042 » pendant une à deux minutes, le temps que le site se propage chez Cloudflare.
 
-Ensuite, `npm run deploy` suffit : Cloudflare garde le numéro. Pour en changer, refaites les étapes 4 et 5. L'étape 3 n'est à refaire que si un fichier a été ajouté dans `migrations/`.
+Ensuite, `npm run deploy` suffit : Cloudflare garde le numéro. Pour en changer, refaites les étapes 4 et 5. Si un fichier a été ajouté dans `migrations/`, refaites l'étape 3 avant de déployer.
 
 ### Si l'envoi des fichiers est refusé
 
@@ -109,11 +109,20 @@ Tant qu'ils ne sont pas réglés, la page indique que l'envoi n'est pas activé.
 
 - **Nom du site :** `NOM_SITE` dans `cloudflare.config.ts`.
 - **Limites des formules :** `FORMULES` dans `src/modele.ts`.
-- **Passer un compte en Pro :** il n'y a pas encore d'écran d'administration ni de paiement. Le changement se fait dans la base :
 
-  ```bash
-  npx cf d1 raw UUID --sql "UPDATE utilisateurs SET formule = 'pro' WHERE email = 'client@exemple.fr'"
-  ```
+### Écran d'administration
+
+À l'adresse `/admin`, le propriétaire du site voit les événements et les comptes de tous ses clients. Il y retrouve un événement par sa référence, ou en collant le message WhatsApp du client, et lit tout ce que le client a saisi, même sur un brouillon. C'est aussi là qu'il passe un compte en Pro ou en Découverte. Les invités y sont comptés, jamais nommés.
+
+Au départ, personne n'y a accès, et aucune page ne donne ce droit : l'adresse e-mail n'est pas vérifiée à l'inscription, elle ne prouve donc pas qui a créé un compte. Créez votre compte sur le site, assurez-vous de pouvoir vous y connecter, puis posez le droit dans la base, en remplaçant `UUID` et l'adresse :
+
+```bash
+npx cf d1 raw UUID --sql "UPDATE utilisateurs SET admin = 1 WHERE email = 'vous@exemple.fr'"
+```
+
+Le lien « Administration » apparaît alors en haut du site. Avec `admin = 0`, la même commande retire le droit.
+
+Il n'y a pas encore de paiement : un compte passé en Pro le reste jusqu'à ce que vous le changiez.
 
 ## Organisation du code
 
@@ -123,6 +132,7 @@ Tant qu'ils ne sont pas réglés, la page indique que l'envoi n'est pas activé.
 | `src/comptes.tsx`    | Inscription, connexion, mot de passe oublié                 |
 | `src/evenements.tsx` | Espace de l'organisateur : cartons, invités, envois, entrée |
 | `src/public.tsx`     | Pages vues par les invités : carton, réponse, agenda        |
+| `src/admin.tsx`      | Administration : événements et comptes de tous les clients  |
 | `src/modele.ts`      | Règles métier : formules, dates, fuseaux, numéros WhatsApp  |
 | `src/saisie.ts`      | Lecture et contrôle des formulaires et des listes importées |
 | `src/themes.ts`      | Les 6 décors et leurs couleurs                              |

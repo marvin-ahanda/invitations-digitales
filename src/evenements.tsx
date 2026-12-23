@@ -36,7 +36,7 @@ const db = () => env.DB;
 
 // Rien à envoyer à qui a déjà ouvert son carton ou s'est inscrit lui-même.
 const A_ENVOYER = "envoye_le IS NULL AND vu_le IS NULL AND reponse = 'attente'";
-const STATS = `COUNT(i.id) total, COALESCE(SUM(${A_ENVOYER}), 0) a_envoyer, COUNT(vu_le) vus,
+export const STATS = `COUNT(i.id) total, COALESCE(SUM(${A_ENVOYER}), 0) a_envoyer, COUNT(vu_le) vus,
 	COALESCE(SUM(reponse = 'oui'), 0) oui, COALESCE(SUM(reponse = 'non'), 0) non, COALESCE(SUM(reponse = 'attente'), 0) attente,
 	COALESCE(SUM(presents), 0) personnes, COALESCE(SUM(arrives), 0) arrives`;
 
@@ -84,6 +84,7 @@ const COLONNES = [
 	"message_envoi",
 	"programme",
 	"modifie_le",
+	"cherche",
 ] as const;
 
 /** Crée l'événement si la formule le permet encore (contrôle et insertion en une requête). Un événement passé ne compte plus. */
@@ -198,13 +199,14 @@ evenements.get("/:code/fichiers", async (c) => {
 		: c.notFound();
 });
 
+export const numeroPage = (c: C) => Math.max(1, Math.trunc(Number(c.req.query("page"))) || 1);
 const PAR_PAGE = 100;
 /** Une page de la liste. La base cherche, trie et découpe : charger 2 000 invités épuiserait le calcul permis. */
 async function pageInvites(
 	c: C,
 	q: string,
 	condition: string,
-	page = Math.max(1, Math.trunc(Number(c.req.query("page"))) || 1),
+	page = numeroPage(c),
 ): Promise<{ e: Evenement; s: Stats; invites: Array<Ligne>; page: number; pages: number } | null> {
 	const cle = [c.req.param("code") ?? "", moi(c).id];
 	const [evenement, liste, s] = await db().batch([
