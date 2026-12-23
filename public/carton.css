@@ -1,0 +1,370 @@
+* {
+	box-sizing: border-box;
+	min-width: 0;
+}
+html {
+	scroll-behavior: smooth;
+}
+body {
+	margin: 0;
+	background: var(--fond);
+	color: var(--encre);
+	font:
+		400 18px/1.55 var(--corps),
+		Georgia,
+		serif;
+	overflow-x: clip;
+}
+p,
+h2 {
+	margin: 0;
+}
+a {
+	color: inherit;
+	text-underline-offset: 3px;
+}
+small {
+	display: block;
+	font-size: 16px;
+	opacity: 0.85;
+}
+:focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: 3px;
+}
+.bandeau {
+	background: var(--encre);
+	color: var(--fond);
+	text-align: center;
+	padding: 9px 16px;
+	font-size: 16px;
+}
+.scene {
+	display: grid;
+	justify-items: center;
+}
+.scene .carte {
+	width: min(100vw, calc(100svh * 9 / 16));
+	min-width: min(100vw, 340px);
+}
+.suite {
+	width: min(560px, 100% - 40px);
+	margin: 0 auto;
+	padding: 48px 0 90px;
+	display: grid;
+	gap: 52px;
+	text-align: center;
+}
+.suite h2 {
+	font:
+		400 38px/1.1 var(--titre),
+		serif;
+	color: var(--accent);
+	margin-bottom: 14px;
+}
+.fort {
+	font-size: 21px;
+	font-weight: 500;
+}
+.mot {
+	white-space: pre-line;
+	font-size: 20px;
+	overflow-wrap: anywhere;
+}
+.photo {
+	width: 100%;
+	height: auto;
+	border-radius: 14px;
+	display: block;
+}
+.compte {
+	display: flex;
+	justify-content: center;
+	gap: 34px;
+}
+.compte[hidden] {
+	display: none;
+}
+.compte strong {
+	display: block;
+	font:
+		400 46px/1 var(--titre),
+		serif;
+	color: var(--accent);
+}
+.boutons {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 10px;
+	margin-top: 22px;
+}
+.boutons a,
+.boutons button {
+	display: inline-flex;
+	align-items: center;
+	min-height: 46px;
+	padding: 8px 20px;
+	border: 1.5px solid currentColor;
+	border-radius: 99px;
+	background: none;
+	color: inherit;
+	font:
+		500 17px/1.2 var(--corps),
+		serif;
+	text-decoration: none;
+	cursor: pointer;
+}
+.programme {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	text-align: left;
+	display: grid;
+	gap: 18px;
+}
+.programme li {
+	display: grid;
+	grid-template-columns: 92px minmax(0, 1fr);
+	gap: 16px;
+}
+.programme time {
+	font-weight: 500;
+	color: var(--accent);
+	text-align: right;
+}
+.infos {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: 40px 24px;
+	overflow-wrap: anywhere;
+}
+#reponse {
+	scroll-margin-top: 24px;
+}
+.message {
+	padding: 12px 18px;
+	border-radius: 12px;
+	background: var(--encre);
+	color: var(--fond);
+	margin-bottom: 22px;
+}
+.passe {
+	display: grid;
+	gap: 12px;
+	justify-items: center;
+	margin-bottom: 20px;
+}
+.qr {
+	width: 210px;
+	padding: 10px;
+	background: #fff;
+	border-radius: 16px;
+}
+.qr svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+summary {
+	cursor: pointer;
+	font-size: 20px;
+	font-weight: 500;
+	list-style-position: inside;
+	padding: 10px;
+}
+form {
+	display: grid;
+	gap: 20px;
+	text-align: left;
+	margin-top: 14px;
+}
+.champ {
+	display: grid;
+	gap: 7px;
+}
+label {
+	font-weight: 500;
+}
+input:not([type="radio"]),
+select,
+textarea {
+	width: 100%;
+	min-height: 50px;
+	padding: 11px 14px;
+	border: 0;
+	border-radius: 11px;
+	background: #fff;
+	color: #241a20;
+	font:
+		400 17px/1.4 var(--corps),
+		serif;
+}
+.choix {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+}
+.choix label {
+	position: relative;
+}
+.choix input {
+	position: absolute;
+	opacity: 0;
+	inset: 0;
+}
+.choix span {
+	display: grid;
+	place-items: center;
+	text-align: center;
+	min-height: 62px;
+	padding: 8px;
+	border: 2px solid currentColor;
+	border-radius: 14px;
+	cursor: pointer;
+}
+.choix :checked + span {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--sur-accent);
+}
+.choix :focus-visible + span {
+	outline: 3px solid var(--encre);
+	outline-offset: 3px;
+}
+form button {
+	min-height: 56px;
+	border: 0;
+	border-radius: 99px;
+	background: var(--accent);
+	color: var(--sur-accent);
+	font:
+		500 19px/1 var(--corps),
+		serif;
+	cursor: pointer;
+}
+form small {
+	text-align: center;
+}
+.erreur-champ {
+	background: #fff;
+	color: #9b0f2b;
+	border-radius: 9px;
+	padding: 7px 12px;
+	font-size: 16px;
+}
+
+.enveloppe {
+	position: fixed;
+	inset: 0;
+	z-index: 10;
+	background: var(--fond);
+	display: grid;
+	place-items: center;
+	transition: opacity 0.6s 0.75s;
+}
+#ouvrir {
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+	padding: 20px;
+	width: min(440px, 100%);
+}
+.pli {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 7/5;
+	margin-bottom: 26px;
+	perspective: 900px;
+	filter: drop-shadow(0 18px 26px #0005);
+}
+.pli > * {
+	position: absolute;
+	inset: 0;
+}
+.pli::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	border-radius: 8px;
+	background: color-mix(in oklab, var(--accent), #000 34%);
+}
+.papier {
+	inset: 6% 7% 8% !important;
+	background: #fffdf8;
+	border-radius: 4px;
+	transition: transform 0.8s 0.35s;
+}
+.devant {
+	background: linear-gradient(color-mix(in oklab, var(--accent), #fff 14%), var(--accent));
+	clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+	border-radius: 8px;
+}
+.rabat {
+	background: color-mix(in oklab, var(--accent), #000 13%);
+	clip-path: polygon(0 0, 100% 0, 50% 62%);
+	border-radius: 8px;
+	transform-origin: top;
+	transition: transform 0.5s;
+}
+.cachet {
+	inset: 47% auto auto 50% !important;
+	width: 15%;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	translate: -50%;
+	background: radial-gradient(
+		circle at 36% 32%,
+		color-mix(in oklab, var(--encre), #fff 28%),
+		var(--encre) 62%
+	);
+	box-shadow: 0 2px 6px #0006;
+	transition: opacity 0.2s;
+}
+.destinataire {
+	font:
+		400 clamp(32px, 9vw, 46px)/1.1 var(--titre),
+		serif;
+	color: var(--accent);
+	overflow-wrap: anywhere;
+}
+.consigne {
+	font-size: 18px;
+}
+.ouverte {
+	opacity: 0;
+	pointer-events: none;
+}
+.ouverte .rabat {
+	transform: rotateX(180deg);
+}
+.ouverte .papier {
+	transform: translateY(-46%);
+}
+.ouverte .cachet {
+	opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+	.enveloppe,
+	.enveloppe * {
+		transition: none;
+	}
+}
+@media (min-width: 760px) {
+	.scene {
+		padding-top: 24px;
+	}
+	.scene .carte {
+		width: min(480px, calc((100svh - 48px) * 9 / 16));
+		border-radius: 16px;
+		box-shadow: 0 20px 60px #0005;
+	}
+}

@@ -1,0 +1,284 @@
+import { raw } from "hono/html";
+import { renderSVG } from "uqr";
+import { dateLongue, debut, heureLongue, programme } from "../modele.ts";
+import type { Evenement, Invite } from "../modele.ts";
+import type { Erreurs } from "../saisie.ts";
+import { lireModele } from "../themes.ts";
+import { Carte, styleTheme } from "./carte.tsx";
+import { Champ, Html, Message } from "./page.tsx";
+
+export function Carton({
+	e,
+	invite: i,
+	origine,
+	proprietaire,
+	ouvert,
+	direct,
+	erreurs = {},
+	valeurs = {},
+}: {
+	e: Evenement;
+	invite: Invite | null;
+	origine: string;
+	proprietaire: boolean;
+	ouvert: boolean;
+	direct: boolean;
+	erreurs?: Erreurs;
+	valeurs?: Record<string, string>;
+}) {
+	const { theme } = lireModele(e.modele),
+		etapes = programme(e),
+		quand = debut(e);
+	const reponse = valeurs["reponse"] ?? (i && i.reponse !== "attente" ? i.reponse : "");
+	const presents = Number(valeurs["presents"] ?? (i?.presents || i?.places || 1));
+	const ics = `/i/${e.code}/agenda.ics`,
+		places = i?.places ?? 1;
+	const resume = `${dateLongue(e.date)}, ${heureLongue(e.heure)}. ${e.lieu}.`;
+	return (
+		<Html
+			titre={e.titre}
+			corps={{
+				class: "public",
+				style: `${styleTheme(e.modele)};--titre:'${theme.police}';--corps:'${theme.corps}'`,
+			}}
+			tete={
+				<>
+					<link rel="stylesheet" href="/carton.css" />
+					<meta name="robots" content="noindex" />
+					<meta name="description" content={resume} />
+					<meta property="og:title" content={e.titre} />
+					<meta property="og:description" content={resume} />
+					<meta
+						property="og:image"
+						content={`${origine}/i/${e.code}/apercu.jpg?v=${e.modifie_le}`}
+					/>
+					<meta property="og:type" content="website" />
+					<noscript>
+						<style>{".enveloppe{display:none}"}</style>
+					</noscript>
+					<script src="/js/carton.js" type="module" />
+				</>
+			}
+		>
+			{!direct && (
+				<div class="enveloppe" id="enveloppe">
+					<button type="button" id="ouvrir" data-vu={i ? `/i/${e.code}/${i.jeton}/vu` : undefined}>
+						<span class="pli">
+							<span class="papier" />
+							<span class="devant" />
+							<span class="rabat" />
+							<span class="cachet" />
+						</span>
+						<span class="destinataire">{i ? i.nom : "Vous êtes invité"}</span>
+						<span class="consigne">Touchez pour ouvrir</span>
+					</button>
+				</div>
+			)}
+			{!e.publie && proprietaire && (
+				<p class="bandeau">
+					Brouillon : vous seul voyez cette page. <a href={`/evenements/${e.code}`}>Retour</a>
+				</p>
+			)}
+			<main>
+				<div class="scene">
+					<Carte e={e} {...(i ? { invite: i.nom } : {})} />
+				</div>
+				<div class="suite">
+					{quand > Date.now() && (
+						<div class="compte" id="compte" data-debut={String(quand)} hidden>
+							{[
+								["j", "jours"],
+								["h", "heures"],
+								["m", "minutes"],
+							].map(([k, n]) => (
+								<p>
+									<strong data-u={k} /> {n}
+								</p>
+							))}
+						</div>
+					)}
+					{e.mot && <p class="mot">{e.mot}</p>}
+					{e.photo_version && (
+						<img
+							class="photo"
+							src={`/i/${e.code}/photo.jpg?v=${e.photo_version}`}
+							alt=""
+							loading="lazy"
+						/>
+					)}
+
+					<section>
+						<h2>Rendez-vous</h2>
+						<p class="fort">
+							{dateLongue(e.date)}, {heureLongue(e.heure)}
+						</p>
+						<p>
+							{e.lieu}
+							{e.adresse && (
+								<>
+									<br />
+									{e.adresse}
+								</>
+							)}
+						</p>
+						<div class="boutons">
+							{e.lien_carte && (
+								<a href={e.lien_carte} target="_blank" rel="noopener noreferrer">
+									Itinéraire
+								</a>
+							)}
+							<a href={ics}>Ajouter à mon agenda</a>
+							<button type="button" data-telecharger>
+								Garder l'image
+							</button>
+						</div>
+					</section>
+
+					{etapes.length > 0 && (
+						<section>
+							<h2>Programme</h2>
+							<ol class="programme">
+								{etapes.map((x) => (
+									<li>
+										<time>{heureLongue(x.heure)}</time>
+										<p>
+											{x.titre}
+											{x.lieu && <small>{x.lieu}</small>}
+										</p>
+									</li>
+								))}
+							</ol>
+						</section>
+					)}
+					{(e.tenue || e.contact) && (
+						<section class="infos">
+							{e.tenue && (
+								<div>
+									<h2>Tenue</h2>
+									<p>{e.tenue}</p>
+								</div>
+							)}
+							{e.contact && (
+								<div>
+									<h2>Contact</h2>
+									<p>{e.contact}</p>
+								</div>
+							)}
+						</section>
+					)}
+
+					{(i || !!e.inscription_libre) && (
+						<section id="reponse">
+							<h2>Votre réponse</h2>
+							<Message />
+							{i?.reponse === "oui" && (
+								<div class="passe">
+									<div class="qr">
+										{raw(
+											renderSVG(`${origine}/entree/${e.code}/${i.jeton}`, { ecc: "M", border: 2 }),
+										)}
+									</div>
+									<p>
+										<span class="fort">{i.nom}</span>
+										<br />
+										{i.presents} personne{i.presents > 1 ? "s" : ""}
+										{i.numero_table && <>, {i.numero_table}</>}
+									</p>
+									<p>Montrez ce code à l'entrée.</p>
+								</div>
+							)}
+							{i?.reponse === "non" && <p>Vous avez répondu que vous ne pourrez pas venir.</p>}
+							{ouvert ? (
+								<details open={!i || i.reponse === "attente" || Object.keys(erreurs).length > 0}>
+									<summary>
+										{i && i.reponse !== "attente"
+											? "Modifier ma réponse"
+											: "Serez-vous des nôtres ?"}
+									</summary>
+									<form method="post" action={`/i/${e.code}${i ? `/${i.jeton}` : ""}`}>
+										{!i && (
+											<Champ
+												nom="nom"
+												label="Votre nom"
+												value={valeurs["nom"]}
+												erreur={erreurs["nom"]}
+												required
+												maxlength={100}
+												autocomplete="name"
+											/>
+										)}
+										{!i && (
+											<Champ
+												nom="telephone"
+												label="Téléphone (facultatif)"
+												type="tel"
+												value={valeurs["telephone"]}
+												erreur={erreurs["telephone"]}
+												maxlength={30}
+												autocomplete="tel"
+											/>
+										)}
+										<div class="choix">
+											<label>
+												<input
+													type="radio"
+													name="reponse"
+													value="oui"
+													required
+													checked={reponse === "oui"}
+												/>
+												<span>Oui, avec joie</span>
+											</label>
+											<label>
+												<input
+													type="radio"
+													name="reponse"
+													value="non"
+													checked={reponse === "non"}
+												/>
+												<span>Non, hélas</span>
+											</label>
+										</div>
+										{erreurs["reponse"] && <p class="erreur-champ">{erreurs["reponse"]}</p>}
+										{places > 1 && (
+											<Champ
+												nom="presents"
+												label="Combien serez-vous ?"
+												erreur={erreurs["presents"]}
+											>
+												<select id="presents" name="presents">
+													{Array.from({ length: places }, (_, n) => (
+														<option value={n + 1} selected={n + 1 === presents}>
+															{n + 1}
+														</option>
+													))}
+												</select>
+											</Champ>
+										)}
+										<Champ
+											nom="message"
+											label="Un mot pour les hôtes (facultatif)"
+											erreur={erreurs["message"]}
+										>
+											<textarea id="message" name="message" rows={3} maxlength={500}>
+												{valeurs["message"] ?? i?.message ?? ""}
+											</textarea>
+										</Champ>
+										<button>Envoyer ma réponse</button>
+										{e.limite_reponse && (
+											<small>Merci de répondre avant le {dateLongue(e.limite_reponse)}.</small>
+										)}
+									</form>
+								</details>
+							) : (
+								(!i || i.reponse === "attente") && (
+									<p>Les réponses sont closes{e.contact && <>. Contact : {e.contact}</>}.</p>
+								)
+							)}
+						</section>
+					)}
+				</div>
+			</main>
+		</Html>
+	);
+}

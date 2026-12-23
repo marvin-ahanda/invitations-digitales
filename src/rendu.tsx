@@ -1,0 +1,45 @@
+import type { Context } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { createContext } from "hono/jsx";
+import type { Utilisateur } from "./modele.ts";
+
+export type Env = { Variables: { utilisateur: Utilisateur | null } };
+
+export interface Infos {
+	utilisateur: Utilisateur | null;
+	message: { texte: string; erreur: boolean } | null;
+}
+export const ContexteInfos = createContext<Infos>({ utilisateur: null, message: null });
+
+/** Message montré une fois, sur la page suivante. */
+export function message(c: Context<Env>, texte: string, erreur = false) {
+	setCookie(c, "message", JSON.stringify({ texte, erreur }), {
+		path: "/",
+		httpOnly: true,
+		sameSite: "Lax",
+		maxAge: 60,
+	});
+}
+
+export function afficher(
+	c: Context<Env>,
+	page: unknown,
+	statut: 200 | 403 | 404 | 410 | 422 | 429 | 500 = 200,
+) {
+	let m: Infos["message"] = null;
+	const brut = getCookie(c, "message");
+	if (brut) {
+		deleteCookie(c, "message", { path: "/" });
+		try {
+			m = JSON.parse(brut) as Infos["message"];
+		} catch {
+			// cookie abîmé : on l'ignore
+		}
+	}
+	return c.html(
+		<ContexteInfos.Provider value={{ utilisateur: c.var.utilisateur ?? null, message: m }}>
+			{page as never}
+		</ContexteInfos.Provider>,
+		statut,
+	);
+}

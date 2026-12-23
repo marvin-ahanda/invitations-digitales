@@ -1,0 +1,36 @@
+{
+	"name": "invitations-digitales",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "npm run migrer:local && cf dev",
+		"build": "cf build",
+		"deploy": "cf deploy",
+		"check": "cf workers types && vp check",
+		"format": "vp fmt",
+		"test": "vp test run",
+		"typecheck": "cf workers types && vp check --no-fmt --no-lint",
+		"migrer:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local"
+	},
+	"dependencies": {
+		"hono": "^5.0.5",
+		"uqr": "^0.1.3"
+	},
+	"devDependencies": {
+		"@cloudflare/oxlint-config": "0.3.0",
+		"@cloudflare/vite-plugin": "^2.0.0",
+		"@cloudflare/vitest-plugin": "^1.8.3",
+		"cf": "^1.3.0",
+		"typescript": "^7.0.2",
+		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+		"vite-plus": "1.10.0",
+		"vitest": "5.1.2"
+	},
+	"overrides": {
+		"vite": "npm:@voidzero-dev/vite-plus-core@8.4.2000",
+		"vitest": "5.1.2"
+	},
+	"engines": {
+		"node": "^22.19.0 || ^24.11.0 || >=26.0.0"
+	}
+}

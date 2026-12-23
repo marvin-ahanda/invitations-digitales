@@ -1,0 +1,508 @@
+import { dateLongue, heureLongue, jour } from "../modele.ts";
+import type { Evenement, Invite, Stats } from "../modele.ts";
+import type { Erreurs, SaisieInvite } from "../saisie.ts";
+import { Carte } from "./carte.tsx";
+import { Champ, Page } from "./page.tsx";
+
+const s = (n: number) => (n > 1 ? "s" : "");
+
+export const Tableau = ({ evenements }: { evenements: Array<Evenement & Stats> }) => (
+	<Page titre="Mes cartons">
+		<section class="contenu">
+			<div class="ligne">
+				<h1>Mes cartons</h1>
+				{evenements.length > 0 && (
+					<a class="bouton" href="/evenements/nouveau">
+						Nouveau carton
+					</a>
+				)}
+			</div>
+			{evenements.length ? (
+				<ul class="cartons">
+					{evenements.map((e) => (
+						<li>
+							<a href={`/evenements/${e.code}`}>
+								<Carte e={e} mini />
+								<div>
+									<h2>{e.titre}</h2>
+									<p>{dateLongue(e.date)}</p>
+									<p>
+										{e.date < jour() ? "Terminé" : e.publie ? "En ligne" : "Brouillon"}, {e.oui}{" "}
+										réponse{s(e.oui)} positive{s(e.oui)} sur {e.total} invité{s(e.total)}
+									</p>
+								</div>
+							</a>
+						</li>
+					))}
+				</ul>
+			) : (
+				<div class="vide">
+					<p>
+						Votre premier carton prend quelques minutes : un décor, vos noms, une date et un lieu.
+					</p>
+					<a class="bouton" href="/evenements/nouveau">
+						Créer mon premier carton
+					</a>
+				</div>
+			)}
+		</section>
+	</Page>
+);
+
+const REPONSES = { attente: "En attente", oui: "Présent", non: "Absent" };
+function etat(i: Invite): string {
+	if (i.reponse === "oui") {
+		return i.places > 1 ? `Présent, ${i.presents} sur ${i.places}` : "Présent";
+	}
+	if (i.reponse === "non") {
+		return "Absent";
+	}
+	return i.vu_le ? "Carton ouvert" : i.envoye_le ? "Envoyé" : "À envoyer";
+}
+
+export function PageEvenement({
+	e,
+	s: st,
+	invites,
+	q,
+	filtre,
+	origine,
+	reste,
+	apercuPerime,
+}: {
+	e: Evenement;
+	s: Stats;
+	invites: Array<Invite>;
+	q: string;
+	filtre: string;
+	origine: string;
+	reste: number;
+	apercuPerime: boolean;
+}) {
+	const base = `/evenements/${e.code}`;
+	const filtres: Array<[string, string, number]> = [
+		["", "Tous", st.total],
+		["a_envoyer", "À envoyer", st.total - st.envoyes],
+		["attente", "En attente", st.attente],
+		["oui", "Présents", st.oui],
+		["non", "Absents", st.non],
+	];
+	return (
+		<Page titre={e.titre} scripts={["gestion"]}>
+			<section class="contenu evenement">
+				<aside
+					data-apercu={apercuPerime ? `${base}/apercu-lien` : undefined}
+					data-version={String(e.modifie_le)}
+				>
+					<Carte e={e} />
+					<a class="bouton second" href={`${base}/modifier`}>
+						Modifier le carton
+					</a>
+					<button class="bouton second" type="button" data-telecharger>
+						Télécharger l'image
+					</button>
+				</aside>
+				<div>
+					<h1>{e.titre}</h1>
+					<p>
+						{dateLongue(e.date)}, {heureLongue(e.heure)}, {e.lieu}
+					</p>
+					<div class={e.publie ? "etat" : "etat brouillon"}>
+						<p>
+							{e.publie
+								? "En ligne : vos invités peuvent ouvrir leur carton."
+								: "Brouillon : vous seul pouvez voir ce carton."}
+						</p>
+						<div>
+							<a href={`/i/${e.code}`} target="_blank">
+								Voir comme un invité
+							</a>
+							{!!e.publie && !!e.inscription_libre && (
+								<button type="button" class="lien" data-copier={`${origine}/i/${e.code}`}>
+									Copier le lien général
+								</button>
+							)}
+							<form method="post" action={`${base}/publier`}>
+								<button class={e.publie ? "lien" : "bouton petit"}>
+									{e.publie ? "Dépublier" : "Publier"}
+								</button>
+							</form>
+						</div>
+					</div>
+					<dl class="chiffres">
+						<div>
+							<dt>Personnes attendues</dt>
+							<dd>{st.personnes}</dd>
+						</div>
+						<div>
+							<dt>Présents</dt>
+							<dd>{st.oui}</dd>
+						</div>
+						<div>
+							<dt>Absents</dt>
+							<dd>{st.non}</dd>
+						</div>
+						<div>
+							<dt>Sans réponse</dt>
+							<dd>{st.attente}</dd>
+						</div>
+						<div>
+							<dt>Cartons ouverts</dt>
+							<dd>
+								{st.vus}
+								<small> / {st.total}</small>
+							</dd>
+						</div>
+					</dl>
+
+					<div class="ligne">
+						<h2>Invités</h2>
+						<div class="outils">
+							{reste > 0 && (
+								<>
+									<a class="bouton petit" href={`${base}/invites/ajouter`}>
+										Ajouter
+									</a>
+									<a class="bouton petit second" href={`${base}/invites/importer`}>
+										Importer une liste
+									</a>
+								</>
+							)}
+							{st.total > 0 && (
+								<>
+									<a class="bouton petit second" href={`${base}/entree`}>
+										Accueil jour J
+									</a>
+									<a class="bouton petit second" href={`${base}/invites/export.csv`}>
+										Exporter
+									</a>
+								</>
+							)}
+						</div>
+					</div>
+					{st.total ? (
+						<>
+							<form class="recherche" role="search">
+								<input
+									type="search"
+									name="q"
+									value={q}
+									placeholder="Nom, téléphone ou table"
+									aria-label="Chercher un invité"
+								/>
+								{filtre && <input type="hidden" name="filtre" value={filtre} />}
+								<button class="bouton petit second">Chercher</button>
+							</form>
+							<nav class="filtres" aria-label="Filtrer">
+								{filtres.map(([c, n, x]) => (
+									<a
+										href={`${base}${c ? `?filtre=${c}` : ""}`}
+										aria-current={c === filtre ? "page" : undefined}
+									>
+										{n} {x}
+									</a>
+								))}
+							</nav>
+							<ul class="invites">
+								{invites.map((i) => (
+									<li>
+										<div>
+											<a href={`${base}/invites/${i.id}`}>{i.nom}</a>
+											<small>
+												{[i.telephone, i.numero_table, i.places > 1 ? `${i.places} places` : ""]
+													.filter(Boolean)
+													.join(", ")}
+											</small>
+											{i.message && <q>{i.message}</q>}
+										</div>
+										<span class={`statut ${i.reponse}`}>{etat(i)}</span>
+										<div class="outils">
+											<form
+												method="post"
+												action={`${base}/invites/${i.id}/envoyer`}
+												target={e.publie ? "_blank" : undefined}
+											>
+												<button class="bouton petit whatsapp">
+													{i.envoye_le ? "Relancer" : "WhatsApp"}
+												</button>
+											</form>
+											<button
+												type="button"
+												class="lien"
+												data-copier={`${origine}/i/${e.code}/${i.jeton}`}
+											>
+												Copier le lien
+											</button>
+										</div>
+									</li>
+								))}
+							</ul>
+							{!invites.length && <p class="vide">Aucun invité ne correspond.</p>}
+						</>
+					) : (
+						<p class="vide">
+							Ajoutez vos invités un par un, ou collez votre liste Excel. Chacun aura son lien
+							personnel.
+						</p>
+					)}
+					<p>
+						{reste > 0
+							? `Il reste ${reste} invité${s(reste)} dans votre formule.`
+							: "La limite d'invités de votre formule est atteinte."}
+					</p>
+
+					<div class="fin">
+						<form method="post" action={`${base}/dupliquer`}>
+							<button class="lien">Dupliquer ce carton</button>
+						</form>
+						<a class="danger" href={`${base}/supprimer`}>
+							Supprimer l'événement
+						</a>
+					</div>
+				</div>
+			</section>
+		</Page>
+	);
+}
+
+export const Confirmer = ({ e, invites }: { e: Evenement; invites: number }) => (
+	<Page titre="Supprimer l'événement">
+		<section class="etroit">
+			<h1>Supprimer « {e.titre} » ?</h1>
+			<p>
+				Le carton,{" "}
+				{invites ? `les ${invites} invité${s(invites)} et leurs réponses` : "son texte et sa photo"}{" "}
+				seront effacés définitivement.
+			</p>
+			<form method="post" class="actions">
+				<button class="bouton rouge">Supprimer l'événement</button>
+				<a href={`/evenements/${e.code}`}>Annuler</a>
+			</form>
+		</section>
+	</Page>
+);
+
+export const FicheInvite = ({
+	e,
+	valeurs: v,
+	id,
+	erreurs = {},
+}: {
+	e: Evenement;
+	valeurs?: SaisieInvite;
+	id?: number;
+	erreurs?: Erreurs;
+}) => (
+	<Page titre={id ? "Modifier un invité" : "Ajouter un invité"}>
+		<section class="etroit">
+			<p>
+				<a href={`/evenements/${e.code}`}>{e.titre}</a>
+			</p>
+			<h1>{id ? "Modifier un invité" : "Ajouter un invité"}</h1>
+			<form method="post" class="pile">
+				<Champ
+					nom="nom"
+					label="Nom"
+					value={v?.nom}
+					erreur={erreurs["nom"]}
+					required
+					maxlength={100}
+					autofocus={!id}
+					aide="Tel qu'il apparaîtra sur l'enveloppe."
+				/>
+				<Champ
+					nom="telephone"
+					label="Téléphone"
+					type="tel"
+					value={v?.telephone}
+					erreur={erreurs["telephone"]}
+					maxlength={30}
+					aide="Facultatif. Sans numéro, WhatsApp vous laisse choisir le contact."
+				/>
+				<Champ
+					nom="places"
+					label="Nombre de places"
+					type="number"
+					min={1}
+					max={20}
+					value={v?.places ?? 1}
+					erreur={erreurs["places"]}
+					required
+				/>
+				<Champ
+					nom="numero_table"
+					label="Table"
+					value={v?.numero_table}
+					erreur={erreurs["numero_table"]}
+					maxlength={40}
+				/>
+				<div class="actions">
+					<button class="bouton">Enregistrer</button>
+					{!id && (
+						<button class="bouton second" name="encore" value="1">
+							Enregistrer et ajouter un autre
+						</button>
+					)}
+				</div>
+			</form>
+			{id && (
+				<form method="post" action={`/evenements/${e.code}/invites/${id}/supprimer`}>
+					<button class="lien danger">Retirer de la liste</button>
+				</form>
+			)}
+		</section>
+	</Page>
+);
+
+export const Importer = ({
+	e,
+	brut = "",
+	erreurs = [],
+}: {
+	e: Evenement;
+	brut?: string;
+	erreurs?: Array<string>;
+}) => (
+	<Page titre="Importer une liste">
+		<section class="etroit">
+			<p>
+				<a href={`/evenements/${e.code}`}>{e.titre}</a>
+			</p>
+			<h1>Importer une liste</h1>
+			<p>
+				Copiez vos colonnes depuis Excel ou Google Sheets, dans cet ordre : nom, téléphone, places,
+				table. Seul le nom est obligatoire.
+			</p>
+			{erreurs.length > 0 && (
+				<div class="message erreur" role="alert">
+					<p>Rien n'est ajouté pour l'instant :</p>
+					<ul>
+						{erreurs.map((x) => (
+							<li>{x}</li>
+						))}
+					</ul>
+				</div>
+			)}
+			<form method="post" class="pile">
+				<Champ nom="liste" label="Votre liste">
+					<textarea
+						id="liste"
+						name="liste"
+						rows={10}
+						required
+						placeholder={"Aïcha Mballa ; 677 00 00 00 ; 2 ; Table 4\nPaul Ndiaye ; 699 00 00 00"}
+					>
+						{brut}
+					</textarea>
+				</Champ>
+				<button class="bouton">Ajouter ces invités</button>
+			</form>
+		</section>
+	</Page>
+);
+
+export function Porte({
+	e,
+	s: st,
+	q = "",
+	invites = [],
+	scan,
+	arriveA = "",
+}: {
+	e: Evenement;
+	s?: Stats;
+	q?: string;
+	invites?: Array<Invite>;
+	scan?: Invite;
+	arriveA?: string;
+}) {
+	if (scan) {
+		const i = scan,
+			defaut = i.arrives || i.presents || i.places;
+		return (
+			<Page titre={i.nom}>
+				<section class="etroit porte">
+					<h1>{i.nom}</h1>
+					{i.arrives > 0 && (
+						<p class="message erreur">
+							Déjà entré à {arriveA} ({i.arrives} personne{s(i.arrives)}).
+						</p>
+					)}
+					<dl class="chiffres">
+						<div>
+							<dt>Places</dt>
+							<dd>{i.places}</dd>
+						</div>
+						<div>
+							<dt>Réponse</dt>
+							<dd>{REPONSES[i.reponse]}</dd>
+						</div>
+						<div>
+							<dt>Table</dt>
+							<dd>{i.numero_table || "Aucune"}</dd>
+						</div>
+					</dl>
+					<form method="post" class="pile">
+						<Champ
+							nom="arrives"
+							label="Personnes qui entrent"
+							type="number"
+							inputmode="numeric"
+							min={0}
+							max={i.places}
+							value={defaut}
+							required
+						/>
+						<button class="bouton">Valider l'entrée</button>
+					</form>
+					<p>
+						<a href={`/evenements/${e.code}/entree`}>Retour à la liste</a>
+					</p>
+				</section>
+			</Page>
+		);
+	}
+	return (
+		<Page titre="Accueil jour J">
+			<section class="etroit porte">
+				<p>
+					<a href={`/evenements/${e.code}`}>{e.titre}</a>
+				</p>
+				<h1>
+					{st!.arrives} entrée{s(st!.arrives)} sur {st!.personnes} attendue{s(st!.personnes)}
+				</h1>
+				<p>
+					Scannez le QR code de l'invité avec l'appareil photo de ce téléphone, ou cherchez son nom.
+				</p>
+				<form class="recherche" role="search">
+					<input
+						type="search"
+						name="q"
+						value={q}
+						placeholder="Nom ou table"
+						aria-label="Chercher un invité"
+					/>
+					<button class="bouton petit">Chercher</button>
+				</form>
+				<ul class="invites simple">
+					{invites.map((i) => (
+						<li>
+							<a href={`/entree/${e.code}/${i.jeton}`}>{i.nom}</a>
+							<small>{i.numero_table}</small>
+							<span class={i.arrives ? "statut oui" : "statut"}>
+								{i.arrives
+									? `${i.arrives} entré${s(i.arrives)}`
+									: `${i.presents || i.places} attendu${s(i.presents || i.places)}`}
+							</span>
+						</li>
+					))}
+				</ul>
+				{!invites.length && (
+					<p class="vide">
+						{q ? "Aucun invité ne correspond." : "Aucune réponse positive pour l'instant."}
+					</p>
+				)}
+			</section>
+		</Page>
+	);
+}

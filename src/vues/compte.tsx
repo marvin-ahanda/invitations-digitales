@@ -1,0 +1,102 @@
+import type { Erreurs } from "../saisie.ts";
+import { Champ, Page } from "./page.tsx";
+
+const TITRES = {
+	inscription: ["Créer un compte", "Créer mon compte"],
+	connexion: ["Se connecter", "Se connecter"],
+	oubli: ["Mot de passe oublié", "Recevoir le lien"],
+	envoye: ["Vérifiez vos e-mails", ""],
+	nouveau: ["Nouveau mot de passe", "Enregistrer"],
+	perime: ["Ce lien n'est plus valable", ""],
+} as const;
+
+export function PageCompte({
+	page,
+	valeurs = {},
+	erreurs = {},
+	actif = true,
+}: {
+	page: keyof typeof TITRES;
+	valeurs?: Record<string, string>;
+	erreurs?: Erreurs;
+	actif?: boolean;
+}) {
+	const [titre, bouton] = TITRES[page];
+	const choisir = page === "inscription" || page === "nouveau";
+	return (
+		<Page titre={titre}>
+			<section class="etroit">
+				<h1>{titre}</h1>
+				{page === "envoye" && (
+					<p>
+						Si un compte existe avec cette adresse, un lien valable une heure vient de lui être
+						envoyé.
+					</p>
+				)}
+				{page === "perime" && (
+					<p>
+						Il a déjà servi ou il a plus d'une heure.{" "}
+						<a href="/compte/oubli">Demandez un nouveau lien</a>.
+					</p>
+				)}
+				{page === "oubli" && !actif && (
+					<p class="message erreur">L'envoi d'e-mails n'est pas encore activé sur ce site.</p>
+				)}
+				{bouton && actif && (
+					<form method="post" class="pile">
+						{page === "inscription" && (
+							<Champ
+								nom="prenom"
+								label="Prénom"
+								value={valeurs["prenom"]}
+								erreur={erreurs["prenom"]}
+								required
+								maxlength={60}
+								autocomplete="given-name"
+							/>
+						)}
+						{page !== "nouveau" && (
+							<Champ
+								nom="email"
+								label="Adresse e-mail"
+								type="email"
+								value={valeurs["email"]}
+								erreur={erreurs["email"]}
+								required
+								autocomplete="email"
+							/>
+						)}
+						{page !== "oubli" && (
+							<Champ
+								nom="mdp"
+								label="Mot de passe"
+								type="password"
+								erreur={erreurs["mdp"]}
+								required
+								{...(choisir
+									? {
+											minlength: 8,
+											autocomplete: "new-password",
+											aide: "8 caractères au moins, pas uniquement des chiffres.",
+										}
+									: { autocomplete: "current-password" })}
+							/>
+						)}
+						<button class="bouton">{bouton}</button>
+					</form>
+				)}
+				{page === "inscription" && (
+					<p>
+						Déjà inscrit ? <a href="/compte/connexion">Se connecter</a>
+					</p>
+				)}
+				{page === "connexion" && (
+					<p>
+						<a href="/compte/oubli">Mot de passe oublié</a> ·{" "}
+						<a href="/compte/inscription">Créer un compte</a>
+					</p>
+				)}
+			</section>
+		</Page>
+	);
+}

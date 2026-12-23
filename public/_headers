@@ -1,0 +1,4 @@
+/polices/*
+  Cache-Control: public, max-age=31536000, immutable
+/decors/*
+  Cache-Control: public, max-age=86400

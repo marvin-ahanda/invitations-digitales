@@ -1,0 +1,106 @@
+@font-face {
+	font-family: great-vibes;
+	src: url(/polices/great-vibes.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: bowlby-one;
+	src: url(/polices/bowlby-one.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: marcellus;
+	src: url(/polices/marcellus.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: yeseva-one;
+	src: url(/polices/yeseva-one.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: shrikhand;
+	src: url(/polices/shrikhand.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: pinyon-script;
+	src: url(/polices/pinyon-script.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: eb-garamond;
+	src: url(/polices/eb-garamond.woff2);
+	font-display: swap;
+	font-weight: 400 500;
+}
+@font-face {
+	font-family: jost;
+	src: url(/polices/jost.woff2);
+	font-display: swap;
+	font-weight: 400;
+}
+@font-face {
+	font-family: jost;
+	src: url(/polices/jost-500.woff2);
+	font-display: swap;
+	font-weight: 500;
+}
+@font-face {
+	font-family: figtree;
+	src: url(/polices/figtree.woff2);
+	font-display: swap;
+	font-weight: 400;
+}
+@font-face {
+	font-family: figtree;
+	src: url(/polices/figtree-600.woff2);
+	font-display: swap;
+	font-weight: 600;
+}
+
+.carte {
+	container-type: inline-size;
+	position: relative;
+	aspect-ratio: 9/16;
+	background: var(--fond) center/cover;
+	color: var(--encre);
+	overflow: hidden;
+}
+.carte-texte {
+	position: absolute;
+	inset: var(--haut) var(--cote) var(--bas);
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	text-align: center;
+	font:
+		400 3.5cqw/1.32 var(--corps),
+		sans-serif;
+}
+.carte p,
+.carte h2 {
+	margin: 0;
+	text-wrap: balance;
+}
+.carte .titre {
+	font:
+		400 var(--taille)/var(--interligne) var(--titre),
+		serif;
+	color: var(--accent);
+	margin-block: 2.4cqw 2.8cqw;
+	letter-spacing: 0;
+}
+.carte .phrase {
+	margin-bottom: 3.2cqw;
+}
+.carte .quand {
+	font-size: 4cqw;
+	font-weight: 500;
+	margin-bottom: 0.8cqw;
+}
+.carte .pour {
+	font-weight: 500;
+	color: var(--accent);
+	margin-top: 3.2cqw;
+}

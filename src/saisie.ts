@@ -1,0 +1,201 @@
+/** Lecture et contrôle des formulaires. */
+import { MODELES } from "./themes.ts";
+import { exemple, FUSEAUX, TYPES } from "./modele.ts";
+import type { Etape, Evenement } from "./modele.ts";
+
+export type Erreurs = Record<string, string>;
+export type Formulaire = Record<string, string | File | Array<string | File>>;
+
+export const texte = (f: Formulaire, cle: string): string => {
+	const v = f[cle];
+	return typeof v === "string" ? v.replaceAll("\r\n", "\n").trim() : "";
+};
+const liste = (f: Formulaire, cle: string): Array<string> => {
+	const v = f[cle];
+	return (Array.isArray(v) ? v : v === undefined ? [] : [v]).map((x) =>
+		typeof x === "string" ? x.trim() : "",
+	);
+};
+
+const estDate = (s: string) =>
+	/^20\d\d-\d\d-\d\d$/.test(s) &&
+	!Number.isNaN(Date.parse(`${s}T00:00Z`)) &&
+	new Date(`${s}T00:00Z`).toISOString().startsWith(s);
+const estHeure = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+
+const LONGUEURS: Partial<Record<keyof Evenement, number>> = {
+	surtitre: 90,
+	titre: 60,
+	phrase: 160,
+	lieu: 80,
+	adresse: 160,
+	lien_carte: 500,
+	mot: 1500,
+	tenue: 120,
+	contact: 120,
+	message_envoi: 800,
+};
+
+/** Renvoie toujours un événement affichable, même quand la saisie est incomplète. */
+export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs } {
+	const erreurs: Erreurs = {};
+	const e = exemple({ titre: "", lieu: "" });
+	for (const [cle, max] of Object.entries(LONGUEURS) as Array<[keyof Evenement, number]>) {
+		const s = texte(f, cle);
+		if (s.length > max) {
+			erreurs[cle] = `${max} caractères au maximum.`;
+		}
+		(e as unknown as Record<string, string>)[cle] = s.slice(0, max);
+	}
+	const choisir = (cle: "type" | "modele" | "fuseau", permis: Array<string>) => {
+		const s = texte(f, cle);
+		if (permis.includes(s)) {
+			e[cle] = s;
+		} else {
+			erreurs[cle] = "Choisissez une option de la liste.";
+		}
+	};
+	choisir("type", Object.keys(TYPES));
+	choisir("modele", MODELES);
+	choisir("fuseau", Object.keys(FUSEAUX));
+	if (!e.titre) {
+		erreurs["titre"] = "Indiquez les noms ou le titre.";
+	}
+	if (!e.lieu) {
+		erreurs["lieu"] = "Indiquez le lieu.";
+	}
+	if (estDate(texte(f, "date"))) {
+		e.date = texte(f, "date");
+	} else {
+		erreurs["date"] = "Indiquez une date valide.";
+	}
+	const heure = texte(f, "heure").slice(0, 5);
+	if (estHeure(heure)) {
+		e.heure = heure;
+	} else {
+		erreurs["heure"] = "Indiquez une heure valide.";
+	}
+	const limite = texte(f, "limite_reponse");
+	if (limite && !estDate(limite)) {
+		erreurs["limite_reponse"] = "Indiquez une date valide.";
+	} else if (limite > e.date) {
+		erreurs["limite_reponse"] = "Cette date tombe après l'événement.";
+	} else {
+		e.limite_reponse = limite;
+	}
+	if (e.lien_carte && !(/^https?:\/\//i.test(e.lien_carte) && URL.canParse(e.lien_carte))) {
+		erreurs["lien_carte"] = "Le lien doit commencer par https://";
+	}
+	e.indicatif = texte(f, "indicatif").replace(/^\+/, "");
+	if (!/^\d{1,4}$/.test(e.indicatif)) {
+		erreurs["indicatif"] = "Chiffres uniquement, par exemple 237.";
+	}
+	if (!e.message_envoi.includes("{lien}")) {
+		erreurs["message_envoi"] =
+			"Gardez {lien} dans le message, sinon l'invité ne recevra pas son carton.";
+	}
+	e.inscription_libre = texte(f, "inscription_libre") ? 1 : 0;
+
+	const heures = liste(f, "etape_heure[]"),
+		titres = liste(f, "etape_titre[]"),
+		lieux = liste(f, "etape_lieu[]");
+	const etapes: Array<Etape> = titres
+		.map((t, i) => ({
+			heure: (heures[i] ?? "").slice(0, 5),
+			titre: t.slice(0, 80),
+			lieu: (lieux[i] ?? "").slice(0, 120),
+		}))
+		.filter((x) => x.titre || x.heure || x.lieu)
+		.slice(0, 20);
+	if (etapes.some((x) => !x.titre || !estHeure(x.heure))) {
+		erreurs["programme"] = "Chaque étape a besoin d'une heure et d'un titre.";
+	}
+	e.programme = JSON.stringify(etapes);
+	return { e, erreurs };
+}
+
+const OCTETS_PHOTO = 1_500_000; // une ligne D1 est limitée à 2 Mo
+
+/** Contrôle une image JPEG envoyée par le navigateur (qui l'a déjà réduite). Sans fichier : ni données ni erreur. */
+export async function lireJpeg(
+	f: Formulaire,
+	cle: string,
+): Promise<{ donnees: ArrayBuffer | null; invalide: boolean }> {
+	const v = f[cle];
+	if (v === undefined || typeof v === "string" || Array.isArray(v) || !v.size) {
+		return { donnees: null, invalide: false };
+	}
+	if (v.size > OCTETS_PHOTO) {
+		return { donnees: null, invalide: true };
+	}
+	const donnees = await v.arrayBuffer();
+	const o = new Uint8Array(donnees);
+	const jpeg = o[0] === 0xff && o[1] === 0xd8 && o[2] === 0xff;
+	return { donnees: jpeg ? donnees : null, invalide: !jpeg };
+}
+
+export interface SaisieInvite {
+	nom: string;
+	telephone: string;
+	places: number;
+	numero_table: string;
+}
+
+export function lireInvite(
+	nom: string,
+	telephone: string,
+	places: string,
+	table: string,
+): { i: SaisieInvite; erreurs: Erreurs } {
+	const erreurs: Erreurs = {};
+	const i = {
+		nom: nom.trim(),
+		telephone: telephone.trim(),
+		places: Number(places.trim() || "1"),
+		numero_table: table.trim(),
+	};
+	if (!i.nom) {
+		erreurs["nom"] = "Indiquez le nom.";
+	} else if (i.nom.length > 100) {
+		erreurs["nom"] = "100 caractères au maximum.";
+	}
+	if (i.telephone && !/^\+?[\d\s().-]{6,30}$/.test(i.telephone)) {
+		erreurs["telephone"] = "Ce numéro n'est pas valide.";
+	}
+	if (!Number.isInteger(i.places) || i.places < 1 || i.places > 20) {
+		erreurs["places"] = "Entre 1 et 20 places.";
+	}
+	if (i.numero_table.length > 40) {
+		erreurs["numero_table"] = "40 caractères au maximum.";
+	}
+	return { i, erreurs };
+}
+
+/** Une ligne par invité : nom ; téléphone ; places ; table. Accepte aussi un copier-coller d'Excel. */
+export function lireListe(brut: string): { invites: Array<SaisieInvite>; erreurs: Array<string> } {
+	const sep = brut.includes("\t") ? "\t" : brut.includes(";") ? ";" : ",";
+	const invites: Array<SaisieInvite> = [],
+		erreurs: Array<string> = [];
+	brut.split(/\r?\n/).forEach((ligne, n) => {
+		const c = ligne.split(sep).map((x) =>
+			x
+				.trim()
+				.replace(/^"(.*)"$/, "$1")
+				.replaceAll('""', '"'),
+		);
+		if (!c.some(Boolean) || (n === 0 && /^(noms?|invité\(?e?\)?s?)$/i.test(c[0] ?? ""))) {
+			return;
+		}
+		const { i, erreurs: er } = lireInvite(c[0] ?? "", c[1] ?? "", c[2] ?? "", c[3] ?? "");
+		const messages = Object.values(er);
+		if (messages.length) {
+			erreurs.push(`Ligne ${n + 1} : ${messages.join(" ")}`);
+		} else {
+			invites.push(i);
+		}
+	});
+	if (!invites.length && !erreurs.length) {
+		erreurs.push("Aucun invité trouvé dans cette liste.");
+	}
+	return { invites, erreurs };
+}
