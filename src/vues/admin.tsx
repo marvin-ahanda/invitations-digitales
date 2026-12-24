@@ -1,6 +1,7 @@
 /** Écrans du propriétaire du site. Les invités y sont comptés, jamais nommés. */
 import { html } from "hono/html";
 import type { Child } from "hono/jsx";
+import type { Gere } from "../acces.ts";
 import {
 	couleursTheme,
 	dateLongue,
@@ -419,7 +420,7 @@ export function FicheEvenement({
 	s: st,
 	origine,
 }: {
-	e: Evenement & Client;
+	e: Evenement & Client & Pick<Gere, "equipe" | "supprime_par">;
 	s: Stats;
 	origine: string;
 }) {
@@ -428,6 +429,8 @@ export function FicheEvenement({
 	);
 	const saisie: Array<[string, Child]> = [
 		["Référence", e.code],
+		["Auxiliaires", e.equipe],
+		["Supprimé par", e.supprime_par],
 		["Type d'événement", nomType(e)],
 		["Modèle", nomModele(e.modele)],
 		["Ouverture", lireOuverture(e.ouverture).nom],

@@ -55,8 +55,6 @@ export interface Evenement {
 	photo_posee_le: number | null;
 	/** Le modèle pour lequel elle a été cadrée. */
 	photo_modele: string;
-	/** Version du carton que montre l'image pour WhatsApp (page de l'événement seulement). */
-	version_apercu?: number | null;
 }
 
 export interface Invite {

@@ -13,6 +13,9 @@ import { PageCompte } from "./vues/compte.tsx";
 
 const JOUR = 86_400_000;
 const COOKIE = "session";
+/** L'appareil où un auxiliaire a ouvert son lien. Il n'a pas de mot de passe : son accès dure plus qu'une session. */
+const COOKIE_APPAREIL = "auxiliaire";
+export const DUREE_APPAREIL = 180 * JOUR;
 
 const hex = (b: ArrayBuffer | Uint8Array) =>
 	[...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -54,17 +57,30 @@ async function ouvrirSession(c: Context<Env>, id: number) {
 			Date.now() + 30 * JOUR,
 		),
 	]);
-	setCookie(c, COOKIE, s, {
+	poserCookie(c, COOKIE, s, 30 * JOUR);
+}
+const poserCookie = (c: Context<Env>, nom: string, valeur: string, duree: number) =>
+	setCookie(c, nom, valeur, {
 		httpOnly: true,
 		sameSite: "Lax",
 		path: "/",
-		maxAge: 30 * 86_400,
+		maxAge: duree / 1000,
 		secure: new URL(c.req.url).protocol === "https:",
 	});
+
+/** Donne son cookie à l'appareil d'un auxiliaire, ou prolonge celui qu'il a déjà. Rend son empreinte. */
+export async function reconnaitreAppareil(c: Context<Env>): Promise<string> {
+	const connu = getCookie(c, COOKIE_APPAREIL) ?? "",
+		s = /^[0-9a-f]{64}$/.test(connu) ? connu : secret();
+	poserCookie(c, COOKIE_APPAREIL, s, DUREE_APPAREIL);
+	return empreinte(s);
 }
+export const oublierAppareil = (c: Context<Env>) => deleteCookie(c, COOKIE_APPAREIL, { path: "/" });
 
 export const chargerUtilisateur: MiddlewareHandler<Env> = async (c, next) => {
-	const s = getCookie(c, COOKIE);
+	const s = getCookie(c, COOKIE),
+		a = getCookie(c, COOKIE_APPAREIL);
+	c.set("appareil", a ? await empreinte(a) : null);
 	c.set(
 		"utilisateur",
 		s
@@ -78,14 +94,20 @@ export const chargerUtilisateur: MiddlewareHandler<Env> = async (c, next) => {
 	await next();
 };
 
-export const exigerCompte: MiddlewareHandler<Env> = async (c, next) => {
-	if (!c.var.utilisateur) {
-		const { pathname, search } = new URL(c.req.url);
-		return c.redirect(`/compte/connexion?suite=${encodeURIComponent(pathname + search)}`);
-	}
-	await next();
-	c.res.headers.set("Cache-Control", "private, no-store");
-};
+const exiger =
+	(admis: (c: Context<Env>) => boolean): MiddlewareHandler<Env> =>
+	async (c, next) => {
+		if (!admis(c)) {
+			const { pathname, search } = new URL(c.req.url),
+				page = c.var.appareil ? "inscription" : "connexion"; // un auxiliaire n'a souvent pas de compte
+			return c.redirect(`/compte/${page}?suite=${encodeURIComponent(pathname + search)}`);
+		}
+		await next();
+		c.res.headers.set("Cache-Control", "private, no-store");
+	};
+export const exigerCompte = exiger((c) => !!c.var.utilisateur);
+/** Laisse aussi passer un auxiliaire sans compte : c'est la lecture du carton qui vérifie qu'on le lui a confié. */
+export const exigerAcces = exiger((c) => !!c.var.utilisateur || !!c.var.appareil);
 
 /** À placer après exigerCompte. Pour tout autre compte, l'administration n'existe pas. */
 export const exigerAdmin: MiddlewareHandler<Env> = async (c, next) =>
@@ -194,13 +216,17 @@ comptes.post("/connexion", async (c) => {
 });
 
 comptes.post("/deconnexion", async (c) => {
-	const s = getCookie(c, COOKIE);
-	if (s) {
-		await env.DB.prepare("DELETE FROM sessions WHERE empreinte = ?")
-			.bind(await empreinte(s))
-			.run();
-	}
+	const s = getCookie(c, COOKIE),
+		{ appareil } = c.var;
+	await env.DB.batch([
+		env.DB.prepare("DELETE FROM sessions WHERE empreinte = ?").bind(s ? await empreinte(s) : ""),
+		env.DB.prepare("DELETE FROM appareils WHERE empreinte = ?").bind(appareil ?? ""),
+	]);
 	deleteCookie(c, COOKIE, { path: "/" });
+	if (appareil) {
+		oublierAppareil(c);
+		message(c, "À bientôt. Pour retrouver le carton confié, rouvrez votre lien d'auxiliaire.");
+	}
 	return c.redirect("/", 303);
 });
 

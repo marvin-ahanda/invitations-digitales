@@ -2,7 +2,10 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { getCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
+import { accesPerdu } from "./acces.ts";
+import type { Gere } from "./acces.ts";
 import { admin } from "./admin.tsx";
+import { lienAuxiliaire } from "./auxiliaires.tsx";
 import { chargerUtilisateur, comptes } from "./comptes.tsx";
 import { entree, evenements } from "./evenements.tsx";
 import { EXEMPLES, montrer } from "./exemples.ts";
@@ -41,7 +44,7 @@ app.use(chargerUtilisateur);
 let accueil = { cle: "", html: "" };
 app.get("/", (c) => {
 	const { origin } = new URL(c.req.url);
-	if (c.var.utilisateur || getCookie(c, "message")) {
+	if (c.var.utilisateur || c.var.appareil || getCookie(c, "message")) {
 		return afficher(c, <Accueil origine={origin} />);
 	}
 	const cle = `${origin} ${jour()}`;
@@ -59,20 +62,23 @@ app.get("/ouvertures.css", (c) =>
 app.route("/compte", comptes);
 app.route("/evenements", evenements);
 app.route("/entree", entree);
+app.route("/auxiliaire", lienAuxiliaire);
 app.route("/i", invitations);
 app.route("/admin", admin);
 
-app.notFound((c) =>
-	afficher(
-		c,
-		<Simple titre="Page introuvable">
-			<p>
-				Ce lien n'existe pas, ou le carton n'est pas encore publié. Vérifiez l'adresse ou
-				demandez-la de nouveau à la personne qui vous l'a envoyée.
-			</p>
-		</Simple>,
-		404,
-	),
+app.notFound(
+	async (c) =>
+		(await accesPerdu(c)) ??
+		afficher(
+			c,
+			<Simple titre="Page introuvable">
+				<p>
+					Ce lien n'existe pas, ou le carton n'est pas encore publié. Vérifiez l'adresse ou
+					demandez-la de nouveau à la personne qui vous l'a envoyée.
+				</p>
+			</Simple>,
+			404,
+		),
 );
 app.onError((err, c) => {
 	if ("getResponse" in err) {
@@ -92,7 +98,17 @@ app.onError((err, c) => {
 // compile : formats de date, affichage, QR code et routeur se préparent hors des 10 ms de calcul que l'offre
 // gratuite accorde par visite. toString() et non String(), que la construction retirerait comme inutile.
 app.router.match("GET", "/");
-const essai = exemple({ code: "a".repeat(10), publie: 1 });
+const essai: Gere = {
+	...exemple({ code: "a".repeat(10), publie: 1 }),
+	formule: "",
+	createur: "a",
+	auxiliaire: null,
+	auxiliaire_id: null,
+	visite: null,
+	equipe: null,
+	supprime_par: null,
+	version_apercu: null,
+};
 const inviteEssai = { id: 1, nom: "", places: 2, reponse: "oui", jeton: "a".repeat(16) } as Invite;
 const liste = { e: essai, s: {} as Stats, invites: [inviteEssai], page: 1, pages: 1, q: "" };
 const affiches = Object.values(EXEMPLES).map(montrer);

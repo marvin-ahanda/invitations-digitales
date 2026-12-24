@@ -124,6 +124,10 @@ const QUESTIONS = [
 		"Vous voyez qui a ouvert son invitation, qui vient, qui ne vient pas, et combien de personnes prévoir. Les réponses reçues de vive voix s'ajoutent en un geste.",
 	],
 	[
+		"Peut-on gérer le carton à plusieurs ?",
+		"Oui. Ajoutez des auxiliaires depuis la page de votre carton : un témoin, une sœur, un ami. Chacun reçoit son lien personnel sur WhatsApp et gère tout avec vous, sans créer de compte. Vous voyez qui a fait quoi.",
+	],
+	[
 		"À quoi sert le QR code ?",
 		"Il s'affiche sur le téléphone de l'invité qui a dit oui. À l'entrée, vous le scannez : son nom, sa table et ses places apparaissent.",
 	],
@@ -148,7 +152,8 @@ const Fleche = () => (
 );
 
 export function Accueil({ origine }: { origine: string }) {
-	const { utilisateur } = useContext(ContexteInfos);
+	const { utilisateur, auxiliaire } = useContext(ContexteInfos),
+		connecte = !!utilisateur || auxiliaire;
 	/** Sans compte, on en crée un d'abord : la suite est gardée. */
 	const vers = (chemin: string) =>
 		utilisateur ? chemin : `/compte/inscription?suite=${encodeURIComponent(chemin)}`;
@@ -189,7 +194,7 @@ export function Accueil({ origine }: { origine: string }) {
 						</svg>
 						<span>Voir les modèles</span>
 					</a>
-					{utilisateur ? (
+					{connecte ? (
 						<a class="touche vive" href="/evenements">
 							Mes cartons
 						</a>
@@ -198,7 +203,7 @@ export function Accueil({ origine }: { origine: string }) {
 							Se connecter
 						</a>
 					)}
-					<details class={utilisateur ? "menu" : "menu visiteur"}>
+					<details class={connecte ? "menu" : "menu visiteur"}>
 						<BoutonMenu />
 						<div>
 							<a href="#modeles">Modèles à recréer</a>
@@ -206,7 +211,7 @@ export function Accueil({ origine }: { origine: string }) {
 							<a href="#temoignages">Témoignages</a>
 							<a href="#questions">Questions fréquentes</a>
 							{!!utilisateur?.admin && <a href="/admin">Administration</a>}
-							{utilisateur ? (
+							{connecte ? (
 								<form method="post" action="/compte/deconnexion">
 									<button>Se déconnecter</button>
 								</form>

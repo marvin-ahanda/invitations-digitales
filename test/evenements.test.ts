@@ -102,7 +102,7 @@ describe("limites de la formule gratuite", () => {
 			actuel = await creer(n);
 		const r = await n.envoyer(`/evenements/${ancien}/modifier`, carton({ date: jour(5) }));
 		expect(r.status).toBe(422);
-		expect(await r.text()).toContain("la limite est atteinte");
+		expect(await r.text()).toContain("Limite atteinte : votre formule permet 1 événement à venir.");
 		expect((await evenement(ancien)).date).toBe(jour(-3));
 		// L'événement déjà compté, lui, reste modifiable.
 		const s = await n.envoyer(`/evenements/${actuel}/modifier`, carton({ date: jour(6) }));

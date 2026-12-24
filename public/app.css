@@ -161,6 +161,9 @@ main > .message {
 	position: relative;
 	margin: 20px var(--marge) 0;
 }
+main > .message + .seuil {
+	margin-top: 20px;
+}
 .message.erreur {
 	border-color: var(--bord-erreur);
 	background: var(--erreur);
@@ -723,7 +726,7 @@ html:has(#essai[open]) {
 	color: var(--gris);
 	font-size: 15px;
 }
-main .cartons div > h2:not(.titre) {
+main :is(.cartons, .confie) div > h2:not(.titre) {
 	font-size: 24px;
 	font-weight: 800;
 	line-height: 1.08;
@@ -1162,6 +1165,183 @@ h1 + p {
 	white-space: normal;
 }
 
+/* Auxiliaires : l'équipe sur la page du carton, puis sa propre page */
+.equipe {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 16px;
+	padding: 14px 20px;
+	border: 1px solid var(--bord-panneau);
+	border-radius: 18px;
+	background: var(--panneau);
+}
+.equipe p {
+	flex: 1 1 220px;
+	color: var(--gris);
+}
+:is(.equipe, .membres, .journal) b {
+	color: var(--craie);
+	font-weight: 600;
+}
+.pastilles {
+	display: flex;
+}
+.pastille,
+.pastilles span {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 40px;
+	height: 40px;
+	border: 1px solid var(--bord-reussite);
+	border-radius: 50%;
+	background: var(--reussite);
+	color: var(--sur-reussite);
+	font-weight: 600;
+}
+.pastille.createur,
+.pastilles span:first-child {
+	border-color: var(--menthe);
+	background: var(--menthe);
+	color: var(--sur-menthe);
+}
+.pastilles span + span {
+	margin-left: -10px;
+	box-shadow: 0 0 0 3px var(--panneau-plein);
+}
+.pastilles .libre {
+	border: 1px dashed var(--bord-fort);
+	background: var(--creux);
+	color: var(--gris);
+}
+.auxiliaires {
+	display: grid;
+	grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+	gap: clamp(24px, 4vw, 60px);
+	align-items: start;
+}
+.auxiliaires > div {
+	display: grid;
+	gap: 20px;
+}
+.auxiliaires fieldset {
+	margin: 0;
+}
+.membres,
+.journal ul {
+	padding: 0 22px;
+	border: 1px solid var(--bord-panneau);
+	border-radius: 20px;
+	background: var(--panneau);
+}
+.membres li {
+	display: grid;
+	grid-template-columns: 40px minmax(0, 1fr);
+	gap: 14px;
+	align-items: center;
+	padding: 18px 0;
+}
+:is(.membres, .journal) li + li {
+	border-top: 1px solid var(--filet);
+}
+:is(.membres, .journal) li {
+	overflow-wrap: anywhere;
+}
+.membres small {
+	display: block;
+}
+.en-ligne {
+	color: var(--vert);
+}
+.en-ligne::before {
+	content: "";
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-right: 7px;
+	border-radius: 50%;
+	background: var(--trait);
+}
+.son-lien {
+	grid-column: 1/-1;
+	display: grid;
+	gap: 12px;
+}
+.son-lien label span {
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--gris);
+}
+.son-lien input {
+	text-overflow: ellipsis;
+}
+.son-lien summary {
+	padding: 6px 0;
+	color: var(--gris);
+	font-size: 15px;
+	cursor: pointer;
+}
+.son-lien summary:hover {
+	color: var(--craie);
+}
+.son-lien details form {
+	display: grid;
+	justify-items: start;
+	gap: 10px;
+	padding: 14px 0;
+	border-top: 1px solid var(--filet);
+	color: var(--gris);
+}
+.son-lien summary + form {
+	margin-top: 6px;
+}
+/* Le lien qu'on vient de créer */
+.membres li:target {
+	scroll-margin-top: 80px;
+}
+.membres li:target input {
+	border-color: var(--trait);
+	box-shadow: 0 0 0 1px var(--trait);
+}
+.journal {
+	display: grid;
+	gap: 12px;
+	margin-top: 14px;
+}
+.journal h3 {
+	margin-top: 4px;
+	color: var(--gris);
+	font-size: 15px;
+	font-weight: 600;
+}
+.journal li {
+	display: grid;
+	grid-template-columns: minmax(0, 130px) minmax(0, 1fr) auto;
+	gap: 4px 18px;
+	align-items: baseline;
+	padding: 13px 0;
+}
+.confie {
+	display: grid;
+	grid-template-columns: 118px minmax(0, 1fr);
+	gap: 20px;
+	align-items: center;
+}
+.confie .carte {
+	border-radius: 10px;
+	box-shadow: 0 12px 26px rgb(var(--ombre) / 0.45);
+}
+.confie > div {
+	display: grid;
+	gap: 8px;
+	color: var(--gris);
+}
+.confie .inclus {
+	margin-top: 6px;
+	color: var(--craie);
+}
+
 /* Administration */
 .fiches li {
 	position: relative;
@@ -1451,7 +1631,8 @@ h1 + p {
 		margin-bottom: 72px;
 	}
 	.editeur,
-	.evenement {
+	.evenement,
+	.auxiliaires {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.editeur aside {
@@ -1596,8 +1777,20 @@ h1 + p {
 	.chiffres dd {
 		font-size: 30px;
 	}
-	.invites:not(:empty) {
+	.invites:not(:empty),
+	.membres,
+	.journal ul {
 		padding: 0 16px;
+	}
+	.son-lien .outils .bouton {
+		flex: 1 1 auto;
+	}
+	.journal li {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+	.journal li span {
+		grid-row: 2;
+		grid-column: 1/-1;
 	}
 	.porte .invites:not(:empty) {
 		padding: 0;

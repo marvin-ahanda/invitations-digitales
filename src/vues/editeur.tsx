@@ -207,6 +207,7 @@ export function Editeur({
 	erreurs = {},
 	photo = false,
 	modele,
+	autre,
 }: {
 	e: Evenement;
 	r: Reglages;
@@ -215,6 +216,8 @@ export function Editeur({
 	photo?: boolean;
 	/** Le modèle de l'accueil dont part ce carton : ses textes servent d'exemples dans les champs vides. */
 	modele?: Modele;
+	/** Qui a enregistré ce carton pendant qu'on le modifiait. */
+	autre?: string;
 }) {
 	const etapes = programme(e),
 		modifier = !!e.code,
@@ -248,6 +251,9 @@ export function Editeur({
 					data-phrases={PHRASES}
 				>
 					{photo && <input type="hidden" name="photo" value="1" />}
+					{modifier && (
+						<input type="hidden" name="version" value={e.modifie_le} autocomplete="off" />
+					)}
 					{!!e.photo_posee_le && (
 						<>
 							<input type="hidden" name="code" value={e.code} />
@@ -265,6 +271,13 @@ export function Editeur({
 					{Object.keys(erreurs).length > 0 && (
 						<p class="message erreur" role="alert">
 							Rien n'est enregistré : corrigez les champs signalés.
+						</p>
+					)}
+					{autre && (
+						<p class="message erreur" role="alert">
+							{autre} a modifié ce carton pendant que vous y travailliez. Rien n'est encore
+							enregistré : touchez de nouveau «&nbsp;Enregistrer&nbsp;» pour garder votre version,
+							ou <a href={`/evenements/${e.code}/modifier`}>reprenez la sienne</a>.
 						</p>
 					)}
 

@@ -2,7 +2,21 @@
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
-import { exigerCompte } from "./comptes.tsx";
+import {
+	accesPerdu,
+	cles,
+	DE_CE_CARTON,
+	JE_GERE,
+	laFormule,
+	lireGere,
+	modifiePar,
+	monCarton,
+	monEvenement,
+	noter,
+} from "./acces.ts";
+import type { Gere } from "./acces.ts";
+import { auxiliaires } from "./auxiliaires.tsx";
+import { exigerAcces, exigerCompte } from "./comptes.tsx";
 import { lireExemple, recreer } from "./exemples.ts";
 import {
 	exemple,
@@ -36,6 +50,7 @@ import {
 	Porte,
 	Tableau,
 } from "./vues/gestion.tsx";
+import type { Confie } from "./vues/gestion.tsx";
 import { PagePhoto } from "./vues/photo.tsx";
 
 const db = () => env.DB;
@@ -51,23 +66,8 @@ const stats = (id: number) =>
 const nombreInvites = async (id: number) => (await stats(id).first<number>("total"))!;
 
 type C = Context<Env>;
+/** Le compte connecté, sur les pages qui en demandent un. Un auxiliaire peut ne pas en avoir. */
 const moi = (c: C) => c.var.utilisateur!;
-
-const requeteEvenement = (c: C) =>
-	db()
-		.prepare(
-			`SELECT *, (SELECT version FROM apercus WHERE evenement_id = evenements.id) version_apercu
-			FROM evenements WHERE code = ? AND utilisateur_id = ?`,
-		)
-		.bind(c.req.param("code") ?? "", moi(c).id);
-const monEvenement = (c: C) => requeteEvenement(c).first<Evenement>();
-
-/**
- * Chaque aller-retour vers la base coûte de l'attente et du calcul : l'événement est lu en même temps que
- * ses invités. DE_MON_EVENEMENT prend le code et l'identifiant du compte, comme requeteEvenement.
- */
-const DE_MON_EVENEMENT =
-	"evenement_id = (SELECT id FROM evenements WHERE code = ? AND utilisateur_id = ?)";
 
 const COLONNES = [
 	"type",
@@ -126,16 +126,22 @@ const refusEvenement = (c: C) => {
 };
 
 export const evenements = new Hono<Env>();
-evenements.use(exigerCompte);
+evenements.use(exigerAcces);
+evenements.route("/:code/auxiliaires", auxiliaires);
 
+/** Les cartons de ce compte, et ceux qu'on a confiés à cet appareil. */
 evenements.get("/", async (c) => {
 	const { results } = await db()
 		.prepare(
-			`SELECT e.*, ${STATS} FROM evenements e LEFT JOIN invites i ON i.evenement_id = e.id WHERE utilisateur_id = ? GROUP BY e.id ORDER BY date DESC, e.id DESC`,
+			`SELECT evenements.*, ${STATS},
+			(SELECT prenom FROM utilisateurs WHERE utilisateurs.id = utilisateur_id AND utilisateur_id <> ?2) confie_par
+			FROM evenements LEFT JOIN invites i ON i.evenement_id = evenements.id
+			WHERE ${JE_GERE} GROUP BY evenements.id ORDER BY date DESC, evenements.id DESC`,
 		)
-		.bind(moi(c).id)
-		.all<Evenement & Stats>();
-	return afficher(c, <Tableau evenements={results} />);
+		.bind(...cles(c))
+		.all<Confie>();
+	const perdu = results.length ? null : await accesPerdu(c);
+	return perdu ?? afficher(c, <Tableau evenements={results} />);
 });
 
 evenements.post("/apercu", async (c) => {
@@ -154,7 +160,7 @@ evenements.post("/apercu", async (c) => {
 	);
 });
 
-evenements.get("/nouveau", async (c) => {
+evenements.get("/nouveau", exigerCompte, async (c) => {
 	const [aVenir, regles] = await db().batch([
 		db()
 			.prepare("SELECT COUNT(*) n FROM evenements WHERE utilisateur_id = ? AND date >= ?")
@@ -175,10 +181,12 @@ evenements.get("/nouveau", async (c) => {
 		),
 	);
 });
-evenements.post("/nouveau", (c) => enregistrer(c, null));
+evenements.post("/nouveau", exigerCompte, (c) => enregistrer(c, null));
 evenements.get("/:code/modifier", async (c) => {
-	const [evenement, regles] = await db().batch([requeteEvenement(c), requeteReglages()]);
-	const e = evenement.results[0] as Evenement | undefined;
+	const {
+		e,
+		autres: [regles],
+	} = await lireGere(c, requeteReglages());
 	return e ? afficher(c, <Editeur e={e} r={reglages(regles)} />) : c.notFound();
 });
 evenements.post("/:code/modifier", async (c) => {
@@ -186,7 +194,7 @@ evenements.post("/:code/modifier", async (c) => {
 	return e ? enregistrer(c, e) : c.notFound();
 });
 
-async function enregistrer(c: C, ancien: Evenement | null) {
+async function enregistrer(c: C, ancien: Gere | null) {
 	const f = (await c.req.parseBody()) as Formulaire;
 	const { e, erreurs } = lireEvenement(f);
 	if (ancien) {
@@ -198,6 +206,7 @@ async function enregistrer(c: C, ancien: Evenement | null) {
 			photo_payee_le: ancien.photo_payee_le,
 			photo_posee_le: ancien.photo_posee_le,
 			photo_modele: ancien.photo_modele,
+			modifie_le: Number(texte(f, "version")) || ancien.modifie_le,
 		});
 	}
 	if (Object.keys(erreurs).length) {
@@ -207,21 +216,41 @@ async function enregistrer(c: C, ancien: Evenement | null) {
 			422,
 		);
 	}
+	// À plusieurs, le dernier enregistrement effacerait sans le dire celui d'un autre : on prévient, puis on laisse choisir.
+	const autre = ancien?.equipe ? await modifiePar(ancien, e.modifie_le) : null;
+	if (ancien && autre !== null) {
+		e.modifie_le = ancien.modifie_le;
+		return afficher(
+			c,
+			<Editeur e={e} r={await lireReglages()} autre={autre || ancien.createur} />,
+			409,
+		);
+	}
 	e.modifie_le = Date.now();
 	if (ancien) {
 		// Repousser un événement passé le fait compter de nouveau dans la formule.
-		const max = limites(moi(c).formule).evenements;
+		const max = limites(ancien.formule).evenements;
 		const r = await db()
 			.prepare(
 				`UPDATE evenements SET ${COLONNES.map((k) => `${k} = ?`).join(", ")} WHERE id = ? AND (date >= ? OR ? < ?
 				OR (SELECT COUNT(*) FROM evenements WHERE utilisateur_id = ? AND date >= ?) < ?)`,
 			)
-			.bind(...COLONNES.map((k) => e[k]), e.id, jour(), e.date, jour(), moi(c).id, jour(), max)
+			.bind(
+				...COLONNES.map((k) => e[k]),
+				e.id,
+				jour(),
+				e.date,
+				jour(),
+				ancien.utilisateur_id,
+				jour(),
+				max,
+			)
 			.run();
 		if (!r.meta.changes) {
-			const date = `Votre formule permet ${max} événement${max > 1 ? "s" : ""} à venir, et la limite est atteinte.`;
+			const date = `Limite atteinte : ${laFormule(ancien)} permet ${max} événement${max > 1 ? "s" : ""} à venir.`;
 			return afficher(c, <Editeur e={e} r={await lireReglages()} erreurs={{ date }} />, 422);
 		}
+		await noter(ancien, "carton", { le: e.modifie_le });
 	} else {
 		const cree = await creer(c, e);
 		if (!cree) {
@@ -257,14 +286,14 @@ evenements.post("/:code/photo", async (c) => {
 	if (!e || !cleAffiche(e.modele)) {
 		return c.notFound();
 	}
-	const [r] = await Promise.all([
-		lireReglages(),
-		!etatPhoto(e) &&
-			db()
-				.prepare("UPDATE evenements SET photo_demandee_le = ? WHERE id = ?")
-				.bind(Date.now(), e.id)
-				.run(),
-	]);
+	const r = await lireReglages();
+	if (!etatPhoto(e)) {
+		await db()
+			.prepare("UPDATE evenements SET photo_demandee_le = ? WHERE id = ?")
+			.bind(Date.now(), e.id)
+			.run();
+		await noter(e, "photo");
+	}
 	const texteMessage = messagePhoto(e, nomModele(e.modele), r.prix_photo);
 	return c.redirect(lienWhatsapp(env.WHATSAPP, texteMessage), 303);
 });
@@ -277,23 +306,24 @@ async function pageInvites(
 	q: string,
 	condition: string,
 	page = numeroPage(c),
-): Promise<{ e: Evenement; s: Stats; invites: Array<Ligne>; page: number; pages: number } | null> {
-	const cle = [c.req.param("code") ?? "", moi(c).id];
-	const [evenement, liste, s] = await db().batch([
-		requeteEvenement(c),
+): Promise<{ e: Gere; s: Stats; invites: Array<Ligne>; page: number; pages: number } | null> {
+	const {
+		e,
+		autres: [liste, s],
+	} = await lireGere(
+		c,
 		db()
 			.prepare(
 				`SELECT id, jeton, nom, telephone, places, numero_table, reponse, presents, message, arrives, envoye_le, vu_le,
-				COUNT(*) OVER () trouves FROM invites WHERE ${DE_MON_EVENEMENT} AND instr(cherche, ?) AND ${condition}
-				ORDER BY nom COLLATE NOCASE, id LIMIT ${PAR_PAGE} OFFSET ?`,
+				COUNT(*) OVER () trouves FROM invites WHERE ${DE_CE_CARTON} AND instr(cherche, ?5) AND ${condition}
+				ORDER BY nom COLLATE NOCASE, id LIMIT ${PAR_PAGE} OFFSET ?6`,
 			)
-			.bind(...cle, sansAccents(q), (page - 1) * PAR_PAGE),
+			.bind(...cles(c), sansAccents(q), (page - 1) * PAR_PAGE),
 		db()
-			.prepare(`SELECT ${STATS} FROM invites i WHERE ${DE_MON_EVENEMENT}`)
-			.bind(...cle),
-	]);
-	const e = evenement.results[0] as Evenement | undefined,
-		invites = liste.results as Array<Ligne & { trouves: number }>;
+			.prepare(`SELECT ${STATS} FROM invites i WHERE ${DE_CE_CARTON}`)
+			.bind(...cles(c)),
+	);
+	const invites = liste.results as Array<Ligne & { trouves: number }>;
 	if (!e) {
 		return null;
 	}
@@ -326,7 +356,7 @@ evenements.get("/:code", async (c) => {
 					q={q}
 					filtre={filtre}
 					origine={new URL(c.req.url).origin}
-					reste={limites(moi(c).formule).invites - l.s.total}
+					reste={limites(l.e.formule).invites - l.s.total}
 					apercuPerime={l.e.version_apercu !== l.e.modifie_le}
 				/>,
 			)
@@ -357,9 +387,10 @@ evenements.post("/:code/publier", async (c) => {
 		return c.notFound();
 	}
 	await db()
-		.prepare("UPDATE evenements SET publie = ? WHERE id = ?")
+		.prepare("UPDATE evenements SET publie = ?, supprime_par = NULL WHERE id = ?")
 		.bind(e.publie ? 0 : 1, e.id)
 		.run();
+	await noter(e, e.publie ? "depublie" : "publie");
 	message(
 		c,
 		e.publie ? "Votre carton n'est plus visible par les invités." : "Votre carton est en ligne.",
@@ -368,7 +399,7 @@ evenements.post("/:code/publier", async (c) => {
 });
 
 evenements.post("/:code/dupliquer", async (c) => {
-	const e = await monEvenement(c);
+	const e = await monCarton(c);
 	if (!e) {
 		return c.notFound();
 	}
@@ -393,28 +424,49 @@ evenements.post("/:code/supprimer", async (c) => {
 	if (!e) {
 		return c.notFound();
 	}
+	if (e.auxiliaire) {
+		// Un lien peut tomber entre de mauvaises mains : rien n'est effacé sans le créateur.
+		await db()
+			.prepare("UPDATE evenements SET publie = 0, supprime_par = ? WHERE id = ?")
+			.bind(e.auxiliaire, e.id)
+			.run();
+		await noter(e, "supprime");
+		message(c, `« ${e.titre} » est supprimé. ${e.createur} peut encore le restaurer.`);
+		return c.redirect("/", 303);
+	}
 	await db().batch(
-		["apercus", "photos", "invites"]
+		["apercus", "photos", "invites", "auxiliaires", "journal"]
 			.map((t) => db().prepare(`DELETE FROM ${t} WHERE evenement_id = ?`).bind(e.id))
 			.concat(db().prepare("DELETE FROM evenements WHERE id = ?").bind(e.id)),
 	);
 	message(c, "Événement supprimé.");
 	return c.redirect("/evenements", 303);
 });
+evenements.post("/:code/restaurer", async (c) => {
+	const e = await monCarton(c);
+	if (!e) {
+		return c.notFound();
+	}
+	await db().prepare("UPDATE evenements SET supprime_par = NULL WHERE id = ?").bind(e.id).run();
+	message(c, "Événement restauré. Publiez-le pour que vos invités puissent ouvrir leur carton.");
+	return c.redirect(`/evenements/${e.code}`, 303);
+});
 
 // ---------- Invités ----------
 
 const CHAMPS_INVITE = "evenement_id, jeton, nom, telephone, places, numero_table, cherche";
 /** L'événement et l'invité de l'adresse, désigné par son numéro ou par le jeton de son lien. */
-async function monInvite(c: C, par: "id" | "jeton"): Promise<{ e: Evenement; i: Invite } | null> {
-	const [evenement, invite] = await db().batch([
-		requeteEvenement(c),
+async function monInvite(c: C, par: "id" | "jeton"): Promise<{ e: Gere; i: Invite } | null> {
+	const {
+		e,
+		autres: [invite],
+	} = await lireGere(
+		c,
 		db()
-			.prepare(`SELECT * FROM invites WHERE ${DE_MON_EVENEMENT} AND ${par} = ?`)
-			.bind(c.req.param("code") ?? "", moi(c).id, c.req.param(par) ?? ""),
-	]);
-	const e = evenement.results[0] as Evenement | undefined,
-		i = invite.results[0] as Invite | undefined;
+			.prepare(`SELECT * FROM invites WHERE ${DE_CE_CARTON} AND ${par} = ?5`)
+			.bind(...cles(c), c.req.param(par) ?? ""),
+	);
+	const i = invite.results[0] as Invite | undefined;
 	return e && i ? { e, i } : null;
 }
 
@@ -448,17 +500,18 @@ evenements.post("/:code/invites/ajouter", async (c) => {
 				i.numero_table,
 				i.cherche,
 				e.id,
-				limites(moi(c).formule).invites,
+				limites(e.formule).invites,
 			)
 			.run();
 		if (r.meta.changes) {
+			await noter(e, "ajout");
 			message(c, `${i.nom} : ajouté à la liste.`);
 			return c.redirect(
 				`/evenements/${e.code}${texte(f, "encore") ? "/invites/ajouter" : ""}`,
 				303,
 			);
 		}
-		erreurs["nom"] = "La limite d'invités de votre formule est atteinte.";
+		erreurs["nom"] = `La limite d'invités de ${laFormule(e)} est atteinte.`;
 	}
 	return afficher(c, <FicheInvite e={e} valeurs={i} erreurs={erreurs} />, 422);
 });
@@ -474,7 +527,7 @@ evenements.post("/:code/invites/importer", async (c) => {
 	}
 	const brut = String((await c.req.parseBody())["liste"] ?? "").slice(0, 200_000);
 	const { invites, erreurs } = lireListe(brut);
-	const max = limites(moi(c).formule).invites;
+	const max = limites(e.formule).invites;
 	if (!erreurs.length) {
 		// Un seul paramètre JSON : D1 limite une requête à 100 paramètres.
 		const r = await db()
@@ -490,12 +543,13 @@ evenements.post("/:code/invites/importer", async (c) => {
 			)
 			.run();
 		if (r.meta.changes) {
+			await noter(e, "ajout", { nombre: invites.length });
 			message(c, `${invites.length} invité${invites.length > 1 ? "s ajoutés" : " ajouté"}.`);
 			return c.redirect(`/evenements/${e.code}`, 303);
 		}
 		const reste = Math.max(0, max - (await nombreInvites(e.id)));
 		erreurs.push(
-			`Cette liste compte ${invites.length} invité${invites.length > 1 ? "s" : ""}. Votre formule n'en accepte plus${reste ? ` que ${reste}` : ""}.`,
+			`Cette liste compte ${invites.length} invité${invites.length > 1 ? "s" : ""}, et ${laFormule(e)} n'en accepte plus${reste ? ` que ${reste}` : ""}.`,
 		);
 	}
 	return afficher(c, <Importer e={e} brut={brut} erreurs={erreurs.slice(0, 10)} />, 422);
@@ -575,14 +629,23 @@ evenements.post("/:code/invites/:id{[0-9]+}", async (c) => {
 		texte(f, "places"),
 		texte(f, "numero_table"),
 	);
-	// « attente », « non » ou le nombre de personnes présentes.
-	const choix = texte(f, "reponse") || String(ancien.presents || ancien.reponse),
+	// « attente », « non » ou le nombre de personnes présentes. Laissée telle quelle dans le formulaire, la réponse
+	// reste celle de la base : l'invité a pu répondre entre-temps.
+	const actuelle = String(ancien.presents || ancien.reponse),
+		saisie = texte(f, "reponse"),
+		choix = !saisie || saisie === texte(f, "reponse_vue") ? actuelle : saisie,
 		presents = Math.max(0, Math.min(Math.trunc(Number(choix)) || 0, i.places)),
 		reponse = presents ? "oui" : choix === "non" ? "non" : "attente";
 	if (Object.keys(erreurs).length) {
 		return afficher(
 			c,
-			<FicheInvite e={e} valeurs={{ ...i, reponse, presents }} id={ancien.id} erreurs={erreurs} />,
+			<FicheInvite
+				e={e}
+				valeurs={{ ...i, reponse, presents }}
+				reponseVue={actuelle}
+				id={ancien.id}
+				erreurs={erreurs}
+			/>,
 			422,
 		);
 	}
@@ -603,6 +666,7 @@ evenements.post("/:code/invites/:id{[0-9]+}", async (c) => {
 			i.cherche,
 		)
 		.run();
+	await noter(e, "modif", { noms: i.nom });
 	message(c, `${i.nom} : enregistré.`);
 	return c.redirect(`/evenements/${e.code}`, 303);
 });
@@ -613,6 +677,7 @@ evenements.post("/:code/invites/:id{[0-9]+}/supprimer", async (c) => {
 	}
 	const { e, i } = m;
 	await db().prepare("DELETE FROM invites WHERE id = ?").bind(i.id).run();
+	await noter(e, "retrait", { noms: i.nom });
 	message(c, `${i.nom} : retiré de la liste.`);
 	return c.redirect(`/evenements/${e.code}`, 303);
 });
@@ -629,6 +694,7 @@ evenements.post("/:code/invites/:id{[0-9]+}/envoyer", async (c) => {
 		return c.redirect(`/evenements/${e.code}`, 303);
 	}
 	await db().prepare("UPDATE invites SET envoye_le = ? WHERE id = ?").bind(Date.now(), i.id).run();
+	await noter(e, "envoi");
 	const valeurs: Record<string, string> = {
 		nom: i.nom,
 		titre: titreComplet(e),
@@ -648,7 +714,7 @@ evenements.get("/:code/entree", async (c) => {
 
 /** Ouverte par le QR code de l'invité, scanné avec l'appareil photo de l'organisateur. */
 export const entree = new Hono<Env>();
-entree.use(exigerCompte);
+entree.use(exigerAcces);
 entree.get("/:code/:jeton", async (c) => {
 	const m = await monInvite(c, "jeton");
 	if (!m) {
@@ -681,6 +747,9 @@ entree.post("/:code/:jeton", async (c) => {
 		)
 		.bind(n, Date.now(), i.id)
 		.run();
+	if (n > i.arrives) {
+		await noter(e, "entree", { nombre: n - i.arrives });
+	}
 	message(
 		c,
 		n

@@ -4,6 +4,8 @@ L'organisateur compose un carton, importe ses invités, envoie à chacun son lie
 
 Il part d'un des onze cartons complets de l'accueil et n'a que ses informations à écrire. Mettre sa propre photo dessus est une option payante, demandée et réglée sur WhatsApp.
 
+Il peut confier son carton à des auxiliaires : chacun reçoit un lien personnel et gère le carton comme lui, sans compte ni mot de passe.
+
 Aucun fichier de client ne passe par le site : ses photos et ses vidéos s'envoient sur WhatsApp, avec un message déjà écrit qui désigne son événement. Seul le propriétaire du site ajoute une image, la photo détourée d'un client qui a payé.
 
 L'application est écrite en TypeScript avec [Hono](https://hono.dev). Elle tourne sur Cloudflare Workers, avec une base Cloudflare D1. Les pages sont rendues par le serveur, avec très peu de JavaScript dans le navigateur.
@@ -136,24 +138,39 @@ Le lien « Administration » apparaît alors en haut du site. Avec `admin = 0`, 
 
 Il n'y a pas encore de paiement : un compte passé en Pro le reste jusqu'à ce que vous le changiez.
 
+## Auxiliaires
+
+Sur la page de son carton, le créateur touche « Ajouter un auxiliaire », écrit un nom et envoie le lien obtenu par WhatsApp. L'auxiliaire touche « Ouvrir le carton » et gère tout : le carton, les invités, les envois, les réponses et l'entrée.
+
+- **Le lien vaut un mot de passe.** Il n'ouvre que ce carton, sur cinq appareils au plus et pour six mois sur chacun ; il peut ensuite être rouvert. Le créateur le change ou retire l'accès quand il veut, et l'effet est immédiat.
+- **Sa première page ne donne aucun accès :** c'est son bouton qui ouvre le carton. Les robots qui préparent l'aperçu d'un lien dans WhatsApp n'entrent donc pas.
+- **Le créateur garde deux choses :** le choix de ses auxiliaires et la duplication, qui crée un événement dans son compte. Un événement supprimé par un auxiliaire n'est pas effacé : son créateur le restaure ou le supprime pour de bon.
+- **« Qui a fait quoi »** compte les actions de chacun, jour par jour, dès le premier auxiliaire.
+- **À plusieurs en même temps :** si quelqu'un d'autre a enregistré le carton entre-temps, le formulaire prévient avant d'écraser son travail. La réponse qu'un invité donne pendant qu'on corrige sa fiche est conservée.
+- **Les limites** sont celles de la formule du créateur. Dix auxiliaires au plus par carton (`MAX_AUXILIAIRES`, dans `src/auxiliaires.tsx`).
+
+Toute page de gestion lit l'événement par `lireGere` ou `monCarton` (`src/acces.ts`), qui vérifient les droits. Une nouvelle page doit faire de même, et une nouvelle action se noter avec `noter`.
+
 ## Organisation du code
 
-| Fichier              | Contenu                                                      |
-| -------------------- | ------------------------------------------------------------ |
-| `src/index.tsx`      | Point d'entrée, en-têtes de sécurité, pages d'erreur         |
-| `src/comptes.tsx`    | Inscription, connexion, mot de passe oublié                  |
-| `src/evenements.tsx` | Espace de l'organisateur : cartons, invités, envois, entrée  |
-| `src/public.tsx`     | Pages vues par les invités : carton, réponse, agenda         |
-| `src/admin.tsx`      | Administration : événements, photos, comptes et réglages     |
-| `src/modele.ts`      | Règles métier : formules, dates, fuseaux, numéros WhatsApp   |
-| `src/saisie.ts`      | Lecture et contrôle des formulaires et des listes importées  |
-| `src/themes.ts`      | Les 11 affiches et les 10 décors libres, avec leurs couleurs |
-| `src/affiches/`      | Le dessin des 11 affiches, qui sont des cartons complets     |
-| `src/exemples.ts`    | Les 11 modèles de l'accueil, à recréer                       |
-| `src/ouvertures/`    | Les 11 ouvertures : ce que l'invité touche                   |
-| `src/vues/`          | Écrans                                                       |
-| `public/`            | Styles, polices, décors et scripts du navigateur             |
-| `migrations/`        | Structure de la base                                         |
+| Fichier               | Contenu                                                      |
+| --------------------- | ------------------------------------------------------------ |
+| `src/index.tsx`       | Point d'entrée, en-têtes de sécurité, pages d'erreur         |
+| `src/comptes.tsx`     | Inscription, connexion, mot de passe oublié                  |
+| `src/evenements.tsx`  | Espace de l'organisateur : cartons, invités, envois, entrée  |
+| `src/acces.ts`        | Qui gère un carton, et le suivi de ce que chacun a fait      |
+| `src/auxiliaires.tsx` | Les auxiliaires d'un carton et leur lien personnel           |
+| `src/public.tsx`      | Pages vues par les invités : carton, réponse, agenda         |
+| `src/admin.tsx`       | Administration : événements, photos, comptes et réglages     |
+| `src/modele.ts`       | Règles métier : formules, dates, fuseaux, numéros WhatsApp   |
+| `src/saisie.ts`       | Lecture et contrôle des formulaires et des listes importées  |
+| `src/themes.ts`       | Les 11 affiches et les 10 décors libres, avec leurs couleurs |
+| `src/affiches/`       | Le dessin des 11 affiches, qui sont des cartons complets     |
+| `src/exemples.ts`     | Les 11 modèles de l'accueil, à recréer                       |
+| `src/ouvertures/`     | Les 11 ouvertures : ce que l'invité touche                   |
+| `src/vues/`           | Écrans                                                       |
+| `public/`             | Styles, polices, décors et scripts du navigateur             |
+| `migrations/`         | Structure de la base                                         |
 
 ## Ouvertures
 

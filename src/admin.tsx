@@ -2,6 +2,7 @@
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
+import type { Gere } from "./acces.ts";
 import { exigerAdmin, exigerCompte } from "./comptes.tsx";
 import { garderApercu, numeroPage, STATS } from "./evenements.tsx";
 import { FORMULES, sansAccents } from "./modele.ts";
@@ -103,13 +104,16 @@ admin.get("/evenements/:code", async (c) => {
 	const code = c.req.param("code");
 	const [evenement, stats] = await env.DB.batch([
 		env.DB.prepare(
-			"SELECT e.*, prenom, email, formule FROM evenements e JOIN utilisateurs u ON u.id = utilisateur_id WHERE code = ?",
+			`SELECT e.*, prenom, email, formule, (SELECT group_concat(nom, ', ') FROM auxiliaires WHERE evenement_id = e.id) equipe
+			FROM evenements e JOIN utilisateurs u ON u.id = utilisateur_id WHERE code = ?`,
 		).bind(code),
 		env.DB.prepare(
 			`SELECT ${STATS} FROM invites i WHERE evenement_id = (SELECT id FROM evenements WHERE code = ?)`,
 		).bind(code),
 	]);
-	const e = evenement.results[0] as (Evenement & Client) | undefined;
+	const e = evenement.results[0] as
+		| (Evenement & Client & Pick<Gere, "equipe" | "supprime_par">)
+		| undefined;
 	return e
 		? afficher(
 				c,

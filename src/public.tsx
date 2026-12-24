@@ -2,6 +2,7 @@
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
+import { cles, JE_GERE, jeGere } from "./acces.ts";
 import { tropDeReponses } from "./comptes.tsx";
 import { debut, jeton, limites, reponsesOuvertes, sansAccents, titreComplet } from "./modele.ts";
 import type { Evenement, Invite } from "./modele.ts";
@@ -14,14 +15,23 @@ import { Carton } from "./vues/carton.tsx";
 
 export const invitations = new Hono<Env>();
 
-/** Un brouillon n'est visible que par son organisateur et par le propriétaire du site. */
-const visible = (c: Context<Env>, e: Pick<Evenement, "publie" | "utilisateur_id"> | null) =>
-	!!e && (!!e.publie || e.utilisateur_id === c.var.utilisateur?.id || !!c.var.utilisateur?.admin);
+/** Page de gestion d'un brouillon, pour ceux qui peuvent le voir : qui le gère, et le propriétaire du site. */
+async function gestion(c: Context<Env>, e: Pick<Evenement, "id" | "code">): Promise<string | null> {
+	const { utilisateur, appareil } = c.var;
+	if ((utilisateur || appareil) && (await jeGere(c, e.id))) {
+		return `/evenements/${e.code}`;
+	}
+	return utilisateur?.admin ? `/admin/evenements/${e.code}` : null;
+}
+const visible = async (
+	c: Context<Env>,
+	e: Pick<Evenement, "id" | "code" | "publie"> | null | undefined,
+) => !!e && (!!e.publie || (await gestion(c, e)) !== null);
 async function lire(c: Context<Env>): Promise<Evenement | null> {
 	const e = await env.DB.prepare("SELECT * FROM evenements WHERE code = ?")
 		.bind(c.req.param("code") ?? "")
 		.first<Evenement>();
-	return visible(c, e) ? e : null;
+	return (await visible(c, e)) ? e : null;
 }
 /** Le carton et l'invité d'un lien personnel, en un seul aller-retour vers la base. */
 async function lireLien(c: Context<Env>): Promise<{ e: Evenement; i: Invite } | null> {
@@ -34,17 +44,17 @@ async function lireLien(c: Context<Env>): Promise<{ e: Evenement; i: Invite } | 
 	]);
 	const e = (evenement.results[0] ?? null) as Evenement | null,
 		i = invite.results[0] as Invite | undefined;
-	return e && i && visible(c, e) ? { e, i } : null;
+	return e && i && (await visible(c, e)) ? { e, i } : null;
 }
 
 /** Image montrée par WhatsApp ; à défaut, le décor. */
 invitations.get("/:code/apercu.jpg", async (c) => {
 	const e = await env.DB.prepare(
-		"SELECT publie, utilisateur_id, modele, donnees FROM evenements e LEFT JOIN apercus ON evenement_id = e.id WHERE code = ?",
+		"SELECT id, code, publie, modele, donnees FROM evenements e LEFT JOIN apercus ON evenement_id = e.id WHERE code = ?",
 	)
 		.bind(c.req.param("code"))
 		.first<Evenement & { donnees: string | null }>();
-	if (!e || !visible(c, e)) {
+	if (!e || !(await visible(c, e))) {
 		return c.notFound();
 	}
 	if (!e.donnees) {
@@ -69,11 +79,11 @@ export const typeImage = (o: Uint8Array): string => {
 /** La photo du client, calque transparent posé entre le fond de l'affiche et ses textes. */
 invitations.get("/:code/photo.webp", async (c) => {
 	const e = await env.DB.prepare(
-		"SELECT publie, utilisateur_id, donnees FROM evenements e JOIN photos ON evenement_id = e.id WHERE code = ?",
+		"SELECT id, code, publie, donnees FROM evenements e JOIN photos ON evenement_id = e.id WHERE code = ?",
 	)
 		.bind(c.req.param("code"))
-		.first<Pick<Evenement, "publie" | "utilisateur_id"> & { donnees: string }>();
-	if (!e || !visible(c, e)) {
+		.first<Pick<Evenement, "id" | "code" | "publie"> & { donnees: string }>();
+	if (!e || !(await visible(c, e))) {
 		return c.notFound();
 	}
 	const o = Uint8Array.fromBase64(e.donnees);
@@ -138,7 +148,7 @@ async function page(
 			e={e}
 			invite={invite}
 			origine={new URL(c.req.url).origin}
-			retour={`${e.utilisateur_id === c.var.utilisateur?.id ? "" : "/admin"}/evenements/${e.code}`}
+			retour={(!e.publie && (await gestion(c, e))) || ""}
 			ouvert={reponsesOuvertes(e) && (!!invite || !!e.inscription_libre)}
 			direct={!!extra.erreurs || c.req.query("vu") !== undefined}
 			{...extra}
@@ -156,13 +166,13 @@ invitations.get("/:code/:jeton", async (c) => {
 	return l ? page(c, l.e, l.i) : c.notFound();
 });
 
-/** Signalé quand l'invité ouvre son invitation : les robots d'aperçu de lien ne comptent pas. */
+/** Signalé quand l'invité ouvre son invitation : ni les robots d'aperçu de lien ni ceux qui gèrent le carton ne comptent. */
 invitations.post("/:code/:jeton/vu", async (c) => {
 	await env.DB.prepare(
-		`UPDATE invites SET vu_le = ? WHERE jeton = ? AND vu_le IS NULL
-		AND evenement_id = (SELECT id FROM evenements WHERE code = ? AND publie = 1 AND utilisateur_id <> ?)`,
+		`UPDATE invites SET vu_le = ?4 WHERE jeton = ?5 AND vu_le IS NULL
+		AND evenement_id = (SELECT id FROM evenements WHERE code = ?1 AND publie = 1 AND NOT ${JE_GERE})`,
 	)
-		.bind(Date.now(), c.req.param("jeton"), c.req.param("code"), c.var.utilisateur?.id ?? 0)
+		.bind(...cles(c), c.req.param("jeton"))
 		.run();
 	return c.body(null, 204);
 });

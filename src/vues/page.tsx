@@ -88,9 +88,10 @@ export const BoutonMenu = () => (
 
 /** Les mêmes liens, en clair sur ordinateur et dans le menu au téléphone. */
 function Entete() {
-	const { utilisateur, chemin } = useContext(ContexteInfos);
+	const { utilisateur, auxiliaire, chemin } = useContext(ContexteInfos);
 	const ici = (adresse: string) => (chemin === adresse ? "page" : undefined);
-	if (!utilisateur) {
+	// Un auxiliaire sans compte retrouve ses cartons ici ; sur la page de connexion, c'est un visiteur comme un autre.
+	if (!utilisateur && (!auxiliaire || chemin.startsWith("/compte"))) {
 		return (
 			<header class="entete">
 				<Marque />
@@ -115,7 +116,7 @@ function Entete() {
 				Nouveau carton
 			</a>
 			<a href="/#modeles">Modèles à recréer</a>
-			{!!utilisateur.admin && (
+			{!!utilisateur?.admin && (
 				<a href="/admin" aria-current={chemin.startsWith("/admin") ? "page" : undefined}>
 					Administration
 				</a>
@@ -172,7 +173,7 @@ export function Page({
 	tete?: Child;
 	children?: Child;
 }) {
-	const { utilisateur } = useContext(ContexteInfos);
+	const { utilisateur, auxiliaire } = useContext(ContexteInfos);
 	return (
 		<Html
 			titre={`${titre} | ${env.NOM_SITE}`}
@@ -181,7 +182,7 @@ export function Page({
 				<>
 					<Charte />
 					<link rel="stylesheet" href="/app.css" />
-					{(utilisateur ? ["menu", ...scripts] : scripts).map((s) => (
+					{(utilisateur || auxiliaire ? ["menu", ...scripts] : scripts).map((s) => (
 						<script src={`/js/${s}.js`} type="module" />
 					))}
 					{tete}

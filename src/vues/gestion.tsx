@@ -1,9 +1,12 @@
 import { html } from "hono/html";
+import { laFormule } from "../acces.ts";
+import type { Gere } from "../acces.ts";
 import { dateLongue, heureLongue, jour, ton, TYPES } from "../modele.ts";
 import type { Evenement, Invite, Ligne, Stats } from "../modele.ts";
 import type { Reglages } from "../reglages.ts";
 import type { Erreurs, SaisieInvite } from "../saisie.ts";
 import { cleAffiche, imageFond } from "../themes.ts";
+import { Equipe } from "./auxiliaires.tsx";
 import { Carte, styleTheme } from "./carte.tsx";
 import { Champ, Page } from "./page.tsx";
 import { BoutonPhoto, EnvoiPhoto, FenetrePhoto, SuiviPhoto } from "./photo.tsx";
@@ -12,7 +15,10 @@ export const s = (n: number) => (n > 1 ? "s" : "");
 export const statut = (e: Pick<Evenement, "date" | "publie">) =>
 	e.date < jour() ? "Terminé" : e.publie ? "En ligne" : "Brouillon";
 
-export const Tableau = ({ evenements }: { evenements: Array<Evenement & Stats> }) => (
+/** Un carton de la liste : le sien, ou celui qu'un autre a confié. */
+export type Confie = Evenement & Stats & Pick<Gere, "supprime_par"> & { confie_par: string | null };
+
+export const Tableau = ({ evenements }: { evenements: Array<Confie> }) => (
 	<Page titre="Mes cartons">
 		<section class="contenu">
 			<div class="ligne">
@@ -32,12 +38,13 @@ export const Tableau = ({ evenements }: { evenements: Array<Evenement & Stats> }
 								<div>
 									<h2>{e.titre}</h2>
 									<p>{dateLongue(e.date)}</p>
+									{e.confie_par && <p>Confié par {e.confie_par}</p>}
 									<p>
 										{e.oui} réponse{s(e.oui)} positive{s(e.oui)} sur {e.total} invité
 										{s(e.total)}
 									</p>
 									<span class={statut(e) === "En ligne" ? "etiquette-etat oui" : "etiquette-etat"}>
-										{statut(e)}
+										{e.supprime_par ? `Supprimé par ${e.supprime_par}` : statut(e)}
 									</span>
 								</div>
 							</a>
@@ -131,7 +138,7 @@ export function PageEvenement({
 	apercuPerime,
 	offre = null,
 }: {
-	e: Evenement;
+	e: Gere;
 	s: Stats;
 	invites: Array<Ligne>;
 	q: string;
@@ -173,6 +180,9 @@ export function PageEvenement({
 					<button class="bouton second" type="button" data-telecharger>
 						Télécharger l'image
 					</button>
+					<a class="bouton second" href={`${base}/auxiliaires`}>
+						Auxiliaires
+					</a>
 				</aside>
 				<div>
 					<h1>{e.titre}</h1>
@@ -181,26 +191,35 @@ export function PageEvenement({
 					</p>
 					<div class={e.publie ? "etat" : "etat brouillon"}>
 						<p>
-							{e.publie
-								? "En ligne : vos invités peuvent ouvrir leur carton."
-								: "Brouillon : vos invités ne peuvent pas encore ouvrir leur carton."}
+							{e.supprime_par
+								? `${e.supprime_par} a supprimé cet événement. Vos invités ne peuvent plus ouvrir leur carton.`
+								: e.publie
+									? "En ligne : vos invités peuvent ouvrir leur carton."
+									: "Brouillon : vos invités ne peuvent pas encore ouvrir leur carton."}
 						</p>
 						<div>
-							<a href={`/i/${e.code}`} target="_blank">
-								Voir comme un invité
-							</a>
+							{e.supprime_par ? (
+								<a class="danger" href={`${base}/supprimer`}>
+									Supprimer définitivement
+								</a>
+							) : (
+								<a href={`/i/${e.code}`} target="_blank">
+									Voir comme un invité
+								</a>
+							)}
 							{!!e.publie && !!e.inscription_libre && (
 								<button type="button" class="lien" data-copier={`${origine}/i/${e.code}`}>
 									Copier le lien général
 								</button>
 							)}
-							<form method="post" action={`${base}/publier`}>
+							<form method="post" action={`${base}/${e.supprime_par ? "restaurer" : "publier"}`}>
 								<button class={e.publie ? "lien" : "bouton petit"}>
-									{e.publie ? "Dépublier" : "Publier"}
+									{e.supprime_par ? "Restaurer" : e.publie ? "Dépublier" : "Publier"}
 								</button>
 							</form>
 						</div>
 					</div>
+					<Equipe e={e} />
 					<dl class="chiffres">
 						<div>
 							<dt>Personnes attendues</dt>
@@ -287,14 +306,16 @@ export function PageEvenement({
 					)}
 					<p>
 						{reste > 0
-							? `Il reste ${reste} invité${s(reste)} dans votre formule.`
-							: "La limite d'invités de votre formule est atteinte."}
+							? `Il reste ${reste} invité${s(reste)} dans ${laFormule(e)}.`
+							: `La limite d'invités de ${laFormule(e)} est atteinte.`}
 					</p>
 
 					<div class="fin">
-						<form method="post" action={`${base}/dupliquer`}>
-							<button class="lien">Dupliquer ce carton</button>
-						</form>
+						{!e.auxiliaire_id && (
+							<form method="post" action={`${base}/dupliquer`}>
+								<button class="lien">Dupliquer ce carton</button>
+							</form>
+						)}
 						<a class="danger" href={`${base}/supprimer`}>
 							Supprimer l'événement
 						</a>
@@ -360,16 +381,23 @@ export const Fichiers = ({ e, lien }: { e: Evenement; lien: string }) => (
 	</Page>
 );
 
-export const Confirmer = ({ e, invites }: { e: Evenement; invites: number }) => (
+export const Confirmer = ({ e, invites }: { e: Gere; invites: number }) => (
 	<Page titre="Supprimer l'événement">
 		<section class="etroit">
 			<h1>Supprimer «&nbsp;{e.titre}&nbsp;»&nbsp;?</h1>
-			<p>
-				{invites
-					? `Le carton, les ${invites} invité${s(invites)} et leurs réponses seront effacés`
-					: "Le carton sera effacé"}{" "}
-				définitivement.
-			</p>
+			{e.auxiliaire_id ? (
+				<p>
+					Vous ne verrez plus ce carton, et les invités ne pourront plus l'ouvrir. {e.createur}{" "}
+					pourra encore le restaurer.
+				</p>
+			) : (
+				<p>
+					{invites
+						? `Le carton, les ${invites} invité${s(invites)} et leurs réponses seront effacés`
+						: "Le carton sera effacé"}{" "}
+					définitivement.
+				</p>
+			)}
 			<form method="post" class="actions">
 				<button class="bouton rouge">Supprimer l'événement</button>
 				<a href={`/evenements/${e.code}`}>Annuler</a>
@@ -381,11 +409,14 @@ export const Confirmer = ({ e, invites }: { e: Evenement; invites: number }) => 
 export const FicheInvite = ({
 	e,
 	valeurs: v,
+	reponseVue = String(v?.presents || v?.reponse),
 	id,
 	erreurs = {},
 }: {
 	e: Evenement;
 	valeurs?: SaisieInvite & Partial<Pick<Invite, "reponse" | "presents">>;
+	/** La réponse de l'invité à l'ouverture du formulaire : laissée telle quelle, elle n'écrase pas une plus récente. */
+	reponseVue?: string;
 	id?: number;
 	erreurs?: Erreurs;
 }) => (
@@ -438,6 +469,7 @@ export const FicheInvite = ({
 						label="Réponse"
 						aide="Changez-la ici si l'invité vous a répondu de vive voix."
 					>
+						<input type="hidden" name="reponse_vue" value={reponseVue} autocomplete="off" />
 						<select id="reponse" name="reponse">
 							<option value="attente">En attente</option>
 							<option value="non" selected={v.reponse === "non"}>
