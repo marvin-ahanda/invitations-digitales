@@ -33,6 +33,8 @@ function couleurs(modele: string): string {
 		clair: melanger(v.velours, BLANC, 0.15),
 		sombre: melanger(v.velours, NOIR, 0.32),
 		nuit: melanger(v.velours, NOIR, 0.6),
+		nuage: melanger(BLANC, v.velours, 0.09),
+		"nuage-ombre": melanger(BLANC, v.velours, 0.38),
 		metal: v.metal,
 		"metal-clair": melanger(v.metal, BLANC, 0.58),
 		"metal-mat": melanger(v.metal, BRONZE, 0.15),
@@ -40,6 +42,7 @@ function couleurs(modele: string): string {
 		"metal-nuit": melanger(v.metal, "#2a1408", 0.7),
 		titre: `'${t.police}'`,
 		corps: `'${t.corps}'`,
+		graisse: String(t.graisse ?? 400),
 	})
 		.map(([nom, valeur]) => `--${nom}:${valeur}`)
 		.join(";");

@@ -75,6 +75,73 @@
 	font-display: swap;
 	font-weight: 600;
 }
+@font-face {
+	font-family: montserrat;
+	src: url(/polices/montserrat.woff2);
+	font-display: swap;
+	font-weight: 400 900;
+}
+@font-face {
+	font-family: outfit;
+	src: url(/polices/outfit.woff2);
+	font-display: swap;
+	font-weight: 400 800;
+}
+@font-face {
+	font-family: zalando;
+	src: url(/polices/zalando.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: bebas-neue;
+	src: url(/polices/bebas-neue.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: allison;
+	src: url(/polices/allison.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: gilda-display;
+	src: url(/polices/gilda-display.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: arimo;
+	src: url(/polices/arimo.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: open-sans;
+	src: url(/polices/open-sans.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: patrick-hand;
+	src: url(/polices/patrick-hand.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: kaushan;
+	src: url(/polices/kaushan.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: parkinsans;
+	src: url(/polices/parkinsans.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: amarante;
+	src: url(/polices/amarante.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: rokkitt;
+	src: url(/polices/rokkitt.woff2);
+	font-display: swap;
+}
 
 .carte {
 	container-type: inline-size;
@@ -83,6 +150,12 @@
 	background: var(--fond) center/cover;
 	color: var(--encre);
 	overflow: hidden;
+}
+/* Une affiche est un seul dessin SVG : textes, photo et décor suivent ensemble sa largeur. */
+.carte > svg {
+	display: block;
+	width: 100%;
+	height: 100%;
 }
 .carte-texte {
 	position: absolute;

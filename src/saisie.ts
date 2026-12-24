@@ -77,6 +77,11 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 	if (!e.lieu) {
 		erreurs["lieu"] = "Indiquez le lieu.";
 	}
+	e.age = Number(texte(f, "age") || "0");
+	if (!Number.isInteger(e.age) || e.age < 0 || e.age > 999) {
+		erreurs["age"] = "Un nombre d'années, par exemple 30.";
+		e.age = 0;
+	}
 	if (estDate(texte(f, "date"))) {
 		e.date = texte(f, "date");
 	} else {

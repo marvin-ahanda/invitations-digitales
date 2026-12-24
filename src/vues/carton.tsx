@@ -12,7 +12,6 @@ import {
 import type { Evenement, Invite } from "../modele.ts";
 import { Ouverture, styleOuverture } from "../ouvertures/index.tsx";
 import type { Erreurs } from "../saisie.ts";
-import { lireModele } from "../themes.ts";
 import { Carte, styleTheme } from "./carte.tsx";
 import { Champ, Html, Message } from "./page.tsx";
 
@@ -54,8 +53,7 @@ export function Carton({
 	erreurs?: Erreurs;
 	valeurs?: Record<string, string>;
 }) {
-	const { theme } = lireModele(e.modele),
-		etapes = programme(e),
+	const etapes = programme(e),
 		couleurs = couleursTheme(e),
 		quand = debut(e);
 	const reponse = valeurs["reponse"] ?? (i && i.reponse !== "attente" ? i.reponse : "");
@@ -70,7 +68,7 @@ export function Carton({
 			titre={titreComplet(e)}
 			corps={{
 				class: "public",
-				style: `${styleTheme(e.modele)};--titre:'${theme.police}';--corps:'${theme.corps}'`,
+				style: styleTheme(e.modele),
 			}}
 			tete={
 				<>

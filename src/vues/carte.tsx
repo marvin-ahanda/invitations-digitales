@@ -1,15 +1,33 @@
-import { dateLongue, heureLongue, occasion } from "../modele.ts";
+import { Affiche } from "../affiches/index.tsx";
+import { dateLongue, etatPhoto, heureLongue, occasion } from "../modele.ts";
 import type { Evenement } from "../modele.ts";
-import { lireModele, tailleTitre } from "../themes.ts";
+import { cleAffiche, imageFond, lireDecor, lireModele, tailleTitre } from "../themes.ts";
 
 export const styleTheme = (modele: string) => {
-	const { variante: v } = lireModele(modele);
-	return `--fond:${v.fond};--encre:${v.encre};--accent:${v.accent};--sur-accent:${v.surAccent}`;
+	const { theme: t, variante: v } = lireModele(modele);
+	return `--fond:${v.fond};--encre:${v.encre};--accent:${v.accent};--sur-accent:${v.surAccent};--titre:'${t.police}';--corps:'${t.corps}';--graisse:${t.graisse ?? 400}`;
 };
+
+/** Le calque de la photo du client, cadré par le propriétaire du site pour ce modèle. L'adresse change avec la photo. */
+const photoDe = (e: Evenement) =>
+	etatPhoto(e) === "posee" ? `/i/${e.code}/photo.webp?v=${e.photo_posee_le}` : undefined;
 
 /** Le carton. Toutes les tailles suivent sa largeur ; data-image sert à le dessiner en JPEG (public/js/image.js). */
 export function Carte({ e, invite, mini }: { e: Evenement; invite?: string; mini?: boolean }) {
-	const { theme: t, variante: v } = lireModele(e.modele);
+	const cle = cleAffiche(e.modele);
+	if (cle) {
+		const photo = photoDe(e);
+		return (
+			<article
+				class="carte affiche"
+				data-image={mini ? undefined : "affiche"}
+				style={styleTheme(e.modele)}
+			>
+				<Affiche e={e} cle={cle} {...(invite ? { invite } : {})} {...(photo ? { photo } : {})} />
+			</article>
+		);
+	}
+	const { theme: t, variante: v } = lireDecor(e.modele);
 	const fete = occasion(e),
 		taille = tailleTitre(e.titre, t, !!fete),
 		quand = `${dateLongue(e.date)}, ${heureLongue(e.heure)}`;
@@ -37,7 +55,7 @@ export function Carte({ e, invite, mini }: { e: Evenement; invite?: string; mini
 		<article
 			class="carte"
 			data-image={mini ? undefined : JSON.stringify(donnees)}
-			style={`${styleTheme(e.modele)};--titre:'${t.police}';--corps:'${t.corps}';--taille:${taille}cqw;--interligne:${t.interligne};--haut:${t.haut}%;--bas:${100 - t.bas}%;--cote:${(100 - t.largeur) / 2}%;background-image:url(/decors/${e.modele}${mini ? "-mini" : ""}.webp)`}
+			style={`${styleTheme(e.modele)};--taille:${taille}cqw;--interligne:${t.interligne};--haut:${t.haut}%;--bas:${100 - t.bas}%;--cote:${(100 - t.largeur) / 2}%;background-image:url(${imageFond(e.modele, mini)})`}
 		>
 			<div class="carte-texte">
 				{e.surtitre && <p class="surtitre">{e.surtitre}</p>}

@@ -60,7 +60,7 @@ main:focus {
 }
 .suite h2 {
 	font:
-		400 38px/1.1 var(--titre),
+		var(--graisse) 38px/1.1 var(--titre),
 		serif;
 	color: var(--accent);
 	margin-bottom: 14px;
@@ -85,7 +85,7 @@ main:focus {
 .compte strong {
 	display: block;
 	font:
-		400 46px/1 var(--titre),
+		var(--graisse) 46px/1 var(--titre),
 		serif;
 	color: var(--accent);
 }

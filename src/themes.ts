@@ -1,4 +1,4 @@
-/** Catalogue des cartons. Les images viennent de outils/decors.cjs (mêmes clés de variantes). */
+/** Catalogue des cartons : les affiches (src/affiches) et les décors simples, dessinés par outils/decors.cjs. */
 export interface Variante {
 	nom: string;
 	fond: string;
@@ -15,15 +15,21 @@ export interface Variante {
 	ombre: string;
 }
 
-export interface Theme {
+/** Les polices d'un carton, reprises par son ouverture et par la page de l'invité. */
+export interface Allure {
 	nom: string;
 	police: string;
 	corps: string;
+	/** Graisse du titre, quand la police en a plusieurs. */
+	graisse?: number;
 	/** Largeur moyenne d'une lettre du titre, en em. */
 	chasse: number;
-	interligne: number;
 	/** Corps des initiales du couple (« A&S ») pour qu'elles tiennent dans un cachet large de 100. */
 	sigle: number;
+}
+
+export interface Theme extends Allure {
+	interligne: number;
 	/** Zone de texte, en % de la hauteur du carton. */
 	haut: number;
 	bas: number;
@@ -52,7 +58,155 @@ const v = (
 	ombre: Number.parseInt(fond.slice(3, 5), 16) > 128 ? velours : "#000000",
 });
 
+/** Les affiches : un carton complet avec la place d'une photo. Leur modèle s'écrit « affiche-coeurs ». */
+export const AFFICHES: Record<string, Allure & { variante: Variante; motif: string }> = {
+	coeurs: {
+		nom: "Cœurs rouges",
+		police: "yeseva-one",
+		corps: "outfit",
+		chasse: 0.57,
+		sigle: 37,
+		motif: "coeurs-fond",
+		variante: v("", "#0b0809", "#fff5f4", "#ff6167", "#1c0406", "#9c0f1a", "#f6cfa0"),
+	},
+	petales: {
+		nom: "Pétales de rose",
+		police: "great-vibes",
+		corps: "gilda-display",
+		chasse: 0.44,
+		sigle: 30,
+		motif: "petales-fond",
+		variante: v("", "#070505", "#fbf4f2", "#ff6a6a", "#1c0304", "#8e0d15", "#f2d3b0"),
+	},
+	ocre: {
+		nom: "Ocre et crème",
+		police: "great-vibes",
+		corps: "gilda-display",
+		chasse: 0.44,
+		sigle: 30,
+		motif: "ocre-fond",
+		variante: v("", "#3a1c0c", "#fff6e6", "#f0c584", "#3a1c0c", "#7a4424", "#ecc07c"),
+	},
+	emeraude: {
+		nom: "Émeraude",
+		police: "kaushan",
+		corps: "montserrat",
+		chasse: 0.46,
+		sigle: 37,
+		motif: "emeraude-fond",
+		variante: v("", "#03281d", "#f2fff9", "#f3d58a", "#03281d", "#0b5a45", "#f3d58a"),
+	},
+	drape: {
+		nom: "Drapé rouge",
+		police: "gilda-display",
+		corps: "montserrat",
+		chasse: 0.52,
+		sigle: 34,
+		motif: "drape-fond",
+		variante: v("", "#6d0a13", "#ffffff", "#ffd23a", "#5a0710", "#a3121f", "#ffd98a"),
+	},
+	ciel: {
+		nom: "Bleu ciel",
+		police: "parkinsans",
+		corps: "montserrat",
+		chasse: 0.59,
+		sigle: 34,
+		motif: "ciel-fond",
+		variante: v("", "#cfe6f7", "#143f5e", "#10568c", "#ffffff", "#1a6bac", "#ffd34d"),
+	},
+	confettis: {
+		nom: "Confettis d'or",
+		police: "montserrat",
+		graisse: 800,
+		corps: "montserrat",
+		chasse: 0.61,
+		sigle: 33,
+		motif: "confettis-dessus",
+		variante: v("", "#fbfdfd", "#3a0a1c", "#7a1338", "#ffffff", "#7a1338", "#f0c25a"),
+	},
+	boss: {
+		nom: "Rouge vif",
+		police: "kaushan",
+		corps: "montserrat",
+		chasse: 0.46,
+		sigle: 37,
+		motif: "boss-fond",
+		variante: v("", "#f4f1ec", "#2a2726", "#c4111b", "#ffffff", "#c4111b", "#ffd9a8"),
+	},
+	chiffres: {
+		nom: "Grands chiffres",
+		police: "montserrat",
+		graisse: 900,
+		corps: "montserrat",
+		chasse: 0.62,
+		sigle: 33,
+		motif: "chiffres-tuile",
+		variante: v("", "#dcdad8", "#3b2118", "#543226", "#ffffff", "#543226", "#e3c9a4"),
+	},
+	toque: {
+		nom: "Félicitations",
+		police: "kaushan",
+		corps: "montserrat",
+		chasse: 0.46,
+		sigle: 37,
+		motif: "toque-fond",
+		variante: v("", "#170703", "#fff4e6", "#ffc14d", "#2a0d02", "#7a2a08", "#ffcf6b"),
+	},
+	adieu: {
+		nom: "Lumière d'adieu",
+		police: "amarante",
+		corps: "montserrat",
+		chasse: 0.49,
+		sigle: 40,
+		motif: "adieu-fond",
+		variante: v("", "#141414", "#f4f4f4", "#ecc76c", "#141414", "#2c2c2e", "#e7bd62"),
+	},
+};
+
+/** Les décors simples, sans photo, pour les fêtes qui n'ont pas leur affiche. */
 export const THEMES: Record<string, Theme> = {
+	deco: {
+		nom: "Art déco",
+		police: "cinzel",
+		corps: "jost",
+		chasse: 0.74,
+		interligne: 1.14,
+		sigle: 34,
+		haut: 32,
+		bas: 75,
+		largeur: 64,
+		variantes: {
+			onyx: v("Onyx", "#111114", "#f7efdc", "#e9c573", "#111114", "#2a2a31", "#e9c573"),
+		},
+	},
+	nuit: {
+		nom: "Nuit étoilée",
+		police: "marcellus",
+		corps: "jost",
+		chasse: 0.56,
+		interligne: 1.12,
+		sigle: 36,
+		haut: 34,
+		bas: 68,
+		largeur: 80,
+		variantes: {
+			minuit: v("Minuit", "#1a1c55", "#ffffff", "#ffd873", "#14163f", "#3a2f94", "#ffd873"),
+		},
+	},
+	aura: {
+		nom: "Aura",
+		police: "lexend",
+		corps: "figtree",
+		chasse: 0.66,
+		interligne: 1.08,
+		sigle: 34,
+		haut: 31,
+		bas: 71,
+		largeur: 78,
+		variantes: {
+			boreale: v("Boréale", "#1c2560", "#ffffff", "#ffffff", "#0a1230", "#3a2a9e", "#bfe0ff"),
+		},
+	},
 	roses: {
 		nom: "Roses",
 		police: "great-vibes",
@@ -64,7 +218,6 @@ export const THEMES: Record<string, Theme> = {
 		bas: 70,
 		largeur: 74,
 		variantes: {
-			blush: v("Poudré", "#fbeee6", "#4a2b2e", "#a8434f", "#ffffff", "#a8434f", "#e9c582"),
 			grenat: v("Grenat", "#1c0a12", "#fbeee8", "#f0c987", "#1c0a12", "#7c0b26", "#f0c987"),
 		},
 	},
@@ -80,22 +233,21 @@ export const THEMES: Record<string, Theme> = {
 		largeur: 62,
 		variantes: {
 			blanc: v("Blanc", "#fcfbf8", "#2e2a26", "#80591a", "#ffffff", "#2d2b30", "#e3bf72"),
-			noir: v("Noir", "#131316", "#f4f1ea", "#e6c06c", "#131316", "#2f2f36", "#e6c06c"),
 		},
 	},
-	ndop: {
-		nom: "Ndop",
-		police: "marcellus",
+	nuage: {
+		nom: "Nuages",
+		police: "shrikhand",
 		corps: "jost",
-		chasse: 0.56,
-		interligne: 1.12,
-		sigle: 36,
-		haut: 21,
-		bas: 79,
-		largeur: 62,
+		chasse: 0.58,
+		interligne: 1.08,
+		sigle: 33,
+		haut: 30,
+		bas: 69,
+		largeur: 74,
 		variantes: {
-			indigo: v("Indigo", "#14235f", "#f6f1e2", "#f0c66e", "#0c1540", "#22398f", "#f0c66e"),
-			terre: v("Terre", "#5a190d", "#fdf1dd", "#f5cd7d", "#340b05", "#8a2f1a", "#f5cd7d"),
+			rose: v("Rose", "#fbd3d9", "#5a2138", "#a5305c", "#ffffff", "#b04a72", "#ffd98a"),
+			ciel: v("Ciel", "#b9dcf3", "#173a57", "#14507f", "#ffffff", "#2a6a9e", "#ffd978"),
 		},
 	},
 	toghu: {
@@ -112,80 +264,18 @@ export const THEMES: Record<string, Theme> = {
 			ebene: v("Ébène", "#1b1516", "#fff6ea", "#ffb732", "#171213", "#a8321a", "#ffc14d"),
 		},
 	},
-	arche: {
-		nom: "Arche",
+	ndop: {
+		nom: "Ndop",
 		police: "marcellus",
 		corps: "jost",
 		chasse: 0.56,
 		interligne: 1.12,
 		sigle: 36,
-		haut: 29,
-		bas: 74,
-		largeur: 60,
+		haut: 21,
+		bas: 79,
+		largeur: 62,
 		variantes: {
-			terracotta: v("Terracotta", "#fcefe2", "#4a2415", "#a3431f", "#ffffff", "#a3431f", "#f2cf9a"),
-			olive: v("Olive", "#f6f8ea", "#2c3520", "#4a5c2f", "#ffffff", "#4a5c2f", "#ecd08c"),
-		},
-	},
-	deco: {
-		nom: "Art déco",
-		police: "cinzel",
-		corps: "jost",
-		chasse: 0.74,
-		interligne: 1.14,
-		sigle: 34,
-		haut: 32,
-		bas: 75,
-		largeur: 64,
-		variantes: {
-			onyx: v("Onyx", "#111114", "#f7efdc", "#e9c573", "#111114", "#2a2a31", "#e9c573"),
-			emeraude: v("Émeraude", "#093d30", "#f8f3e0", "#edca7a", "#052a21", "#0c5a45", "#edca7a"),
-		},
-	},
-	nuage: {
-		nom: "Nuages",
-		police: "shrikhand",
-		corps: "jost",
-		chasse: 0.58,
-		interligne: 1.08,
-		sigle: 33,
-		haut: 30,
-		bas: 69,
-		largeur: 74,
-		variantes: {
-			ciel: v("Ciel", "#b9dcf3", "#173a57", "#14507f", "#ffffff", "#2a6a9e", "#ffd978"),
-			rose: v("Rose", "#fbd3d9", "#5a2138", "#a5305c", "#ffffff", "#b04a72", "#ffd98a"),
-		},
-	},
-	aura: {
-		nom: "Aura",
-		police: "lexend",
-		corps: "figtree",
-		chasse: 0.66,
-		interligne: 1.08,
-		sigle: 34,
-		haut: 31,
-		bas: 71,
-		largeur: 78,
-		variantes: {
-			boreale: v("Boréale", "#1c2560", "#ffffff", "#ffffff", "#0a1230", "#3a2a9e", "#bfe0ff"),
-			aube: v("Aube", "#fff0e4", "#4a2340", "#8f2348", "#ffffff", "#b13a5e", "#ffd7a1"),
-		},
-	},
-	hibiscus: {
-		nom: "Hibiscus",
-		police: "great-vibes",
-		corps: "jost",
-		chasse: 0.44,
-		interligne: 1.02,
-		sigle: 30,
-		haut: 28,
-		bas: 72,
-		largeur: 74,
-		variantes: {
-			foret: v("Forêt", "#0c3324", "#fff4e6", "#ffb3bf", "#3b0a16", "#a8183f", "#f6cdb4"),
-			rose: v("Rose", "#ffd8de", "#5c0f2e", "#b8154b", "#ffffff", "#b8154b", "#f2c879"),
-			prune: v("Prune", "#3a1030", "#ffeef4", "#ffa268", "#3a1030", "#7d1f5e", "#ffb27d"),
+			indigo: v("Indigo", "#14235f", "#f6f1e2", "#f0c66e", "#0c1540", "#22398f", "#f0c66e"),
 		},
 	},
 	wax: {
@@ -200,88 +290,44 @@ export const THEMES: Record<string, Theme> = {
 		largeur: 62,
 		variantes: {
 			cobalt: v("Cobalt", "#1436a8", "#ffffff", "#ffc61a", "#0b1b54", "#d9481a", "#ffd04a"),
-			soleil: v("Soleil", "#ffcf33", "#4a0f1c", "#a3200a", "#ffffff", "#a3200a", "#ffe08a"),
-			emeraude: v("Émeraude", "#00593f", "#ffffff", "#ffd84a", "#07332a", "#b81d5b", "#ffd84a"),
-		},
-	},
-	nuit: {
-		nom: "Nuit étoilée",
-		police: "marcellus",
-		corps: "jost",
-		chasse: 0.56,
-		interligne: 1.12,
-		sigle: 36,
-		haut: 34,
-		bas: 68,
-		largeur: 80,
-		variantes: {
-			minuit: v("Minuit", "#1a1c55", "#ffffff", "#ffd873", "#14163f", "#3a2f94", "#ffd873"),
-			crepuscule: v("Crépuscule", "#55184f", "#fff3ea", "#ffe08a", "#3b1452", "#a62a55", "#ffe08a"),
-			lagune: v("Lagune", "#07434b", "#f3fffb", "#ffe58f", "#042f3a", "#0d6f72", "#ffe58f"),
-		},
-	},
-	palmes: {
-		nom: "Palmes",
-		police: "yeseva-one",
-		corps: "jost",
-		chasse: 0.56,
-		interligne: 1.1,
-		sigle: 37,
-		haut: 31,
-		bas: 68,
-		largeur: 78,
-		variantes: {
-			aurore: v("Aurore", "#ffcfc0", "#0a3f31", "#0f5b47", "#ffffff", "#0f5b47", "#f3c77c"),
-			lagon: v("Lagon", "#b8e8e5", "#063242", "#0b4a5e", "#ffffff", "#0b4a5e", "#f2cf86"),
-			jungle: v("Jungle", "#0a3227", "#fff6dc", "#f4c84a", "#0a2e22", "#1c6b47", "#f4c84a"),
-		},
-	},
-	confettis: {
-		nom: "Ballons",
-		police: "shrikhand",
-		corps: "jost",
-		chasse: 0.58,
-		interligne: 1.08,
-		sigle: 33,
-		haut: 34,
-		bas: 75,
-		largeur: 74,
-		variantes: {
-			fete: v("Fête", "#ffffff", "#2a1a5e", "#c9164a", "#ffffff", "#c9164a", "#ffce54"),
-			bonbon: v("Bonbon", "#ffd6e8", "#5b1140", "#a81a5e", "#ffffff", "#b8246c", "#ffd9a8"),
-			azur: v("Azur", "#103a8c", "#ffffff", "#ffd23f", "#0b2a66", "#e2483d", "#ffd23f"),
-		},
-	},
-	classique: {
-		nom: "Classique",
-		police: "pinyon-script",
-		corps: "eb-garamond",
-		chasse: 0.42,
-		interligne: 1.08,
-		sigle: 38,
-		haut: 20,
-		bas: 80,
-		largeur: 74,
-		variantes: {
-			ivoire: v("Ivoire", "#fafaf8", "#2b2618", "#735b20", "#ffffff", "#6b1626", "#e0bd6e"),
-			encre: v("Encre", "#17171c", "#f1f2f5", "#c9ccd4", "#17171c", "#23232b", "#d3d6de"),
-			sauge: v("Sauge", "#e4ece0", "#233526", "#3b5a3e", "#ffffff", "#3b5a3e", "#dcc48a"),
 		},
 	},
 };
 
-/** Un modèle s'écrit « theme-variante », comme le fichier de son décor. */
-export const MODELES = Object.entries(THEMES).flatMap(([cle, t]) =>
+/** Un décor s'écrit « theme-variante », comme son fichier. */
+export const DECORS = Object.entries(THEMES).flatMap(([cle, t]) =>
 	Object.keys(t.variantes).map((c) => `${cle}-${c}`),
 );
+export const MODELES = [...Object.keys(AFFICHES).map((cle) => `affiche-${cle}`), ...DECORS];
 
-export function lireModele(modele: string): { theme: Theme; variante: Variante } {
-	const [cle, nom] = (MODELES.includes(modele) ? modele : "hibiscus-foret").split("-") as [
+/** La clé d'une affiche, ou rien pour un décor simple. */
+export const cleAffiche = (modele: string) =>
+	modele.startsWith("affiche-") && Object.hasOwn(AFFICHES, modele.slice(8)) ? modele.slice(8) : "";
+
+export function lireDecor(modele: string): { theme: Theme; variante: Variante } {
+	const [cle, nom] = (DECORS.includes(modele) ? modele : "roses-grenat").split("-") as [
 		string,
 		string,
 	];
 	const theme = THEMES[cle];
 	return { theme, variante: theme.variantes[nom] };
+}
+export function lireModele(modele: string): { theme: Allure; variante: Variante } {
+	const cle = cleAffiche(modele);
+	return cle ? { theme: AFFICHES[cle], variante: AFFICHES[cle].variante } : lireDecor(modele);
+}
+
+/** Le nom d'un modèle, tel que le client le choisit. */
+export function nomModele(modele: string): string {
+	const { theme, variante } = lireModele(modele);
+	return [theme.nom, variante.nom].filter(Boolean).join(" ");
+}
+/** L'image de fond d'un modèle, que reprennent la doublure de l'enveloppe et la reliure du livre. */
+export function imageFond(modele: string, mini = false): string {
+	const cle = cleAffiche(modele);
+	return cle
+		? `/affiches/${AFFICHES[cle].motif}.webp`
+		: `/decors/${modele}${mini ? "-mini" : ""}.webp`;
 }
 
 /** Corps du titre en % de la largeur du carton : le mot le plus long tient et le bloc reste court, plus encore quand une ligne le suit. */

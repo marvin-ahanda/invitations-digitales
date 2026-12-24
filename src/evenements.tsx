@@ -81,6 +81,7 @@ const COLONNES = [
 	"mot",
 	"tenue",
 	"couleurs",
+	"age",
 	"contact",
 	"limite_reponse",
 	"inscription_libre",
@@ -333,7 +334,7 @@ evenements.post("/:code/supprimer", async (c) => {
 		return c.notFound();
 	}
 	await db().batch(
-		["apercus", "invites"]
+		["apercus", "photos", "invites"]
 			.map((t) => db().prepare(`DELETE FROM ${t} WHERE evenement_id = ?`).bind(e.id))
 			.concat(db().prepare("DELETE FROM evenements WHERE id = ?").bind(e.id)),
 	);

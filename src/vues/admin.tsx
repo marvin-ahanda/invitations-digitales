@@ -13,7 +13,7 @@ import {
 } from "../modele.ts";
 import type { Evenement, Stats } from "../modele.ts";
 import { lireOuverture } from "../ouvertures/index.tsx";
-import { lireModele } from "../themes.ts";
+import { nomModele } from "../themes.ts";
 import { Carte } from "./carte.tsx";
 import { Pages, s, statut } from "./gestion.tsx";
 import { Page } from "./page.tsx";
@@ -172,14 +172,13 @@ export const FicheClient = ({
 );
 
 export function FicheEvenement({ e, s: st }: { e: Evenement & Client; s: Stats }) {
-	const { theme, variante } = lireModele(e.modele);
 	const etapes = programme(e).map((x) =>
 		[`${heureLongue(x.heure)} : ${x.titre}`, x.lieu].filter(Boolean).join(", "),
 	);
 	const saisie: Array<[string, Child]> = [
 		["Référence", e.code],
 		["Type d'événement", nomType(e)],
-		["Décor", `${theme.nom} ${variante.nom}`],
+		["Décor", nomModele(e.modele)],
 		["Ouverture", lireOuverture(e.ouverture).nom],
 		["Qui invite", e.surtitre],
 		["Noms ou titre", e.titre],

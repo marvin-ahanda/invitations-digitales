@@ -3,8 +3,8 @@ import { raw } from "hono/html";
 import type { FC } from "hono/jsx";
 import { ton } from "../modele.ts";
 import type { Evenement, Invite } from "../modele.ts";
-import { lireModele } from "../themes.ts";
-import type { Theme } from "../themes.ts";
+import { imageFond, lireModele } from "../themes.ts";
+import type { Allure } from "../themes.ts";
 import commun from "./commun.css?inline";
 import { couleursScene } from "./couleurs.ts";
 import { Ballons } from "./ballons.tsx";
@@ -19,6 +19,8 @@ import { Grattage } from "./grattage.tsx";
 import grattage from "./grattage.css?inline";
 import { Livre } from "./livre.tsx";
 import livre from "./livre.css?inline";
+import { Nuages } from "./nuages.tsx";
+import nuages from "./nuages.css?inline";
 import { Parchemin } from "./parchemin.tsx";
 import parchemin from "./parchemin.css?inline";
 import { Petales } from "./petales.tsx";
@@ -110,6 +112,13 @@ const OUVERTURES: Record<string, Definition> = {
 		style: petales,
 		eclats: ["petales", 34, 1000, 50, 40],
 	},
+	nuages: {
+		nom: "Nuages",
+		consigne: "Touchez pour écarter les nuages",
+		Dessin: Nuages,
+		style: nuages,
+		eclats: ["paillettes", 30, 800, 50, 36],
+	},
 };
 export const CLES = Object.keys(OUVERTURES);
 export const lireOuverture = (cle: string) => OUVERTURES[cle] ?? OUVERTURES["enveloppe"];
@@ -138,10 +147,12 @@ const DESSINS = new Map(
 );
 /** Les repères SVG d'un dessin sont uniques dans la page : chaque scène y ajoute sa marque. */
 const dessin = (cle: string, marque: string) =>
-	raw(DESSINS.get(cle)!.replaceAll(/( id="|#)(sigle|jour|feuille|gratte)\b/g, `$1$2${marque}`));
+	raw(
+		DESSINS.get(cle)!.replaceAll(/( id="|#)(sigle|jour|feuille|gratte|nuage)\b/g, `$1$2${marque}`),
+	);
 
 /** Corps du nom de l'invité, en em de la scène : le mot le plus long tient, et l'ensemble reste sur trois lignes. */
-function tailleNom(nom: string, t: Theme): number {
+function tailleNom(nom: string, t: Allure): number {
 	const mot = Math.max(...nom.split(/\s+/).map((m) => m.length));
 	const tient = Math.min(0.5, 8 / mot, 21 / nom.length) / t.chasse;
 	return Math.round(tient * 100) / 100;
@@ -180,7 +191,7 @@ export function Ouverture({
 		<div
 			class={classes.join(" ")}
 			data-cle={cle}
-			style={`${couleursScene(e.modele)};--decor:url(/decors/${e.modele}${mini ? "-mini" : ""}.webp);--nom:${tailleNom(nom, theme)}em`}
+			style={`${couleursScene(e.modele)};--decor:url(${imageFond(e.modele, mini)});--nom:${tailleNom(nom, theme)}em`}
 			data-eclats={eclats?.join(" ")}
 			data-vu={i?.jeton ? `/i/${e.code}/${i.jeton}/vu` : undefined}
 		>

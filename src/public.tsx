@@ -8,6 +8,7 @@ import type { Evenement, Invite } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { texte } from "./saisie.ts";
+import { imageFond } from "./themes.ts";
 import type { Erreurs, Formulaire } from "./saisie.ts";
 import { Carton } from "./vues/carton.tsx";
 
@@ -47,7 +48,7 @@ invitations.get("/:code/apercu.jpg", async (c) => {
 		return c.notFound();
 	}
 	if (!e.donnees) {
-		return c.redirect(`/decors/${e.modele}-mini.webp`);
+		return c.redirect(imageFond(e.modele, true));
 	}
 	return c.body(Uint8Array.fromBase64(e.donnees), 200, {
 		"Content-Type": "image/jpeg",

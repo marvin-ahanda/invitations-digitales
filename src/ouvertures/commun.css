@@ -106,7 +106,7 @@
 	display: block;
 	max-width: 92cqw;
 	font:
-		400 min(var(--nom), 5.4cqh) / 1.1 var(--titre),
+		var(--graisse) min(var(--nom), 5.4cqh) / 1.1 var(--titre),
 		serif;
 	color: var(--accent);
 	overflow-wrap: anywhere;

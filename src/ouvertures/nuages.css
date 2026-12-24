@@ -1,0 +1,227 @@
+.o-nuages .plateau {
+	--y: 36%;
+}
+/* Des rayons qui tournent lentement derrière l'astre. */
+.o-nuages .rayons {
+	left: calc(50% - 9em);
+	top: calc(var(--y) - 9em);
+	width: 18em;
+	height: 18em;
+	background: repeating-conic-gradient(
+		var(--metal-clair) 0 6deg,
+		#0000 9deg 21deg,
+		var(--metal-clair) 24deg
+	);
+	-webkit-mask: radial-gradient(closest-side, #000 18%, #0000);
+	mask: radial-gradient(closest-side, #000 18%, #0000);
+	opacity: 0.34;
+	animation: nuages-tourne 60s linear infinite;
+}
+@keyframes nuages-tourne {
+	to {
+		transform: rotate(360deg);
+	}
+}
+.o-nuages .halo {
+	left: calc(50% - 5em);
+	top: calc(var(--y) - 5em);
+	width: 10em;
+	height: 10em;
+	background: radial-gradient(closest-side, #fff 26%, var(--metal-clair) 42%, #0000);
+	opacity: 0.72;
+	animation: nuages-luit 2.6s ease-in-out infinite alternate;
+}
+@keyframes nuages-luit {
+	from {
+		transform: scale(0.94);
+	}
+	to {
+		transform: scale(1.05);
+	}
+}
+.o-nuages .astre {
+	left: calc(50% - 1.8em);
+	top: calc(var(--y) - 1.8em);
+	width: 3.6em;
+	height: 3.6em;
+	border-radius: 50%;
+	background: radial-gradient(
+		circle at 36% 28%,
+		var(--metal-clair),
+		var(--metal) 52%,
+		var(--metal-mat)
+	);
+	box-shadow:
+		inset 0 0 0 0.09em var(--metal-clair),
+		inset 0 0 0 0.24em var(--metal-sombre),
+		0 0.1em 0.5em #0004;
+	color: var(--metal-nuit);
+}
+.o-nuages .astre .sigle {
+	inset: 0.5em;
+}
+.o-nuages .depart {
+	left: calc(50% - 0.6em);
+	top: calc(var(--y) - 1.07em);
+	width: 1.2em;
+	height: 2.13em;
+}
+
+.o-nuages .etoile {
+	top: 0;
+	width: 0.03em;
+	height: var(--fil);
+	background: linear-gradient(#0000, var(--metal));
+	transform-origin: 50% 0;
+	animation: nuages-pend calc(2.4s + var(--n) * 0.3s) ease-in-out infinite alternate;
+}
+.o-nuages .etoile i {
+	left: calc(var(--l) * -0.5);
+	top: calc(100% - var(--l) * 0.08);
+	width: var(--l);
+	height: var(--l);
+	clip-path: polygon(
+		50% 0,
+		63% 34%,
+		100% 38%,
+		72% 61%,
+		81% 97%,
+		50% 78%,
+		19% 97%,
+		28% 61%,
+		0 38%,
+		37% 34%
+	);
+	background: linear-gradient(150deg, var(--metal-clair) 20%, var(--metal) 60%, var(--metal-mat));
+}
+@keyframes nuages-pend {
+	from {
+		transform: rotate(-2.4deg);
+	}
+	to {
+		transform: rotate(2.4deg);
+	}
+}
+
+.o-nuages .nuage {
+	width: var(--l);
+	height: calc(var(--l) * 0.52);
+	margin: calc(var(--l) * -0.26) 0 0 calc(var(--l) * -0.5);
+	animation: nuages-flotte calc(3.4s + var(--n) * 0.35s) ease-in-out infinite alternate;
+}
+.o-nuages .nuage svg {
+	width: 100%;
+	height: 100%;
+}
+.o-nuages .nuage path {
+	fill: var(--nuage);
+}
+.o-nuages .nuage circle {
+	fill: url(#nuage);
+}
+/* La lumière vient de l'astre : à droite de lui, les nuages sont retournés. */
+.o-nuages .droite svg {
+	transform: scaleX(-1);
+}
+.o-nuages .loin {
+	opacity: 0.78;
+}
+@keyframes nuages-flotte {
+	from {
+		transform: translateX(-0.14em);
+	}
+	to {
+		transform: translate(0.14em, 0.08em);
+	}
+}
+
+.o-nuages.ouverte .nuage {
+	animation: nuages-gauche 1.7s calc(var(--n) * 0.03s) cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+.o-nuages.ouverte .droite {
+	animation-name: nuages-droite;
+}
+.o-nuages.ouverte .bas {
+	animation-name: nuages-bas;
+}
+@keyframes nuages-gauche {
+	60% {
+		opacity: 1;
+	}
+	to {
+		transform: translate(-8em, 0.6em) scale(1.5);
+		opacity: 0;
+	}
+}
+@keyframes nuages-droite {
+	60% {
+		opacity: 1;
+	}
+	to {
+		transform: translate(8em, 0.6em) scale(1.5);
+		opacity: 0;
+	}
+}
+@keyframes nuages-bas {
+	to {
+		transform: translate(-1em, 6em) scale(1.7);
+		opacity: 0;
+	}
+}
+.o-nuages.ouverte .halo {
+	animation:
+		nuages-eclaire 1.1s 0.25s cubic-bezier(0.4, 0, 0.4, 1) both,
+		effacer 0.7s 1.7s both;
+}
+@keyframes nuages-eclaire {
+	to {
+		transform: scale(2.1);
+		opacity: 1;
+	}
+}
+.o-nuages.ouverte .rayons {
+	animation:
+		nuages-rayonne 1.3s 0.2s ease-out both,
+		effacer 0.6s 1.7s both;
+}
+@keyframes nuages-rayonne {
+	to {
+		transform: rotate(40deg) scale(1.35);
+		opacity: 0.9;
+	}
+}
+.o-nuages.ouverte .astre {
+	animation: nuages-astre 0.9s 0.35s cubic-bezier(0.4, 0, 0.6, 1) both;
+}
+@keyframes nuages-astre {
+	55% {
+		opacity: 1;
+	}
+	to {
+		transform: scale(1.7);
+		opacity: 0;
+	}
+}
+.o-nuages.ouverte .etoile {
+	animation: nuages-remonte 0.9s calc(0.5s + var(--n) * 0.05s) ease-in both;
+}
+@keyframes nuages-remonte {
+	to {
+		transform: translateY(-5em);
+	}
+}
+.o-nuages.ouverte .sortie {
+	animation: nuages-carte 1.35s 0.85s cubic-bezier(0.35, 0, 0.15, 1) both;
+}
+@keyframes nuages-carte {
+	0% {
+		transform: translate(var(--dx), var(--dy)) scale(var(--k));
+		opacity: 0;
+	}
+	18% {
+		opacity: 1;
+	}
+	100% {
+		transform: none;
+	}
+}

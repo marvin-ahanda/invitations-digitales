@@ -1,6 +1,6 @@
 import { ton } from "../modele.ts";
 import type { Evenement } from "../modele.ts";
-import type { Theme } from "../themes.ts";
+import type { Allure } from "../themes.ts";
 
 const COEUR = "M50 84C16 60 10 42 16 29C24 13 43 16 50 32C57 16 76 13 84 29C90 42 84 60 50 84Z";
 const ETOILE =
@@ -28,7 +28,7 @@ export function initiales(titre: string): string {
 }
 
 /** Ce que portent le cachet, la porte ou la reliure : les initiales du couple, sinon un symbole selon l'événement. */
-export function Sigle({ e, theme, marque }: { e: Evenement; theme: Theme; marque: string }) {
+export function Sigle({ e, theme, marque }: { e: Evenement; theme: Allure; marque: string }) {
 	const lettres = initiales(e.titre);
 	return (
 		<svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -40,6 +40,7 @@ export function Sigle({ e, theme, marque }: { e: Evenement; theme: Theme; marque
 						text-anchor="middle"
 						font-family={`${theme.police},serif`}
 						font-size={theme.sigle}
+						font-weight={theme.graisse}
 					>
 						{lettres}
 					</text>

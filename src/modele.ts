@@ -38,6 +38,8 @@ export interface Evenement {
 	tenue: string;
 	/** Clés de COULEURS, séparées par des virgules. */
 	couleurs: string;
+	/** Âge fêté ou honoré, ou années de mariage ; 0 quand le client ne le dit pas. */
+	age: number;
 	contact: string;
 	limite_reponse: string;
 	inscription_libre: number;
@@ -47,6 +49,12 @@ export interface Evenement {
 	publie: number;
 	modifie_le: number;
 	cherche: string;
+	/** La photo du client sur une affiche, option payante : quand elle a été demandée, payée, puis posée. */
+	photo_demandee_le: number | null;
+	photo_payee_le: number | null;
+	photo_posee_le: number | null;
+	/** Le modèle pour lequel elle a été cadrée. */
+	photo_modele: string;
 	/** Version du carton que montre l'image pour WhatsApp (page de l'événement seulement). */
 	version_apercu?: number | null;
 }
@@ -239,8 +247,8 @@ export function reponsesOuvertes(e: Evenement): boolean {
 	return Date.now() <= Math.min(fin, debut(e));
 }
 
-const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-const MOIS =
+export const JOURS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+export const MOIS =
 	"janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split(" ");
 export function dateLongue(date: string): string {
 	const d = new Date(`${date}T12:00Z`),
@@ -311,16 +319,46 @@ export function numeroWhatsapp(telephone: string, indicatif: string): string {
 export const lienWhatsapp = (numero: string, texte: string) =>
 	`https://wa.me/${numero}?text=${encodeURIComponent(texte)}`;
 
+/** Où en est la photo du client : rien, demandée, payée, posée, ou à replacer parce qu'il a changé de modèle. */
+export type EtatPhoto = "" | "demandee" | "payee" | "posee" | "a_replacer";
+export function etatPhoto(
+	e: Pick<
+		Evenement,
+		"modele" | "photo_demandee_le" | "photo_payee_le" | "photo_posee_le" | "photo_modele"
+	>,
+): EtatPhoto {
+	if (e.photo_posee_le) {
+		return e.photo_modele === e.modele ? "posee" : "a_replacer";
+	}
+	return e.photo_payee_le ? "payee" : e.photo_demandee_le ? "demandee" : "";
+}
+
+/** De quel événement parle un message : le propriétaire du site le retrouve par sa référence. */
+const rappel = (e: Evenement) => [
+	e.titre,
+	nomType(e),
+	`${dateLongue(e.date)}, ${heureLongue(e.heure)}`,
+	e.lieu,
+	`Référence : ${e.code}`,
+];
 /** Message du client qui nous envoie de quoi créer son carton : il dit de quel événement il s'agit. */
 export const messageFichiers = (e: Evenement) =>
 	[
 		"Bonjour, je vous envoie les photos et les vidéos pour créer mon carton d'invitation :",
 		"",
-		e.titre,
-		nomType(e),
-		`${dateLongue(e.date)}, ${heureLongue(e.heure)}`,
-		e.lieu,
-		`Référence : ${e.code}`,
+		...rappel(e),
+	].join("\n");
+/** Message du client qui veut sa photo sur l'affiche. Sans prix affiché sur le site, il le demande. */
+export const messagePhoto = (e: Evenement, modele: string, prix: string) =>
+	[
+		"Bonjour, je veux ma photo sur mon carton d'invitation :",
+		"",
+		...rappel(e),
+		`Modèle : ${modele}`,
+		"",
+		prix
+			? `J'envoie ici ma photo et la preuve de mon paiement (${prix}).`
+			: "J'envoie ma photo ici. Quel est le prix, et comment payer ?",
 	].join("\n");
 
 /** Couleurs proposées pour le thème : nom affiché et teinte de la pastille. */
@@ -370,7 +408,7 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		code: "",
 		type: "mariage",
 		nom_type: "",
-		modele: "hibiscus-foret",
+		modele: "affiche-ocre",
 		ouverture: "enveloppe",
 		surtitre: "",
 		titre: "Vos noms",
@@ -384,6 +422,11 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		mot: "",
 		tenue: "",
 		couleurs: "",
+		age: 0,
+		photo_demandee_le: null,
+		photo_payee_le: null,
+		photo_posee_le: null,
+		photo_modele: "",
 		contact: "",
 		limite_reponse: "",
 		inscription_libre: 0,

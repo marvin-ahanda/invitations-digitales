@@ -26,7 +26,9 @@
 	animation-play-state: paused !important;
 }
 /* Sans texte dessous, l'objet descend au milieu ; le fond déborde pour couvrir le haut. */
-.vitrine :is(.o-enveloppe, .o-cadeau, .o-parchemin, .o-ecrin, .o-ballons, .o-petales) .plateau {
+.vitrine
+	:is(.o-enveloppe, .o-cadeau, .o-parchemin, .o-ecrin, .o-ballons, .o-petales, .o-nuages)
+	.plateau {
 	translate: 0 var(--descente);
 }
 .vitrine .fond {
@@ -46,6 +48,9 @@
 }
 .vitrine .o-petales {
 	--descente: 10cqh;
+}
+.vitrine .o-nuages {
+	--descente: 8cqh;
 }
 .vitrine .o-porte .plateau {
 	--bas: 13cqh;

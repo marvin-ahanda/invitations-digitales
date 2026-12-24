@@ -15,7 +15,10 @@ export function monter(cadre, scene, carte) {
 	tableau.style.cssText = scene.style.cssText;
 	tableau.innerHTML =
 		carte.outerHTML +
-		scene.outerHTML.replaceAll(/( id="|#)(sigle|jour|feuille|gratte)\b[\w-]*/g, `$1$2-n${numero}`);
+		scene.outerHTML.replaceAll(
+			/( id="|#)(sigle|jour|feuille|gratte|nuage)\b[\w-]*/g,
+			`$1$2-n${numero}`,
+		);
 	cadre.append(tableau);
 	return { tableau, scene: tableau.lastElementChild, carte: tableau.firstElementChild };
 }
