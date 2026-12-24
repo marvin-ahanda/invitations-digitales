@@ -553,6 +553,95 @@ legend {
 	overflow-wrap: anywhere;
 }
 
+/* photos et vidéos pour créer le carton */
+.envoi {
+	max-width: 960px;
+	display: grid;
+	grid-template-columns: minmax(0, 0.4fr) minmax(0, 1fr);
+	gap: clamp(24px, 5vw, 64px);
+	align-items: start;
+}
+.envoi .carte {
+	border-radius: 14px;
+	box-shadow: 0 14px 34px #3a0f2430;
+}
+.envoi > div {
+	display: grid;
+	gap: 20px;
+}
+.envoi ol {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding-left: 22px;
+}
+.envoi ol ::marker {
+	font-weight: 600;
+	color: var(--rouge);
+}
+.tirages {
+	list-style: none;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 18px;
+	margin: 6px 0 10px;
+	padding: 0;
+}
+.tirages li {
+	padding: 9px 9px 14px;
+	border-radius: 4px;
+	background: #fff;
+	box-shadow: 0 8px 24px #3a0f2433;
+	font-size: 15px;
+	line-height: 1.35;
+	text-align: center;
+	text-wrap: balance;
+}
+/* Chaque tirage montre un autre coin du décor choisi. */
+.tirages span {
+	display: grid;
+	place-items: center;
+	aspect-ratio: 5/4;
+	margin-bottom: 12px;
+	background: var(--fond) var(--decor) 0 0/170%;
+}
+.tirages li:nth-child(2) span {
+	background-position: 100% 0;
+}
+.tirages li:nth-child(3) span {
+	background-position: 0 100%;
+}
+.tirages svg {
+	width: 46px;
+	padding: 9px;
+	border-radius: 50%;
+	background: var(--accent);
+	fill: var(--sur-accent);
+}
+.tirages:not(.droits) li {
+	rotate: -2deg;
+}
+.tirages:not(.droits) li:nth-child(2) {
+	rotate: 1.6deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.tirages li {
+		animation: poser 0.55s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+	}
+	.tirages li:nth-child(2) {
+		animation-delay: 0.12s;
+	}
+	.tirages li:nth-child(3) {
+		animation-delay: 0.24s;
+	}
+}
+@keyframes poser {
+	from {
+		opacity: 0;
+		translate: 0 -20px;
+	}
+}
+
 /* accueil */
 .accueil .entete {
 	background: var(--rose);
@@ -706,6 +795,23 @@ legend {
 	.entete nav a:not(.bouton) {
 		white-space: nowrap;
 	}
+	/* Le carton en vignette à côté du titre, puis le texte sur toute la largeur. */
+	.envoi {
+		grid-template-columns: 84px minmax(0, 1fr);
+		gap: 20px 16px;
+	}
+	.envoi .carte {
+		border-radius: 8px;
+	}
+	.envoi > div {
+		display: contents;
+	}
+	.envoi h1 {
+		align-self: center;
+	}
+	.envoi > div > :not(h1) {
+		grid-column: 1/-1;
+	}
 }
 @media (max-width: 520px) {
 	.grille {
@@ -729,6 +835,40 @@ legend {
 	}
 	.fiche dd {
 		margin-bottom: 12px;
+	}
+	.tirages {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+	.tirages li {
+		display: grid;
+		grid-template-columns: 78px minmax(0, 1fr);
+		gap: 14px;
+		align-items: center;
+		padding: 0;
+		background: none;
+		box-shadow: none;
+		font-size: 16px;
+		text-align: left;
+	}
+	.tirages:not(.droits) li:nth-child(n) {
+		rotate: none;
+	}
+	.tirages span {
+		margin: 0;
+		border: 5px solid #fff;
+		border-radius: 3px;
+		box-shadow: 0 5px 16px #3a0f2433;
+	}
+	.tirages:not(.droits) span {
+		rotate: -3deg;
+	}
+	.tirages:not(.droits) li:nth-child(2) span {
+		rotate: 2.5deg;
+	}
+	.tirages svg {
+		width: 30px;
+		padding: 5px;
 	}
 	.galerie {
 		grid-template-columns: repeat(2, minmax(0, 1fr));

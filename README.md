@@ -2,7 +2,7 @@
 
 L'organisateur compose un carton, importe ses invités, envoie à chacun son lien personnel par WhatsApp, suit les réponses et valide les entrées avec un QR code.
 
-Aucun fichier de client ne passe par le site : une fois le formulaire rempli, l'organisateur est invité à envoyer ses photos et vidéos sur WhatsApp, avec un message déjà écrit qui désigne son événement.
+Aucun fichier de client ne passe par le site : une fois le formulaire rempli, l'organisateur est invité à envoyer sur WhatsApp les photos et les vidéos qui serviront à créer son carton, avec un message déjà écrit qui désigne son événement. Des exemples adaptés au type d'événement l'aident à choisir.
 
 L'application est écrite en TypeScript avec [Hono](https://hono.dev). Elle tourne sur Cloudflare Workers, avec une base Cloudflare D1. Les pages sont rendues par le serveur, avec très peu de JavaScript dans le navigateur.
 

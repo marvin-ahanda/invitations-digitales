@@ -246,8 +246,8 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 					<div class="pile">
 						{!modifier && (
 							<p>
-								Vos photos, vidéos et autres fichiers : vous nous les enverrez sur WhatsApp, juste
-								après avoir enregistré.
+								Juste après, vous nous enverrez sur WhatsApp les photos et les vidéos qui serviront
+								à créer votre carton.
 							</p>
 						)}
 						<div class="actions">

@@ -191,7 +191,7 @@ async function enregistrer(c: C, ancien: Evenement | null) {
 	return c.redirect(`/evenements/${e.code}${ancien ? "" : "/fichiers"}`, 303);
 }
 
-/** Aucun fichier de client ne passe par le site : il les envoie sur WhatsApp, une fois le formulaire rempli. */
+/** Photos et vidéos pour créer le carton. Aucun fichier de client ne passe par le site : il les envoie sur WhatsApp. */
 evenements.get("/:code/fichiers", async (c) => {
 	const e = await monEvenement(c);
 	return e

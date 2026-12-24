@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
-import { jour } from "../src/modele.ts";
+import { jour, TYPES } from "../src/modele.ts";
 import {
 	carton,
 	creer,
@@ -218,7 +218,7 @@ describe("carton", () => {
 	});
 });
 
-describe("fichiers des clients", () => {
+describe("photos et vidéos pour créer le carton", () => {
 	it("mène du formulaire à WhatsApp, avec un message qui désigne l'événement", async () => {
 		const n = await organisateur();
 		const r = await n.envoyer(
@@ -229,9 +229,11 @@ describe("fichiers des clients", () => {
 			code = suite.split("/")[2];
 		expect(suite).toBe(`/evenements/${code}/fichiers`);
 		const lien = /href="(https:\/\/wa\.me\/[^"]+)"/.exec(await n.lire(suite))![1];
-		const url = new URL(lien.replaceAll("&amp;", "&"));
+		const url = new URL(lien.replaceAll("&amp;", "&").replaceAll("&#39;", "'"));
 		expect(url.pathname).toBe("/237600000000"); // le numéro fictif de cloudflare.config.ts
-		expect(url.searchParams.get("text")!.split("\n").slice(2)).toEqual([
+		expect(url.searchParams.get("text")!.split("\n")).toEqual([
+			"Bonjour, je vous envoie les photos et les vidéos pour créer mon carton d'invitation :",
+			"",
 			"Aïcha & Samuel",
 			"Dot, mariage coutumier",
 			"samedi 15 juin 2030, 14 h 30",
@@ -239,9 +241,20 @@ describe("fichiers des clients", () => {
 			`Référence : ${code}`,
 		]);
 		// Une simple modification ne repasse pas par cette étape.
-		expect(await n.lire(`/evenements/${code}/modifier`)).not.toContain("vous nous les enverrez");
+		expect(await n.lire(`/evenements/${code}/modifier`)).not.toContain("vous nous enverrez");
 		const s = await n.envoyer(`/evenements/${code}/modifier`, carton());
 		expect(s.headers.get("Location")).toBe(`/evenements/${code}`);
+	});
+	it("demande de quoi créer le carton d'un événement à venir, avec des exemples selon son type", async () => {
+		const n = await organisateur("pro");
+		expect(await n.lire("/evenements/nouveau")).toContain("vous nous enverrez");
+		for (const [type, { idees }] of Object.entries(TYPES)) {
+			const page = await n.lire(`/evenements/${await creer(n, { type })}/fichiers`);
+			expect(page.replaceAll(/\s+/g, " "), type).toContain("serviront à créer votre carton");
+			for (const idee of idees) {
+				expect(page.replaceAll("&#39;", "'"), type).toContain(idee);
+			}
+		}
 	});
 	it("n'offre aucun champ de fichier et ignore ceux qu'on enverrait quand même", async () => {
 		const n = await organisateur();

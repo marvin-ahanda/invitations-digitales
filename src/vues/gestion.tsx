@@ -1,8 +1,8 @@
 import { html } from "hono/html";
-import { dateLongue, heureLongue, jour } from "../modele.ts";
+import { dateLongue, heureLongue, jour, TYPES } from "../modele.ts";
 import type { Evenement, Invite, Ligne, Stats } from "../modele.ts";
 import type { Erreurs, SaisieInvite } from "../saisie.ts";
-import { Carte } from "./carte.tsx";
+import { Carte, styleTheme } from "./carte.tsx";
 import { Champ, Page } from "./page.tsx";
 
 export const s = (n: number) => (n > 1 ? "s" : "");
@@ -152,7 +152,7 @@ export function PageEvenement({
 						Modifier le carton
 					</a>
 					<a class="bouton second" href={`${base}/fichiers`}>
-						Envoyer mes photos et vidéos
+						Photos pour le carton
 					</a>
 					<button class="bouton second" type="button" data-telecharger>
 						Télécharger l'image
@@ -289,25 +289,51 @@ export function PageEvenement({
 	);
 }
 
-/** Étape qui suit le formulaire : le client envoie ses fichiers sur WhatsApp, jamais par le site. */
+const PHOTO = "M4 18 9.5 10.5 13 15l2.5-3L20 18zM15 8.5a2 2 0 1 0 4 0 2 2 0 0 0-4 0z",
+	LECTURE = "M9 6.5v11l9-5.5z";
+
+/** Étape qui suit le formulaire : le client envoie sur WhatsApp, jamais par le site, de quoi créer son carton. */
 export const Fichiers = ({ e, lien }: { e: Evenement; lien: string }) => (
-	<Page titre="Vos photos et vidéos">
-		<section class="etroit">
-			<h1>Vos photos et vidéos</h1>
-			<p>
-				Envoyez-nous sur WhatsApp les photos, les vidéos et les autres fichiers de votre événement.
-			</p>
-			<ol>
-				<li>
-					Ouvrez WhatsApp : le message est déjà écrit, il nous dit de quel événement il s'agit.
-				</li>
-				<li>Envoyez-le, puis joignez vos fichiers dans la même conversation.</li>
-			</ol>
-			<div class="actions">
-				<a class="bouton whatsapp" href={lien} target="_blank" rel="noopener noreferrer">
-					Ouvrir WhatsApp
-				</a>
-				<a href={`/evenements/${e.code}`}>Continuer vers mon carton</a>
+	<Page titre="Photos et vidéos du carton">
+		<section class="contenu envoi">
+			<Carte e={e} />
+			<div>
+				<h1>Les photos et vidéos de votre carton</h1>
+				<p>
+					Envoyez-nous sur WhatsApp les photos et les vidéos qui serviront à créer votre carton
+					d'invitation. Par exemple :
+				</p>
+				<ul
+					class={e.type === "hommage" ? "tirages droits" : "tirages"}
+					style={`${styleTheme(e.modele)};--decor:url(/decors/${e.modele}-mini.webp)`}
+				>
+					{TYPES[e.type].idees.map((idee, n) => (
+						<li>
+							<span>
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d={n === 2 ? LECTURE : PHOTO} />
+								</svg>
+							</span>
+							{idee}
+						</li>
+					))}
+				</ul>
+				<ol>
+					<li>
+						Ouvrez WhatsApp et envoyez le message déjà écrit : il nous dit de quel carton il s'agit.
+					</li>
+					<li>
+						Joignez vos photos et vos vidéos dans la même conversation. Envoyées comme
+						«&nbsp;Document&nbsp;», elles gardent toute leur qualité.
+					</li>
+				</ol>
+				<div class="actions">
+					<a class="bouton whatsapp" href={lien} target="_blank" rel="noopener noreferrer">
+						Ouvrir WhatsApp
+					</a>
+					<a href={`/evenements/${e.code}`}>Continuer vers mon carton</a>
+				</div>
+				<small>Vous pourrez aussi les envoyer plus tard, depuis la page de votre carton.</small>
 			</div>
 		</section>
 	</Page>

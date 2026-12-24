@@ -106,7 +106,8 @@ export function Accueil({ origine }: { origine: string }) {
 						<h3>Composez</h3>
 						<p>
 							L'aperçu suit chaque mot. Ajoutez le programme, l'itinéraire et la tenue souhaitée,
-							puis envoyez-nous vos photos et vidéos sur WhatsApp.
+							puis envoyez-nous sur WhatsApp les photos et vidéos qui serviront à créer votre
+							carton.
 						</p>
 					</li>
 					<li>

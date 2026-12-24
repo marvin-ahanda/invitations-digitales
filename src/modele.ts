@@ -84,32 +84,74 @@ export const FORMULES: Record<string, { nom: string; evenements: number; invites
 };
 export const limites = (formule: string) => FORMULES[formule] ?? FORMULES["decouverte"];
 
-export const TYPES: Record<string, { nom: string; phrase: string }> = {
+const VIDEO = "Une courte vidéo pour inviter vos proches";
+/** idees : deux photos et une vidéo à envoyer pour créer le carton. L'événement n'a pas eu lieu : rien qui date du jour même. */
+export const TYPES: Record<
+	string,
+	{ nom: string; phrase: string; idees: [string, string, string] }
+> = {
 	mariage: {
 		nom: "Mariage",
 		phrase: "ont la joie de vous convier à la célébration de leur mariage",
+		idees: ["Une belle photo de vous deux", "Un souvenir de votre histoire", VIDEO],
 	},
 	dot: {
 		nom: "Dot, mariage coutumier",
 		phrase: "vous invitent à partager la cérémonie de leur mariage coutumier",
+		idees: ["Une belle photo de vous deux", "Une photo de vos familles", VIDEO],
 	},
-	anniversaire: { nom: "Anniversaire", phrase: "vous invite à fêter son anniversaire" },
+	anniversaire: {
+		nom: "Anniversaire",
+		phrase: "vous invite à fêter son anniversaire",
+		idees: ["Une belle photo de la personne fêtée", "Une photo d'enfance", VIDEO],
+	},
 	bapteme: {
 		nom: "Baptême",
 		phrase: "Nous serions heureux de vous compter parmi nous pour ce baptême",
+		idees: ["Une belle photo de la personne baptisée", "Une photo de famille", VIDEO],
 	},
-	naissance: { nom: "Naissance", phrase: "Venez fêter avec nous l'arrivée de notre bébé" },
-	diplome: { nom: "Remise de diplôme", phrase: "vous invite à célébrer la remise de son diplôme" },
-	soiree: { nom: "Soirée, gala", phrase: "Une soirée à vivre ensemble" },
+	naissance: {
+		nom: "Naissance",
+		phrase: "Venez fêter avec nous l'arrivée de notre bébé",
+		idees: ["Une photo de bébé ou des parents", "Une photo de famille", VIDEO],
+	},
+	diplome: {
+		nom: "Remise de diplôme",
+		phrase: "vous invite à célébrer la remise de son diplôme",
+		idees: ["Une belle photo de la personne diplômée", "Un souvenir de ses études", VIDEO],
+	},
+	soiree: {
+		nom: "Soirée, gala",
+		phrase: "Une soirée à vivre ensemble",
+		idees: [
+			"Le logo ou l'affiche de la soirée",
+			"Une photo du lieu ou des artistes",
+			"Une courte vidéo d'ambiance",
+		],
+	},
 	professionnel: {
 		nom: "Événement professionnel",
 		phrase: "Nous avons le plaisir de vous convier à cet événement",
+		idees: [
+			"Le logo de votre organisation",
+			"Une photo du lieu ou des intervenants",
+			"Une courte vidéo de présentation",
+		],
 	},
 	hommage: {
 		nom: "Hommage, obsèques",
 		phrase: "La famille vous invite à vous joindre à elle pour cet hommage",
+		idees: [
+			"Une photo de la personne à qui vous rendez hommage",
+			"Un souvenir de famille",
+			"Une courte vidéo souvenir",
+		],
 	},
-	autre: { nom: "Autre", phrase: "Nous serions heureux de vous compter parmi nous" },
+	autre: {
+		nom: "Autre",
+		phrase: "Nous serions heureux de vous compter parmi nous",
+		idees: ["Une photo des personnes à l'honneur", "Une photo du lieu", VIDEO],
+	},
 };
 
 export const FUSEAUX: Record<string, string> = {
@@ -245,10 +287,10 @@ export function numeroWhatsapp(telephone: string, indicatif: string): string {
 export const lienWhatsapp = (numero: string, texte: string) =>
 	`https://wa.me/${numero}?text=${encodeURIComponent(texte)}`;
 
-/** Message du client qui nous envoie ses fichiers : il dit de quel événement il s'agit. */
+/** Message du client qui nous envoie de quoi créer son carton : il dit de quel événement il s'agit. */
 export const messageFichiers = (e: Evenement) =>
 	[
-		"Bonjour, je vous envoie les fichiers de mon événement :",
+		"Bonjour, je vous envoie les photos et les vidéos pour créer mon carton d'invitation :",
 		"",
 		e.titre,
 		TYPES[e.type].nom,
