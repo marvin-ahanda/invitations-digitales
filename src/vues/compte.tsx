@@ -1,5 +1,6 @@
 import { lireExemple } from "../exemples.ts";
 import type { Erreurs } from "../saisie.ts";
+import { Carrousel } from "./carrousel.tsx";
 import { Champ, Page } from "./page.tsx";
 
 const TITRES = {
@@ -32,13 +33,7 @@ export function PageCompte({
 	return (
 		<Page titre={titre} scripts={bouton && actif && page !== "oubli" ? ["compte"] : []}>
 			<div class="seuil">
-				<div class="bandes" aria-hidden="true">
-					<div>
-						<i style="background-image:url(/bandes/1.webp)" />
-						<i style="background-image:url(/bandes/2.webp)" />
-						<i style="background-image:url(/bandes/3.webp)" />
-					</div>
-				</div>
+				<Carrousel />
 				<section class="etroit">
 					<h1>{titre}</h1>
 					{modele && <p>Juste après, vous partirez du modèle «&nbsp;{modele.e.titre}&nbsp;».</p>}

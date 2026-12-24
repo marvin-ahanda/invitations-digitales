@@ -37,7 +37,21 @@ describe("accueil", () => {
 		].map((x) => page.indexOf(x));
 		expect(places).not.toContain(-1);
 		expect(places).toEqual(places.toSorted((a, b) => a - b));
-		expect(page.match(/url\(\/bandes\/[123]\.webp\)" *>/g)).toHaveLength(3);
+	});
+	it("classe les cartons du haut de page : mariages, anniversaires, puis les autres fêtes", async () => {
+		const n = new Navigateur();
+		for (const page of [await n.lire("/"), await n.lire("/compte/connexion")]) {
+			const [, bandes] = /<div class="bandes"[^>]*>(.*?)<\/div>/s.exec(page)!;
+			const lignes = [...bandes.matchAll(/<p [^>]*>(.*?)<\/p>/gs)].map(([, l]) => [
+				...new Set(l.match(/\/bandes\/[^"]+/g)),
+			]);
+			expect(lignes).toEqual(
+				["mariages", "anniversaires", "autres"].map((nom) => [
+					`/bandes/${nom}.avif`,
+					`/bandes/${nom}.webp`,
+				]),
+			);
+		}
 	});
 	it("mène de « Créer mon carton » au formulaire, en passant par l'inscription sans compte", async () => {
 		const appel = (page: string) => /<a class="appel" href="([^"]+)"/.exec(page)![1];

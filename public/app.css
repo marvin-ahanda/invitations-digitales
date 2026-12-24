@@ -1001,7 +1001,7 @@ h1 + p {
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.bandes i {
+	.bandes p {
 		animation: none;
 	}
 	:is(.bouton, .cartons a, .modeles img) {

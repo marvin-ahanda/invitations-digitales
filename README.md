@@ -176,11 +176,17 @@ node outils/decors.cjs            # tous
 node outils/decors.cjs roses deco # quelques styles seulement
 ```
 
-Les trois bandes de cartons qui défilent en haut de l'accueil se refont ensuite de la même façon :
+Le carrousel en haut de l'accueil compte trois lignes, une par thème : mariages, anniversaires, autres fêtes. Il mêle les affiches de `outils/affiches` et des cartons du site. Pour ajouter, déplacer ou retirer une affiche :
+
+1. Enregistrez-la dans `outils/affiches`, en WebP, haute de 400 px. Effacez d'abord les numéros de téléphone et les adresses privées, car ce dossier et le site sont publics.
+2. Écrivez son nom, sans `.webp`, à la place voulue dans la bonne ligne de `BANDES` (`outils/bandes.mjs`).
+3. Refaites les trois lignes (il faut aussi Pillow 11.3 ou plus) :
 
 ```bash
 node outils/bandes.mjs
 ```
+
+Chaque ligne est une seule image, à la taille exacte des cadres : un visiteur en télécharge environ 170 Kio en tout. La version `.webp`, plus légère, ne sert qu'aux navigateurs anciens qui ne lisent pas l'AVIF.
 
 L'image montrée quand on partage la page d'accueil est une photo de cette page. Pour la refaire, lancez le site, puis :
 

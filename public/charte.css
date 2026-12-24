@@ -89,7 +89,7 @@
 	--vert: #0a7350;
 	--enveloppe: #12b384;
 	--rabat: #0f8a9c;
-	--degrade: linear-gradient(90deg, #0b8396, #0a8f7d 45%, #128a59);
+	--degrade: linear-gradient(90deg, #0a7689, #07806f 45%, #0e7c4e);
 
 	--fort: #14130f;
 	--craie: #24221d;
@@ -362,8 +362,9 @@ svg {
 	}
 }
 
-/* Les trois rangées de cartons qui défilent */
+/* Les trois lignes de cartons qui défilent, une par thème */
 .bandes {
+	--demi: 60%; /* demi-largeur du voile derrière le titre */
 	position: absolute;
 	inset: 0 0 92px;
 	z-index: -1;
@@ -373,44 +374,58 @@ svg {
 	mask: linear-gradient(#000 74%, #0000 99%);
 }
 .bandes > div {
-	/* Les trois rangées remplissent toujours la hauteur. Longueur d'une bande : 2988 × 360. */
+	/* Les trois lignes remplissent toujours la hauteur. */
 	--h: clamp(190px, calc(34cqh - 2px), 290px);
-	--l: calc(var(--h) * 8.3);
 	position: absolute;
 	inset: -70px -8vw auto;
 	rotate: -4.4deg;
 }
-.bandes i {
+/* Une ligne mesure --n fois sa hauteur. Sa durée suit sa longueur : l'allure reste la même. */
+.bandes p {
+	--allure: 9.4s;
+	display: flex;
+	width: max-content;
+	margin: 0 0 20px;
+	animation: defiler calc(var(--n) * var(--allure)) linear infinite;
+}
+:is(.bandes, .extrait) img {
 	display: block;
-	width: calc(100% + var(--l));
+	width: calc(var(--h) * var(--n));
+	max-width: none;
 	height: var(--h);
-	margin-bottom: 20px;
-	background-size: auto 100%;
-	animation: defiler 78s linear infinite;
 }
 /* La 1re et la 3e vont vers la droite, la 2e vers la gauche. */
-.bandes i:nth-child(odd) {
+.bandes p:nth-child(odd) {
 	animation-direction: reverse;
 }
-.bandes i:nth-child(2) {
-	animation-duration: 92s;
+.bandes p:nth-child(2) {
+	--allure: 11.1s;
 }
-.bandes i:nth-child(3) {
-	animation-duration: 70s;
+.bandes p:nth-child(3) {
+	--allure: 8.4s;
 }
 @keyframes defiler {
 	to {
-		transform: translateX(calc(var(--l) * -1));
+		transform: translateX(calc(var(--h) * var(--n) * -1));
 	}
 }
 .bandes::after {
 	content: "";
 	position: absolute;
 	inset: 0;
-	background: radial-gradient(
-		57% 62% at 50% 49%,
-		rgb(var(--voile) / 0.93) 30%,
-		rgb(var(--voile) / 0.8) 68%,
-		rgb(var(--voile) / 0.46)
-	);
+	/* Le voile protège le titre et les chiffres. Ailleurs, les cartons gardent leurs couleurs. */
+	background:
+		radial-gradient(
+			var(--demi) 43% at 50% 41%,
+			rgb(var(--voile) / 0.93) 49%,
+			rgb(var(--voile) / 0.6) 75%,
+			rgb(var(--voile) / 0)
+		),
+		radial-gradient(44% 26% at 50% 94%, rgb(var(--voile) / 0.92) 40%, rgb(var(--voile) / 0)),
+		rgb(var(--voile) / 0.16);
+}
+@media (min-width: 1334px) {
+	.bandes {
+		--demi: 800px;
+	}
 }

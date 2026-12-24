@@ -6,6 +6,7 @@ import { CLES, lireOuverture, Ouverture } from "../ouvertures/index.tsx";
 import { ContexteInfos } from "../rendu.tsx";
 import { MODELES } from "../themes.ts";
 import { Carte } from "./carte.tsx";
+import { Carrousel, Extraits } from "./carrousel.tsx";
 import { Film } from "./film.tsx";
 import { BoutonMenu, BoutonMode, Charte, Html, Marque, Message } from "./page.tsx";
 
@@ -28,26 +29,6 @@ const COMBINAISONS = (() => {
 	}
 	return MODELES.length * CLES.length * palettes;
 })();
-
-/** Cartons entiers découpés dans les bandes du haut de page : [bande, position] (outils/bandes.mjs). */
-const EXTRAITS = [
-	[3, 382],
-	[3, 2763],
-	[2, 0],
-	[1, 2381],
-];
-
-const Extraits = () => (
-	<>
-		{EXTRAITS.map(([bande, x]) => (
-			<i
-				class="extrait"
-				style={`background-image:url(/bandes/${bande}.webp);--x:${x}`}
-				aria-hidden="true"
-			/>
-		))}
-	</>
-);
 
 /** Les fêtes, écrites comme des enseignes : police et corps relatif. */
 const ENSEIGNES = [
@@ -183,9 +164,6 @@ export function Accueil({ origine }: { origine: string }) {
 					<meta property="og:description" content={RESUME} />
 					<meta property="og:image" content={`${origine}/partage.jpg`} />
 					<meta property="og:type" content="website" />
-					{[1, 2, 3].map((n) => (
-						<link rel="preload" href={`/bandes/${n}.webp`} as="image" fetchpriority="high" />
-					))}
 					<Charte />
 					<link rel="stylesheet" href="/ouvertures.css" />
 					<link rel="stylesheet" href="/accueil.css" />
@@ -240,13 +218,7 @@ export function Accueil({ origine }: { origine: string }) {
 			<main>
 				<Message />
 				<section class="heros">
-					<div class="bandes" aria-hidden="true">
-						<div>
-							<i style="background-image:url(/bandes/1.webp)" />
-							<i style="background-image:url(/bandes/2.webp)" />
-							<i style="background-image:url(/bandes/3.webp)" />
-						</div>
-					</div>
+					<Carrousel />
 					<h1>
 						<span>Une invitation</span> <span>qu’on a envie d’ouvrir</span>
 					</h1>

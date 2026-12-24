@@ -1,17 +1,23 @@
-// Compose les trois bandes de cartons qui défilent en haut de l'accueil, dans public/bandes/1.webp à 3.webp.
-// Les cartons sont dessinés avec le vrai catalogue (src/themes.ts) et les vrais styles : rien d'inventé.
-// Usage : node outils/bandes.mjs   (Node 22.18 ou plus, Playwright avec Chromium, Python avec Pillow)
+// Compose les trois lignes du carrousel en haut de l'accueil, une par thème : mariages, anniversaires, autres fêtes.
+// Chacune mêle les affiches de outils/affiches et des cartons du vrai catalogue (src/themes.ts), dessinés avec les
+// vrais styles. Une seule image par ligne : l'offre gratuite compte chaque fichier servi, et limite leur poids total.
+// Écrit public/bandes/*.avif, une version légère en .webp pour les vieux navigateurs, et src/bandes.ts.
+// Usage : node outils/bandes.mjs   (Node 22.18 ou plus, Playwright avec Chromium, Python avec Pillow 11.3 ou plus)
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
+import os from "node:os";
 import path from "node:path";
 import { lireModele, tailleTitre } from "../src/themes.ts";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const racine = path.join(import.meta.dirname, "..");
+/** Hauteur de dessin des cartons. Les images, elles, sont à la taille des cadres du carrousel : 290 px au plus. */
 const H = 360;
-const QUALITE = 44;
+const IMAGE = { hauteur: 300, qualite: 29 },
+	SECOURS = { hauteur: 150, qualite: 24 },
+	ECART = 0.061; // entre deux cartons, en part de la hauteur
 
 const DATE = "samedi 24 avril 2027, 15 h";
 const T = {
@@ -159,7 +165,7 @@ const pose = (modele, l, style) =>
 	);
 
 const tuile = (l, contenu, fond = "#222") =>
-	`<div style="position:relative;flex:none;width:${l}px;height:${H}px;border-radius:16px;overflow:hidden;background:${fond}">${contenu}</div>`;
+	`<div style="position:relative;width:${l}px;height:${H}px;overflow:hidden;background:${fond}">${contenu}</div>`;
 const L = Math.round((H * 16) / 9),
 	P = Math.round((H * 9) / 16);
 const portrait = (modele) => tuile(P, carte(modele, P));
@@ -176,8 +182,10 @@ const carre = (modele, l = H * 1.25, haut = 0.5) =>
 const fond = (modele, taille, position) =>
 	`<div style="position:absolute;inset:0;background:url(/decors/${modele}.webp) ${position}/${taille}"></div>`;
 
-const BANDES = [
-	[
+/** Une ligne par thème, dans l'ordre d'affichage. Un nom désigne une affiche de outils/affiches. */
+const BANDES = {
+	mariages: [
+		"mariage-titilayo",
 		tuile(
 			L,
 			surface("marbre", "#fbf9f6", "#e9e3db", "#b9b1a6") +
@@ -192,21 +200,12 @@ const BANDES = [
 				pose("roses-blush", 176, "left:318px;top:22px;transform:rotate(7deg)") +
 				feuillage(420, -150, -38, 0.16),
 		),
-		portrait("deco-onyx"),
-		carre("ndop-indigo", H * 1.2),
-		portrait("nuage-ciel"),
-		tuile(
-			L,
-			`<div style="position:absolute;inset:0;background:radial-gradient(60% 90% at 78% 18%,#4f78ff,transparent),radial-gradient(60% 90% at 14% 82%,#ff4f9a,transparent),radial-gradient(50% 80% at 46% 40%,#7a35ff,transparent),#0a1230"></div>` +
-				telephone("aura-boreale", 172, "left:118px;top:34px;transform:rotate(-9deg)") +
-				telephone("marbre-noir", 172, "left:340px;top:16px;transform:rotate(7deg)"),
-		),
+		"mariage-nancy",
+		"mariage-portrait",
+		"mariage-thabo",
 		portrait("hibiscus-foret"),
-		portrait("arche-olive"),
-		carre("toghu-ebene", H * 1.16),
-	],
-	[
-		portrait("marbre-blanc"),
+		"mariage-edwin",
+		"mariage-chisom",
 		tuile(
 			L,
 			surface("velours", "#5b0c22", "#2c0410", "#8e1c3a") +
@@ -220,8 +219,11 @@ const BANDES = [
 				) +
 				pose("roses-grenat", 180, "left:138px;top:20px;transform:rotate(-7deg)"),
 		),
-		portrait("confettis-fete"),
-		carre("deco-emeraude", H * 1.24, 0.525),
+		"mariage-andrew",
+		"mariage-ogochukwu",
+		portrait("marbre-blanc"),
+		"mariage-josephine",
+		"mariage-linus",
 		tuile(
 			L,
 			fond("ndop-terre", "860px", "50% 0%") +
@@ -230,48 +232,68 @@ const BANDES = [
 				pose("ndop-terre", 164, "left:392px;top:38px;transform:rotate(13deg)") +
 				pose("toghu-ebene", 178, "left:234px;top:18px"),
 		),
+		"mariage-lawrence",
+		portrait("arche-terracotta"),
+	],
+	anniversaires: [
+		"anniversaire-tosa",
+		"anniversaire-prince",
+		"anniversaire-25",
+		portrait("confettis-fete"),
+		"anniversaire-celine",
+		"anniversaire-nicholas",
+		"anniversaire-mabel",
+		"anniversaire-manfred",
+		portrait("deco-onyx"),
+		"anniversaire-juin",
+		"anniversaire-oluwatobiloba",
+		"anniversaire-rouge",
+		"anniversaire-emeka",
 		portrait("palmes-aurore"),
-		carre("roses-blush", H * 1.06, 0.505),
-		portrait("nuit-minuit"),
 	],
-	[
-		carre("marbre-noir", H * 1.22, 0.53),
-		portrait("wax-cobalt"),
-		tuile(
-			L,
-			surface("lin", "#ecd9c3", "#dcbf9f", "#a77f58") +
-				enveloppe(
-					232,
-					"#d98a63",
-					"#b5623d",
-					"#f6e2c4",
-					"left:360px;top:46px;transform:rotate(9deg)",
-					"#8d3a1c",
-				) +
-				pose("arche-terracotta", 178, "left:150px;top:20px;transform:rotate(-6deg)") +
-				feuillage(-60, -110, 32, 0.22) +
-				feuillage(390, 60, -60, 0.16),
-		),
+	// Naissances, diplômes, puis les hommages entre deux veillées, loin des fêtes.
+	autres: [
+		"naissance-stephen",
+		portrait("arche-olive"),
+		"naissance-comfort",
 		portrait("nuage-rose"),
+		"naissance-mashud",
+		"diplome-princilia",
+		portrait("nuit-minuit"),
+		"diplome-grace",
+		"diplome-jography",
+		"diplome-halima",
+		"culte-veillee",
+		"hommage-mavouba",
+		"hommage-richard",
+		"hommage-adewole",
+		"hommage-ada",
+		"culte-demain",
 		portrait("aura-aube"),
+		"gala-noir",
+		"gala-rotaract",
 		tuile(
 			L,
-			surface("marbre", "#1d2f28", "#0c1a15", "#4d7264") +
-				telephone("ndop-indigo", 172, "left:96px;top:32px;transform:rotate(-8deg)") +
-				pose("deco-emeraude", 172, "left:352px;top:28px;transform:rotate(9deg)"),
+			`<div style="position:absolute;inset:0;background:radial-gradient(60% 90% at 78% 18%,#4f78ff,transparent),radial-gradient(60% 90% at 14% 82%,#ff4f9a,transparent),radial-gradient(50% 80% at 46% 40%,#7a35ff,transparent),#0a1230"></div>` +
+				telephone("aura-boreale", 172, "left:118px;top:34px;transform:rotate(-9deg)") +
+				telephone("deco-emeraude", 172, "left:340px;top:16px;transform:rotate(7deg)"),
 		),
-		carre("classique-ivoire", H * 1.08),
-		portrait("roses-grenat"),
+		"fete-couleurs",
+		"fete-afro",
+		"fete-after",
 	],
-];
+};
+/** Les quatre cartons posés de chaque côté du bouton « Créer mon carton », découpés dans ces lignes. */
+const EXTRAITS = ["nuit-minuit", "hibiscus-foret", "confettis-fete", "arche-terracotta"];
 
+// Le vrai carton est affiché dans un navigateur, puis photographié au double de sa taille.
 const types = { ".css": "text/css", ".webp": "image/webp", ".woff2": "font/woff2" };
+let contenu = "";
 const serveur = http.createServer((q, r) => {
-	const n = /^\/(\d)$/.exec(q.url)?.[1];
-	if (n) {
+	if (q.url === "/") {
 		r.setHeader("Content-Type", "text/html; charset=utf-8");
 		r.end(
-			`<link rel="stylesheet" href="/carte.css"><style>body{margin:0;background:#1b1d1c;display:flex;width:max-content}</style><div id="b" style="display:flex;gap:22px;padding-right:22px">${BANDES[Number(n) - 1].join("")}</div>`,
+			`<link rel="stylesheet" href="/carte.css"><style>body{margin:0;width:max-content}</style>${contenu}`,
 		);
 		return;
 	}
@@ -288,29 +310,72 @@ await new Promise((ok) => {
 	serveur.listen(0, "127.0.0.1", ok);
 });
 const nav = await chromium.launch();
-const page = await nav.newPage({ viewport: { width: 3200, height: H } });
-fs.mkdirSync(path.join(racine, "public/bandes"), { recursive: true });
-for (const n of [1, 2, 3]) {
-	await page.goto(`http://127.0.0.1:${serveur.address().port}/${n}`);
-	await page.evaluate(() => document.fonts.ready);
-	const png = await page.locator("#b").screenshot();
-	const sortie = path.join(racine, `public/bandes/${n}.webp`);
-	execFileSync(
-		"python3",
-		[
-			"-c",
-			`import sys,io
-from PIL import Image
-Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGB").save(sys.argv[1],quality=int(sys.argv[2]),method=6)`,
-			sortie,
-			String(QUALITE),
-		],
-		{ input: png },
-	);
-	const { width, height } = await page.locator("#b").boundingBox();
-	console.log(
-		`${n}.webp : ${width} × ${height}, ${Math.round(fs.statSync(sortie).size / 1024)} Ko`,
-	);
+const page = await nav.newPage({ viewport: { width: 1400, height: 800 }, deviceScaleFactor: 2 });
+const temporaire = fs.mkdtempSync(path.join(os.tmpdir(), "bandes-"));
+contenu = Object.values(BANDES)
+	.flat()
+	.filter((x) => x.startsWith("<"))
+	.join("");
+await page.goto(`http://127.0.0.1:${serveur.address().port}/`);
+await page.evaluate(() => document.fonts.ready);
+const dessins = page.locator("body > div");
+const photos = [];
+for (let n = 0; n < (await dessins.count()); n++) {
+	photos.push(path.join(temporaire, `${n}.png`));
+	await dessins.nth(n).screenshot({ path: photos[n] });
 }
 await nav.close();
 serveur.close();
+
+let n = 0;
+const fichiers = (liste) =>
+	liste.map((x) =>
+		x.startsWith("<") ? photos[n++] : path.join(racine, `outils/affiches/${x}.webp`),
+	);
+const bandes = Object.fromEntries(Object.entries(BANDES).map(([nom, l]) => [nom, fichiers(l)]));
+fs.mkdirSync(path.join(racine, "public/bandes"), { recursive: true });
+const mesures = JSON.parse(
+	execFileSync("python3", [path.join(import.meta.dirname, "bandes.py")], {
+		input: JSON.stringify({
+			sortie: path.join(racine, "public/bandes"),
+			bandes,
+			image: IMAGE,
+			secours: SECOURS,
+			ecart: ECART,
+		}),
+		stdio: ["pipe", "pipe", "inherit"],
+	}),
+);
+fs.rmSync(temporaire, { recursive: true });
+// Les longueurs et les positions sont en hauteurs de ligne : elles valent pour toutes les tailles d'écran.
+const enHauteurs = (x) => Number((x / IMAGE.hauteur).toFixed(4));
+const lignes = Object.entries(mesures).map(
+	([nom, { largeur }]) => `\t{ nom: "${nom}", longueur: ${enHauteurs(largeur)} },`,
+);
+const extraits = EXTRAITS.map((modele) => {
+	const [nom, liste] = Object.entries(BANDES).find(([, l]) => l.includes(portrait(modele)));
+	const x = mesures[nom].places[liste.indexOf(portrait(modele))];
+	return `\t{ nom: "${nom}", x: ${enHauteurs(x)} }, // ${modele}`;
+});
+fs.writeFileSync(
+	path.join(racine, "src/bandes.ts"),
+	`// Écrit par outils/bandes.mjs. Longueurs et positions sont comptées en hauteurs de ligne.
+
+/** Les trois lignes du carrousel de l'accueil, une par thème : public/bandes/<nom>.avif et .webp. */
+export const BANDES = [
+${lignes.join("\n")}
+];
+
+/** Quatre cartons entiers à découper dans ces lignes : x est leur bord gauche. */
+export const EXTRAITS = [
+${extraits.join("\n")}
+];
+`,
+);
+let total = 0;
+for (const f of fs.readdirSync(path.join(racine, "public/bandes")).sort()) {
+	const { size } = fs.statSync(path.join(racine, "public/bandes", f));
+	total += size;
+	console.log(`${f.padEnd(22)} ${(size / 1024).toFixed(1).padStart(6)} Kio`);
+}
+console.log(`${"total".padEnd(22)} ${(total / 1024).toFixed(1).padStart(6)} Kio`);
