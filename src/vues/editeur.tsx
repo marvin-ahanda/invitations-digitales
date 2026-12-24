@@ -8,6 +8,7 @@ import {
 	IDEES_THEME,
 	MAX_COULEURS,
 	programme,
+	ton,
 	TYPES,
 } from "../modele.ts";
 import type { Etape, Evenement } from "../modele.ts";
@@ -78,9 +79,22 @@ const Choix = ({
 	</details>
 );
 
+/** Ce que l'aperçu écrit tant que le nom manque. Un hommage ne porte pas celui du client. */
+const SANS_NOM: Record<string, string> = {
+	bapteme: "Son prénom",
+	anniversaire: "Votre nom",
+	diplome: "Votre nom",
+	hommage: "Son nom",
+	professionnel: "Votre titre",
+};
+
 /** Le carton et, repliée à côté, la scène de l'invité : public/js/editeur.js la joue. */
 export function Apercu({ e }: { e: Evenement }) {
-	const x = { ...e, titre: e.titre || "Vos noms", lieu: e.lieu || "Votre lieu" };
+	const x = {
+		...e,
+		titre: e.titre || (SANS_NOM[ton(e)] ?? "Vos noms"),
+		lieu: e.lieu || "Votre lieu",
+	};
 	if (e.type === "autre" && !e.nom_type) {
 		x.nom_type = "Votre événement";
 	}
@@ -154,8 +168,8 @@ export function Editeur({
 					<h1>{modifier ? "Modifier le carton" : "Nouveau carton"}</h1>
 					{modele && (
 						<p class="message">
-							Le modèle «&nbsp;{nomModele(e.modele)}&nbsp;» est prêt. Mettez vos noms, votre date et
-							votre lieu : l'aperçu suit chaque mot.
+							Le modèle «&nbsp;{nomModele(e.modele)}&nbsp;» est prêt. Écrivez le nom, la date et le
+							lieu : l'aperçu suit chaque mot.
 						</p>
 					)}
 					{Object.keys(erreurs).length > 0 && (

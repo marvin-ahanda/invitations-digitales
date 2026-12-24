@@ -3,7 +3,7 @@ import { EXEMPLES, recreer } from "../src/exemples.ts";
 import { COULEURS, TYPES } from "../src/modele.ts";
 import { CLES } from "../src/ouvertures/index.tsx";
 import { AFFICHES, MODELES, nomModele } from "../src/themes.ts";
-import { cle, creer, Navigateur, organisateur } from "./outils.ts";
+import { carton, cle, creer, Navigateur, organisateur } from "./outils.ts";
 
 const cles = Object.keys(EXEMPLES);
 const styles = import.meta.glob<string>("../public/*.css", {
@@ -204,6 +204,24 @@ describe("modèles à recréer", () => {
 		// Le nom, l'âge et le lieu de l'exemple ne restent nulle part dans ce que le client enverra.
 		expect(voulu.age).toBe(0);
 		expect(page).toContain(`Le modèle «\u00A0${nomModele(voulu.modele)}\u00A0» est prêt`);
+	});
+	it("demandent le nom de la bonne personne", async () => {
+		const n = await organisateur();
+		for (const [cle, nom] of [
+			["ocre", "vos noms"],
+			["emeraude", "vos noms"],
+			["ciel", "son prénom"],
+			["boss", "votre nom"],
+			["adieu", "son nom"],
+		]) {
+			expect((await n.lire(`/evenements/nouveau?comme=${cle}`)).toLowerCase()).toContain(
+				`>${nom}<`,
+			);
+		}
+		const funerailles = await n.envoyer("/evenements/apercu", {
+			...carton({ titre: "", type: "autre", nom_type: "Funérailles" }),
+		});
+		expect(await funerailles.text()).toContain("Son nom");
 	});
 	it("ouvre le formulaire habituel si le modèle n'existe pas", async () => {
 		const n = await organisateur();
