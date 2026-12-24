@@ -302,7 +302,7 @@ export function Accueil({ origine }: { origine: string }) {
 									</li>
 								);
 							})}
-							<li class="libre">
+							<li class="autre-fete">
 								<a href={creer}>
 									Une autre fête&nbsp;?
 									<b>Choisir un décor libre</b>

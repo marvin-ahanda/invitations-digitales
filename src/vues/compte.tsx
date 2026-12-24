@@ -1,5 +1,6 @@
 import { lireExemple } from "../exemples.ts";
 import type { Erreurs } from "../saisie.ts";
+import { nomModele } from "../themes.ts";
 import { Carrousel } from "./carrousel.tsx";
 import { Champ, Page } from "./page.tsx";
 
@@ -36,7 +37,9 @@ export function PageCompte({
 				<Carrousel />
 				<section class="etroit">
 					<h1>{titre}</h1>
-					{modele && <p>Juste après, vous partirez du modèle «&nbsp;{modele.e.titre}&nbsp;».</p>}
+					{modele && (
+						<p>Juste après, vous partirez du modèle «&nbsp;{nomModele(modele.e.modele)}&nbsp;».</p>
+					)}
 					{page === "envoye" && (
 						<p>
 							Si un compte existe avec cette adresse, un lien valable une heure vient de lui être

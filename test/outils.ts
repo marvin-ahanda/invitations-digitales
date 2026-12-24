@@ -77,6 +77,13 @@ export async function organisateur(formule = "decouverte"): Promise<Navigateur> 
 	return n;
 }
 
+/** Le propriétaire du site : son droit est posé dans la base, comme en vrai. */
+export async function proprietaire(): Promise<Navigateur> {
+	const n = await organisateur();
+	await env.DB.prepare("UPDATE utilisateurs SET admin = 1 WHERE email = ?").bind(n.email).run();
+	return n;
+}
+
 export const carton = (champs: Champs = {}): Champs => ({
 	type: "mariage",
 	modele: "wax-cobalt",

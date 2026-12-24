@@ -21,10 +21,10 @@ const scene = (html: string) => /<div class="ouverture [^>]*>/.exec(html)?.[0] ?
 const reperes = (html: string) => [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
 
 describe("ouverture de l'invitation", () => {
-	it("laisse le choix entre dix ouvertures, dont l'enveloppe et la porte", () => {
-		expect(CLES).toHaveLength(10);
+	it("laisse le choix entre onze ouvertures, dont l'enveloppe et la porte", () => {
+		expect(CLES).toHaveLength(11);
 		expect(CLES).toEqual(expect.arrayContaining(["enveloppe", "porte"]));
-		expect(new Set(CLES.map((c) => lireOuverture(c).nom)).size).toBe(10);
+		expect(new Set(CLES.map((c) => lireOuverture(c).nom)).size).toBe(11);
 	});
 	it.each(CLES)("%s : l'invité trouve celle que le client a choisie", async (cle) => {
 		const { code, page } = await recevoir({ ouverture: cle });
@@ -43,9 +43,6 @@ describe("ouverture de l'invitation", () => {
 		expect(await r.text()).toContain("Choisissez une option de la liste.");
 	});
 	it("garde l'enveloppe pour les cartons créés avant ce choix", async () => {
-		const { code, page } = await recevoir({});
-		expect((await evenement(code)).ouverture).toBe("enveloppe");
-		expect(scenes(page)).toEqual(["enveloppe"]);
 		const { results } = await env.DB.prepare("PRAGMA table_info(evenements)").all<{
 			name: string;
 			dflt_value: string;
@@ -91,14 +88,14 @@ describe("ouverture de l'invitation", () => {
 });
 
 describe("choix de l'ouverture dans le formulaire", () => {
-	it("montre les dix, l'enveloppe déjà cochée", async () => {
+	it("montre les onze, la porte déjà cochée", async () => {
 		const n = await organisateur(),
 			page = await n.lire("/evenements/nouveau");
 		const choix = [...page.matchAll(/<input[^>]*name="ouverture"[^>]*>/g)].map((m) => m[0]);
-		expect(choix).toHaveLength(10);
+		expect(choix).toHaveLength(11);
 		expect(choix.filter((x) => x.includes("checked"))).toHaveLength(1);
-		expect(choix.find((x) => x.includes("checked"))).toContain('value="enveloppe"');
-		expect(new Set(scenes(page)).size).toBe(10);
+		expect(choix.find((x) => x.includes("checked"))).toContain('value="porte"');
+		expect(new Set(scenes(page)).size).toBe(11);
 		expect(reperes(page)).toHaveLength(new Set(reperes(page)).size);
 	});
 	it("envoie avec l'aperçu la scène choisie, dans les couleurs du décor", async () => {
@@ -114,10 +111,10 @@ describe("choix de l'ouverture dans le formulaire", () => {
 });
 
 describe("ouvertures sur l'accueil", () => {
-	it("montre les dix, chacune avec son carton d'exemple", async () => {
+	it("montre les onze, chacune avec son carton d'exemple", async () => {
 		const page = await new Navigateur().lire("/");
 		expect(scenes(page).toSorted()).toEqual(CLES.toSorted());
-		expect(page.match(/<template>/g)).toHaveLength(10);
+		expect(page.match(/<template>/g)).toHaveLength(11);
 		expect(reperes(page)).toHaveLength(new Set(reperes(page)).size);
 	});
 	it("partage leurs styles dans un seul fichier", async () => {
@@ -134,7 +131,7 @@ describe("ouvertures sur l'accueil", () => {
 describe("couleurs des ouvertures", () => {
 	it.each(MODELES)("%s : toutes sont calculées", (modele) => {
 		for (const l of couleursScene(modele).split(";")) {
-			expect(l).toMatch(/^--[a-z-]+:(#[0-9a-f]{6}|'[a-z-]+')$/);
+			expect(l).toMatch(/^--[a-z-]+:(#[0-9a-f]{6}|'[a-z-]+'|\d{3})$/);
 		}
 	});
 	it("sont toutes connues des styles, sans color-mix(), que les téléphones de 2022 ignorent", async () => {

@@ -2,7 +2,9 @@
 
 L'organisateur compose un carton, importe ses invités, envoie à chacun son lien personnel par WhatsApp, suit les réponses et valide les entrées avec un QR code.
 
-Aucun fichier de client ne passe par le site : une fois le formulaire rempli, l'organisateur est invité à envoyer sur WhatsApp les photos et les vidéos qui serviront à créer son carton, avec un message déjà écrit qui désigne son événement. Des exemples adaptés au type d'événement l'aident à choisir.
+Il part d'un des onze cartons complets de l'accueil et n'a que ses informations à écrire. Mettre sa propre photo dessus est une option payante, demandée et réglée sur WhatsApp.
+
+Aucun fichier de client ne passe par le site : ses photos et ses vidéos s'envoient sur WhatsApp, avec un message déjà écrit qui désigne son événement. Seul le propriétaire du site ajoute une image, la photo détourée d'un client qui a payé.
 
 L'application est écrite en TypeScript avec [Hono](https://hono.dev). Elle tourne sur Cloudflare Workers, avec une base Cloudflare D1. Les pages sont rendues par le serveur, avec très peu de JavaScript dans le navigateur.
 
@@ -81,12 +83,12 @@ Le site est identique, mais chaque fichier compte dans les 100 000 requêtes par
 
 L'application est conçue pour l'offre gratuite de Cloudflare. Ses limites :
 
-| Limite                          | Ce que cela permet                                                             |
-| ------------------------------- | ------------------------------------------------------------------------------ |
-| 100 000 requêtes par jour       | Environ 20 000 invités par jour, à 5 requêtes chacun (images et styles à part) |
-| 10 ms de calcul par requête     | Voir les mesures ci-dessous                                                    |
-| 100 000 lignes écrites par jour | Largement plus que les réponses de 20 000 invités                              |
-| 500 Mo par base                 | Environ 3 700 événements, à 135 Ko l'image montrée par WhatsApp                |
+| Limite                          | Ce que cela permet                                                                                               |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| 100 000 requêtes par jour       | Environ 20 000 invités par jour, à 5 requêtes chacun (images et styles à part)                                   |
+| 10 ms de calcul par requête     | Voir les mesures ci-dessous                                                                                      |
+| 100 000 lignes écrites par jour | Largement plus que les réponses de 20 000 invités                                                                |
+| 500 Mo par base                 | Environ 3 700 événements, à 135 Ko l'image montrée par WhatsApp, ou 1 500 avec une photo de 200 Ko sur le carton |
 
 Au-delà d'une limite quotidienne, le site affiche une erreur jusqu'à minuit (heure UTC). Rien n'est facturé et aucune donnée n'est perdue.
 
@@ -109,12 +111,22 @@ Tant qu'ils ne sont pas réglés, la page indique que l'envoi n'est pas activé.
 
 - **Nom du site :** `NOM_SITE` dans `cloudflare.config.ts`.
 - **Limites des formules :** `FORMULES` dans `src/modele.ts`.
+- **Prix de l'option photo et moyen de paiement :** dans **Administration > Réglages**. Tant qu'ils sont vides, le client lit que le prix lui sera donné sur WhatsApp.
 
 ### Écran d'administration
 
 À l'adresse `/admin`, le propriétaire du site voit les événements et les comptes de tous ses clients. Il y retrouve un événement par sa référence, ou en collant le message WhatsApp du client, et lit tout ce que le client a saisi, même sur un brouillon. C'est aussi là qu'il passe un compte en Pro ou en Découverte. Les invités y sont comptés, jamais nommés.
 
-Au départ, personne n'y a accès, et aucune page ne donne ce droit : l'adresse e-mail n'est pas vérifiée à l'inscription, elle ne prouve donc pas qui a créé un compte. Créez votre compte sur le site, assurez-vous de pouvoir vous y connecter, puis posez le droit dans la base, en remplaçant `UUID` et l'adresse :
+**La photo d'un client**, étape par étape :
+
+1. Dans la fenêtre de paiement, le client touche « Payer et envoyer sur WhatsApp ». Sa demande apparaît dans **Administration > Photos**, et WhatsApp s'ouvre avec un message qui donne la référence et le modèle.
+2. Le paiement reçu, ouvrez l'événement et touchez « Paiement reçu ». Le site n'encaisse rien et ne vérifie rien lui-même.
+3. Retirez le fond de la photo avec l'outil de votre choix et enregistrez-la en PNG transparent.
+4. Touchez « Poser la photo », choisissez le fichier, placez-le du doigt ou à la souris, puis enregistrez. Le carton est à jour pour tous les invités.
+
+Si le client change ensuite de modèle, sa photo repasse dans la liste « à recadrer ». S'il revient au premier, elle réapparaît d'elle-même.
+
+Au départ, personne n'a accès à cet écran, et aucune page ne donne ce droit : l'adresse e-mail n'est pas vérifiée à l'inscription, elle ne prouve donc pas qui a créé un compte. Créez votre compte sur le site, assurez-vous de pouvoir vous y connecter, puis posez le droit dans la base, en remplaçant `UUID` et l'adresse :
 
 ```bash
 npx cf d1 raw UUID --sql "UPDATE utilisateurs SET admin = 1 WHERE email = 'vous@exemple.fr'"
@@ -126,21 +138,22 @@ Il n'y a pas encore de paiement : un compte passé en Pro le reste jusqu'à ce q
 
 ## Organisation du code
 
-| Fichier              | Contenu                                                     |
-| -------------------- | ----------------------------------------------------------- |
-| `src/index.tsx`      | Point d'entrée, en-têtes de sécurité, pages d'erreur        |
-| `src/comptes.tsx`    | Inscription, connexion, mot de passe oublié                 |
-| `src/evenements.tsx` | Espace de l'organisateur : cartons, invités, envois, entrée |
-| `src/public.tsx`     | Pages vues par les invités : carton, réponse, agenda        |
-| `src/admin.tsx`      | Administration : événements et comptes de tous les clients  |
-| `src/modele.ts`      | Règles métier : formules, dates, fuseaux, numéros WhatsApp  |
-| `src/saisie.ts`      | Lecture et contrôle des formulaires et des listes importées |
-| `src/themes.ts`      | Les 33 décors (14 styles) et leurs couleurs                 |
-| `src/exemples.ts`    | Les 10 modèles de l'accueil, à recréer                      |
-| `src/ouvertures/`    | Les 10 ouvertures : ce que l'invité touche                  |
-| `src/vues/`          | Écrans                                                      |
-| `public/`            | Styles, polices, décors et scripts du navigateur            |
-| `migrations/`        | Structure de la base                                        |
+| Fichier              | Contenu                                                      |
+| -------------------- | ------------------------------------------------------------ |
+| `src/index.tsx`      | Point d'entrée, en-têtes de sécurité, pages d'erreur         |
+| `src/comptes.tsx`    | Inscription, connexion, mot de passe oublié                  |
+| `src/evenements.tsx` | Espace de l'organisateur : cartons, invités, envois, entrée  |
+| `src/public.tsx`     | Pages vues par les invités : carton, réponse, agenda         |
+| `src/admin.tsx`      | Administration : événements, photos, comptes et réglages     |
+| `src/modele.ts`      | Règles métier : formules, dates, fuseaux, numéros WhatsApp   |
+| `src/saisie.ts`      | Lecture et contrôle des formulaires et des listes importées  |
+| `src/themes.ts`      | Les 11 affiches et les 10 décors libres, avec leurs couleurs |
+| `src/affiches/`      | Le dessin des 11 affiches, qui sont des cartons complets     |
+| `src/exemples.ts`    | Les 11 modèles de l'accueil, à recréer                       |
+| `src/ouvertures/`    | Les 11 ouvertures : ce que l'invité touche                   |
+| `src/vues/`          | Écrans                                                       |
+| `public/`            | Styles, polices, décors et scripts du navigateur             |
+| `migrations/`        | Structure de la base                                         |
 
 ## Ouvertures
 
@@ -163,30 +176,48 @@ Tout le site partage le même habit sombre et menthe. `public/charte.css` contie
 
 ## Page d'accueil
 
-- **Modèles à recréer :** ils sont dans `src/exemples.ts`. « Recréer » ouvre le formulaire avec le décor, l'ouverture, la phrase et le thème du modèle ; le client n'a plus qu'à écrire ses noms, sa date et son lieu. Un visiteur sans compte en crée un d'abord, puis retrouve son modèle.
+- **Modèles à recréer :** ils sont dans `src/exemples.ts`. « Recréer » ouvre le formulaire avec l'affiche, l'ouverture, la phrase, le thème et le programme du modèle ; le client n'a plus qu'à écrire ses noms, sa date et son lieu. Un visiteur sans compte en crée un d'abord, puis retrouve son modèle.
 - **Exemple de vidéo :** c'est une animation dessinée par le navigateur (`src/vues/film.tsx`, `public/js/film.js`). Pour montrer un vrai film, remplacez `.scene` par une balise `<video>`.
 - **Témoignages :** ce sont des textes d'exemple, signalés comme tels sur la page. Remplacez-les dans `TEMOIGNAGES` (`src/vues/accueil.tsx`) par de vrais avis, avec l'accord de leurs auteurs, puis retirez la mention « Exemple ».
 
-## Décors et images
+## Affiches
 
-Les décors sont dessinés par un script. Pour les refaire après une modification (il faut Playwright avec Chromium, et Python avec Pillow) :
+Une affiche est un carton complet : titre, noms, date, lieu, programme, thème et marque du site. C'est un dessin SVG de 1080 × 1920, fait par le serveur avec les textes du client. Chacune a son fichier dans `src/affiches/`, et `src/affiches/pieces.tsx` contient ce qu'elles partagent.
+
+- **Images :** `public/affiches/` contient les fonds, sans aucun texte. Les gros titres, comme « Save the date », sont des tracés.
+- **Textes :** `src/affiches/texte.ts` mesure chaque ligne, puis la réduit ou la coupe pour qu'elle tienne. Les largeurs des lettres sont dans `src/affiches/chasses.ts`.
+- **Photo :** une silhouette tient la place de la personne tant que la photo du client n'est pas posée. Sa place est `personne`, dans `AFFICHES` (`src/themes.ts`).
+- **Exemples :** les noms, dates et lieux montrés sur l'accueil sont imaginaires. Ils sont dans `src/exemples.ts`, et les photos des exemples dans `outils/affiches/cartons`.
+
+Après une modification d'affiche ou d'exemple, refaites les images de l'accueil. Il faut Node 22.18 ou plus, Playwright avec Chromium, et Python avec Pillow 11.3 ou plus :
 
 ```bash
-node outils/decors.cjs            # tous
-node outils/decors.cjs roses deco # quelques styles seulement
+node outils/modeles.mjs
 ```
-
-Le carrousel en haut de l'accueil compte trois lignes, une par thème : mariages, anniversaires, autres fêtes. Il mêle les affiches de `outils/affiches` et des cartons du site. Pour ajouter, déplacer ou retirer une affiche :
-
-1. Enregistrez-la dans `outils/affiches`, en WebP, haute de 400 px. Effacez d'abord les numéros de téléphone et les adresses privées, car ce dossier et le site sont publics.
-2. Écrivez son nom, sans `.webp`, à la place voulue dans la bonne ligne de `BANDES` (`outils/bandes.mjs`).
-3. Refaites les trois lignes (il faut aussi Pillow 11.3 ou plus) :
 
 ```bash
 node outils/bandes.mjs
 ```
 
-Chaque ligne est une seule image, à la taille exacte des cadres : un visiteur en télécharge environ 170 Kio en tout. La version `.webp`, plus légère, ne sert qu'aux navigateurs anciens qui ne lisent pas l'AVIF.
+## Carrousel et autres images
+
+Le carrousel en haut de l'accueil compte trois lignes, une par thème : mariages, anniversaires, autres fêtes. Il mêle les onze affiches et les visuels de `outils/affiches`. Pour ajouter, déplacer ou retirer un visuel :
+
+1. Enregistrez-le dans `outils/affiches`, en WebP, haut de 400 px. Effacez d'abord les numéros de téléphone et les adresses privées, car ce dossier et le site sont publics.
+2. Écrivez son nom, sans `.webp`, à la place voulue dans la bonne ligne de `BANDES` (`outils/bandes.mjs`).
+3. Relancez `node outils/bandes.mjs`.
+
+Chaque ligne est une seule image, à la taille exacte des cadres : un visiteur en télécharge environ 150 Kio en tout. La version `.webp`, plus légère, ne sert qu'aux navigateurs anciens qui ne lisent pas l'AVIF.
+
+Les dix décors libres, pour un carton sans affiche, sont dessinés par un script :
+
+```bash
+node outils/decors.cjs            # tous
+```
+
+```bash
+node outils/decors.cjs roses deco # quelques styles seulement
+```
 
 L'image montrée quand on partage la page d'accueil est une photo de cette page. Pour la refaire, lancez le site, puis :
 
@@ -196,4 +227,4 @@ node outils/partage.cjs http://localhost:5173/
 
 ## Licences des polices
 
-Les polices sont sous licence SIL Open Font License 1.1 : voir `public/polices/LICENCES.txt`.
+Les polices sont sous licence SIL Open Font License 1.1 : voir `public/polices/LICENCES.txt`. Celles des affiches sont réduites aux lettres du français.

@@ -11,7 +11,7 @@ import {
 	reponsesOuvertes,
 } from "../src/modele.ts";
 import { lireListe } from "../src/saisie.ts";
-import { MODELES, tailleTitre, THEMES } from "../src/themes.ts";
+import { DECORS, tailleTitre, THEMES } from "../src/themes.ts";
 
 describe("dates", () => {
 	it("convertit l'heure locale de chaque fuseau", () => {
@@ -135,10 +135,12 @@ describe("décors", () => {
 		}
 	});
 	it("ont tous leur image et sa miniature", () => {
-		for (const m of MODELES) {
+		for (const m of DECORS) {
 			expect(fichiers).toContain(`../public/decors/${m}.webp`);
 			expect(fichiers).toContain(`../public/decors/${m}-mini.webp`);
 		}
+		// Aucune image oubliée : leur poids total est compté.
+		expect(fichiers).toHaveLength(2 * DECORS.length);
 	});
 	it("réduisent le titre quand il est long", () => {
 		const t = THEMES["wax"];

@@ -10,6 +10,7 @@ import {
 	invites,
 	Navigateur,
 	organisateur,
+	proprietaire,
 } from "./outils.ts";
 
 const compte = async (n: Navigateur) =>
@@ -17,12 +18,6 @@ const compte = async (n: Navigateur) =>
 		.bind(n.email)
 		.first<{ id: number; formule: string; admin: number }>())!;
 
-/** Le propriétaire du site : son droit est posé dans la base, comme en vrai. */
-async function proprietaire(): Promise<Navigateur> {
-	const n = await organisateur();
-	await env.DB.prepare("UPDATE utilisateurs SET admin = 1 WHERE email = ?").bind(n.email).run();
-	return n;
-}
 const chercher = (n: Navigateur, q: string, liste = "/admin") =>
 	n.lire(`${liste}?q=${encodeURIComponent(q)}`);
 const introuvables = async (statuts: Array<Promise<Response>>) =>
@@ -42,8 +37,15 @@ describe("accès à l'administration", () => {
 					"/admin/clients",
 					`/admin/clients/${id}`,
 					`/admin/evenements/${code}`,
+					`/admin/evenements/${code}/photo`,
+					"/admin/photos",
+					"/admin/reglages",
 					"/admin/x",
 				].map((p) => client.aller(p)),
+				...["suivi", "photo", "apercu-lien"].map((p) =>
+					client.envoyer(`/admin/evenements/${code}/${p}`, { photo: "payee" }),
+				),
+				client.envoyer("/admin/reglages", { prix_photo: "1 F" }),
 				client.envoyer(`/admin/clients/${id}`, { formule: "pro" }),
 				client.envoyer(`/admin/clients/${moi.id}`, { formule: "pro" }),
 			]),

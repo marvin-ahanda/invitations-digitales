@@ -13,7 +13,7 @@ const path = require("node:path");
 	await page.goto(process.argv[2] ?? "http://localhost:8787/");
 	await page.addStyleTag({
 		content: `
-			.entete, .fetes, .chiffres, .noms, .appel > :not(.extrait), .appel::before { display: none }
+			.entete, .fetes, .chiffres, .noms, .appel > :not(.extrait), .appel::before { display: none !important }
 			.heros { height: 630px; padding-top: 62px; align-content: start }
 			.bandes { bottom: 0; mask: none }
 			.bandes > div { top: -110px }

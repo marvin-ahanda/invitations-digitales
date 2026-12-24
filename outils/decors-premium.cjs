@@ -238,43 +238,6 @@ module.exports = ({ W, H, alea, place, lineaire }) => {
     ${place(540, H - 262, 0, `<path d="M-150 0H-34M34 0H150" stroke="${p.or}" stroke-width="3"/><path d="M0 -20L18 0L0 20L-18 0Z" fill="${p.or}"/>`)}`;
 	}
 
-	/** Arches de papier superposées, soleil et herbes sèches. */
-	function arche(p) {
-		const porte = (x, y, r, c, h = H) =>
-			`<path d="M${x - r} ${h}V${y}A${r} ${r} 0 0 1 ${x + r} ${y}V${h}Z" fill="${c}" filter="url(#pose)"/>`;
-		const pampa = (x, y, rot, l, c1, c2) => {
-			let s = `<path d="M0 0Q${l * 0.08} ${-l * 0.5} 0 ${-l * 0.62}" stroke="${p.tige}" stroke-width="5" fill="none"/>`;
-			for (let i = 0; i < 74; i++) {
-				const t = i / 74,
-					Y = -l * (0.46 + 0.5 * t),
-					g = l * 0.16 * Math.sin(Math.PI * Math.min(1, 0.18 + t * 0.86)) + 8,
-					sens = i % 2 ? 1 : -1;
-				s += `<path d="M0 ${Y}q${sens * g * 0.5} ${-g * 0.2} ${sens * g} ${-g * alea(0.7, 1.25)}" stroke="${i % 3 ? c1 : c2}" stroke-width="${alea(3, 6)}" stroke-linecap="round" fill="none" opacity=".92"/>`;
-			}
-			return place(x, y, rot, s);
-		};
-		const eventail = (x, y, rot, l, c1, c2) => {
-			let s = "";
-			for (let i = -7; i <= 7; i++) {
-				const g = l * (1 - Math.abs(i) * 0.028);
-				s += `<g transform="rotate(${i * 9.6})"><path d="M0 0L${l * 0.05} ${-g * 0.72}L0 ${-g}L${-l * 0.05} ${-g * 0.72}Z" fill="${i % 2 ? c1 : c2}"/></g>`;
-			}
-			return place(
-				x,
-				y,
-				rot,
-				s + `<path d="M0 0V${l * 0.4}" stroke="${p.tige}" stroke-width="7"/>`,
-			);
-		};
-		return `<defs>${lineaire("fond", p.fond, p.fond2)}${lineaire("papier", p.papier, p.papier2)}${ombre("pose", 8, 24, p.force, p.ombre)}${ombre("leger", 8, 10, p.force * 0.8, p.ombre)}<linearGradient id="soleil" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${p.soleil}"/><stop offset="1" stop-color="${p.soleil2}"/></linearGradient></defs>
-    <rect width="${W}" height="${H}" fill="url(#fond)"/>
-    ${porte(540, 560, 500, p.a1)}${porte(540, 580, 440, p.a2)}${porte(540, 602, 380, "url(#papier)")}
-    <g filter="url(#leger)"><circle cx="540" cy="420" r="104" fill="url(#soleil)"/></g>
-    <g filter="url(#leger)">${eventail(96, 1640, -14, 400, p.f1, p.f2)}${eventail(984, 1640, 14, 400, p.f1, p.f2)}${pampa(190, 1860, -9, 660, p.g1, p.g2)}${pampa(890, 1860, 9, 660, p.g1, p.g2)}</g>
-    <g filter="url(#leger)">${eventail(255, 1800, 10, 300, p.f3, p.f4)}${eventail(825, 1800, -10, 300, p.f3, p.f4)}${pampa(60, 1900, -20, 520, p.g2, p.g1)}${pampa(1020, 1900, 20, 520, p.g2, p.g1)}</g>
-    <path d="M0 ${H}V1770Q160 1700 330 1762T640 1780T900 1742T1080 1770V${H}Z" fill="${p.sol}" filter="url(#pose)"/><path d="M0 ${H}V1846Q220 1790 470 1836T860 1838T1080 1826V${H}Z" fill="${p.sol2}" filter="url(#pose)"/>`;
-	}
-
 	/** Art déco : éventails et rayons dorés. */
 	function deco(p) {
 		const eventail = (r) =>
@@ -448,24 +411,6 @@ module.exports = ({ W, H, alea, place, lineaire }) => {
 		roses: [
 			roses,
 			{
-				blush: {
-					fond: "#fdf3ec",
-					fond2: "#f7e3da",
-					lueur: "#ffffff",
-					force: 0.3,
-					ombre: "#7c3a36",
-					fleurs: [
-						["#fff6f0", "#fbdcd4", "#f2b8b0", "#d98583", "#b05a5e"],
-						["#fffaf3", "#fbeedd", "#f1d6b8", "#d8ab83", "#a97a55"],
-						["#f7c3bd", "#e79a99", "#d0706f", "#a94a52", "#7f2f3b"],
-					],
-					feuilles: [
-						["#a9c0a6", "#6d8c74"],
-						["#8fae97", "#55755f"],
-					],
-					tige: "#6d8c74",
-					nervure: "#dfeadb",
-				},
 				grenat: {
 					fond: "#1c0a12",
 					fond2: "#0e060b",
@@ -497,14 +442,6 @@ module.exports = ({ W, H, alea, place, lineaire }) => {
 					panneau2: "#0c1540",
 					or: "#e3b85c",
 				},
-				terre: {
-					fond: "#7a2715",
-					fond2: "#4a130a",
-					motif: "#f8e6c8",
-					panneau: "#5a190d",
-					panneau2: "#340b05",
-					or: "#efc06a",
-				},
 			},
 		],
 		toghu: [
@@ -534,70 +471,12 @@ module.exports = ({ W, H, alea, place, lineaire }) => {
 					or: "#b8862f",
 					force: 0.24,
 				},
-				noir: {
-					fond: "#17171a",
-					fond2: "#0a0a0c",
-					nuage: "#3c3c42",
-					veine: "#8b8b92",
-					papier: "#131316",
-					papier2: "#0b0b0d",
-					or: "#dcb35c",
-					force: 0.7,
-				},
-			},
-		],
-		arche: [
-			arche,
-			{
-				terracotta: {
-					fond: "#f6e2d0",
-					fond2: "#efd0b8",
-					a1: "#c8613c",
-					a2: "#e39a72",
-					papier: "#fdf4ea",
-					papier2: "#f9e7d6",
-					soleil: "#f0a55f",
-					soleil2: "#d9653f",
-					ombre: "#6b2a14",
-					force: 0.32,
-					tige: "#9a6a44",
-					f1: "#c98a5c",
-					f2: "#b06f45",
-					f3: "#8d4f33",
-					f4: "#a5623f",
-					g1: "#f3dcbf",
-					g2: "#e2bd93",
-					sol: "#b9552f",
-					sol2: "#94401f",
-				},
-				olive: {
-					fond: "#eef0e2",
-					fond2: "#dde3cb",
-					a1: "#5f7146",
-					a2: "#9aab7a",
-					papier: "#fbfbf2",
-					papier2: "#eff2e0",
-					soleil: "#f4d58a",
-					soleil2: "#dca650",
-					ombre: "#29331a",
-					force: 0.32,
-					tige: "#7d7a4d",
-					f1: "#a3ad78",
-					f2: "#8b9762",
-					f3: "#56693f",
-					f4: "#6c7f50",
-					g1: "#f3ead0",
-					g2: "#dfd0a6",
-					sol: "#6e8051",
-					sol2: "#4c5d35",
-				},
 			},
 		],
 		deco: [
 			deco,
 			{
 				onyx: { fond: "#141417", fond2: "#08080a", a: "#0f0f12", b: "#1b1b20", fil: "#a87f3c" },
-				emeraude: { fond: "#0c4a3a", fond2: "#052a21", a: "#0a3d30", b: "#105643", fil: "#bf9446" },
 			},
 		],
 		nuage: [
@@ -655,19 +534,6 @@ module.exports = ({ W, H, alea, place, lineaire }) => {
 						[150, 1700, 460, 380, "#ff4f9a", 0.7],
 						[760, 1800, 420, 300, "#ff9e4a", 0.55],
 						[540, 960, 420, 330, "#0a1230", 0.9],
-					],
-				},
-				aube: {
-					fond: "#fff1e6",
-					trait: "#a8483f",
-					astre: "#fff8ef",
-					nappes: [
-						[880, 250, 420, 380, "#ff9a76", 0.95],
-						[180, 560, 380, 420, "#ffc3d6", 0.95],
-						[900, 1050, 360, 460, "#ffd98f", 0.8],
-						[150, 1700, 460, 380, "#c9a3ff", 0.75],
-						[760, 1800, 420, 300, "#ff8fa8", 0.7],
-						[540, 960, 400, 330, "#fff8f1", 0.95],
 					],
 				},
 			},

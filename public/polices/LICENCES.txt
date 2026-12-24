@@ -1,5 +1,5 @@
 Ces polices sont distribuées sous la licence SIL Open Font License 1.1, reproduite plus bas.
-Fichiers repris sans modification des paquets @fontsource.
+Fichiers repris des paquets @fontsource, sans modification pour cette première liste.
 
 afacad-flux (5.3.1)
 Copyright 2023 The Afacad Project Authors (https://github.com/Dicotype/Afacad)
@@ -36,6 +36,49 @@ Copyright (c) 2015 Jonny Pinhorn (jonpinhorn.typedesign@gmail.com)
 
 yeseva-one (5.3.1)
 Copyright 2012 The Yeseva One Project Authors (lemonad@jovanny.ru), with Reserved Font Name "Yeseva".
+
+Les polices suivantes, celles des affiches, sont réduites aux lettres du français, sans autre changement. Montserrat et
+Outfit gardent leurs graisses de 400 à 900 et de 400 à 800. Trois d'entre elles ont un nom réservé et en portent un autre :
+« Carton Ornee » vient d'Amarante, « Carton Classique » de Gilda Display et « Carton Pinceau » de Kaushan Script.
+
+allison (5.3.1)
+Copyright 2020 The Allison Project Authors (https://github.com/googlefonts/allison)
+
+amarante (5.3.1)
+Copyright (c) 2011, Sorkin Type Co (www.sorkintype.com eben@eyebytes.com) with Reserved Font Name "Amarante".
+
+arimo (5.3.1)
+Copyright 2020 The Arimo Project Authors (https://github.com/googlefonts/arimo)
+
+bebas-neue (5.3.1)
+Copyright 2019 The Bebas Neue Project Authors (https://github.com/dharmatype/Bebas-Neue)
+
+gilda-display (5.3.1)
+Copyright 2012 The Gilda Display Project Authors (https://github.com/etunni/gilda-display) with Reserved Font Name 'Gilda'.
+
+kaushan-script (5.3.1)
+Copyright (c) 2011, Pablo Impallari (www.impallari.com|impallari@gmail.com), Copyright (c) 2011, Igino Marini. (www.ikern.com|mail@iginomarini.com), with Reserved Font Name Kaushan Script.
+
+montserrat (5.3.1)
+Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
+
+open-sans (5.3.1)
+Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)
+
+outfit (5.3.1)
+Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
+
+parkinsans (5.3.1)
+Copyright 2024 The Parkinsans Project Authors (https://github.com/redstonedesign/parkinsans)
+
+patrick-hand (5.3.1)
+Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)
+
+rokkitt (5.3.1)
+Copyright 2016 The Rokkit Project Authors (https://github.com/googlefonts/RokkittFont)
+
+zalando-sans-semiexpanded (5.3.1)
+Copyright 2025 The Zalando Sans SemiExpanded Project Authors (https://github.com/zalando/sans)
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

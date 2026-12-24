@@ -192,6 +192,9 @@ main > .message {
 .etroit h1 {
 	font-size: clamp(32px, 3.2vw, 38px);
 }
+[hidden] {
+	display: none !important;
+}
 .pile {
 	display: grid;
 	gap: 20px;
@@ -560,7 +563,7 @@ fieldset:has(.sobre) .conseil {
 	gap: 8px;
 }
 .idees button,
-.filtres a {
+.filtres :is(a, button) {
 	display: inline-flex;
 	align-items: center;
 	min-height: 44px;
@@ -576,7 +579,7 @@ fieldset:has(.sobre) .conseil {
 	transition: background 0.2s;
 }
 .idees button:hover,
-.filtres a:hover {
+.filtres :is(a, button):hover {
 	border-color: var(--trait);
 	background: var(--touche-survol);
 }
@@ -1058,10 +1061,10 @@ h1 + p {
 	padding: 3px;
 	scrollbar-width: none;
 }
-.filtres a {
+.filtres :is(a, button) {
 	flex: none;
 }
-.filtres [aria-current] {
+.filtres :is([aria-current], [aria-pressed="true"]) {
 	border-color: var(--bord-reussite);
 	background: var(--attente);
 	box-shadow: 0 3px 14px -6px rgb(60 228 167 / 0.5);
@@ -1174,6 +1177,97 @@ h1 + p {
 }
 .consultation {
 	grid-template-columns: minmax(0, 1fr) minmax(0, 290px);
+}
+.a-faire {
+	color: var(--sur-attente);
+	font-weight: 600;
+}
+.etat form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 2px 20px;
+}
+.etat form > :not(.bouton) {
+	display: inline-flex;
+	align-items: center;
+	min-height: 40px;
+}
+.reglages,
+.reglages ~ .tarif {
+	max-width: 620px;
+}
+
+/* Poser la photo d'un client : le carton se manipule du doigt, les réglages sont à côté. */
+.pose {
+	grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+}
+.pose .carte {
+	margin: 0;
+	cursor: grab;
+	touch-action: none;
+	-webkit-user-select: none;
+	user-select: none;
+}
+.pose .carte:active {
+	cursor: grabbing;
+}
+.pose .carte:focus-visible {
+	outline: 2px solid var(--trait);
+	outline-offset: 4px;
+}
+.depot {
+	position: relative;
+	display: grid;
+	gap: 5px;
+	padding: 20px 22px;
+	border: 1px dashed var(--bord-fort);
+	border-radius: 18px;
+	background: var(--creux);
+	font-weight: 400;
+	cursor: pointer;
+}
+.depot:hover {
+	border-color: var(--trait);
+}
+.depot:focus-within {
+	outline: 2px solid var(--trait);
+	outline-offset: 2px;
+}
+.depot input {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+.reglage {
+	display: grid;
+	grid-template-columns: 116px minmax(0, 1fr);
+	align-items: center;
+	gap: 14px;
+}
+.reglage input {
+	min-height: 32px;
+	padding: 0;
+	border: 0;
+	background: none;
+	accent-color: var(--menthe);
+}
+[data-retirer] {
+	justify-self: start;
+}
+/* Une photo posée, ses réglages passent devant l'ajout d'une autre. */
+.commencee [data-reglages] {
+	order: -1;
+}
+.commencee :is(h1, h1 + p, .retour) {
+	order: -2;
+}
+.commencee .depot {
+	padding: 14px 20px;
+}
+.commencee .depot small {
+	display: none;
 }
 .fiche {
 	display: grid;
@@ -1384,6 +1478,35 @@ h1 + p {
 		width: min(230px, 66vw);
 		margin-inline: auto;
 	}
+	/* Le carton reste sous les yeux pendant les réglages. */
+	.pose aside {
+		position: sticky;
+		top: 52px;
+		z-index: 2;
+		display: block;
+		margin: -14px -16px 0;
+		padding: 12px 0;
+		background: var(--barre);
+		-webkit-backdrop-filter: blur(14px);
+		backdrop-filter: blur(14px);
+	}
+	.pose .carte {
+		width: min(100% - 32px, 28vh);
+		margin-inline: auto;
+		border-radius: 10px;
+		box-shadow: none;
+	}
+	.pose .actions {
+		position: sticky;
+		bottom: 0;
+		z-index: 2;
+		order: 3;
+		margin-inline: -16px;
+		padding: 12px 16px;
+		background: var(--barre);
+		-webkit-backdrop-filter: blur(14px);
+		backdrop-filter: blur(14px);
+	}
 	/* Le carton en vignette à côté du titre, puis le texte sur toute la largeur. */
 	.envoi {
 		grid-template-columns: 84px minmax(0, 1fr);
@@ -1446,6 +1569,14 @@ h1 + p {
 	}
 }
 @media (max-width: 520px) {
+	/* Les quatre rubriques de l'administration restent toutes visibles. */
+	.onglets {
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.onglets a {
+		padding-inline: 13px;
+	}
 	.etroit {
 		padding: 26px 18px;
 		border-radius: 20px;

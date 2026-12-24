@@ -547,7 +547,7 @@ export function Details({
 	);
 }
 
-/** Le nom du site, tracé avec la police de la marque. test/affiches.test.ts vérifie qu'il suit NOM_SITE. */
+/** Le nom du site, tracé avec la police de la marque. test/affiches.test.tsx vérifie qu'il suit NOM_SITE. */
 export const NOM_TRACE = {
 	nom: "Carton",
 	large: 326,

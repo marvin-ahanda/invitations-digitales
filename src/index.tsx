@@ -5,6 +5,7 @@ import { csrf } from "hono/csrf";
 import { admin } from "./admin.tsx";
 import { chargerUtilisateur, comptes } from "./comptes.tsx";
 import { entree, evenements } from "./evenements.tsx";
+import { EXEMPLES, montrer } from "./exemples.ts";
 import { exemple, jour } from "./modele.ts";
 import type { Invite, Stats } from "./modele.ts";
 import { STYLES } from "./ouvertures/index.tsx";
@@ -12,6 +13,7 @@ import { invitations } from "./public.tsx";
 import { afficher } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { Accueil } from "./vues/accueil.tsx";
+import { Carte } from "./vues/carte.tsx";
 import { Carton } from "./vues/carton.tsx";
 import { Editeur } from "./vues/editeur.tsx";
 import { PageEvenement, Porte } from "./vues/gestion.tsx";
@@ -93,8 +95,10 @@ app.router.match("GET", "/");
 const essai = exemple({ code: "a".repeat(10), publie: 1 });
 const inviteEssai = { id: 1, nom: "", places: 2, reponse: "oui", jeton: "a".repeat(16) } as Invite;
 const liste = { e: essai, s: {} as Stats, invites: [inviteEssai], page: 1, pages: 1, q: "" };
-for (let n = 0; n < 20; n++) {
+const affiches = Object.values(EXEMPLES).map(montrer);
+for (let n = 0; n < 2 * affiches.length; n++) {
 	for (const ecran of [
+		<Carte e={affiches[n % affiches.length]} />,
 		<Carton
 			e={essai}
 			invite={inviteEssai}

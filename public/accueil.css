@@ -442,7 +442,7 @@ h1 span + span {
 	transform: translateY(3px);
 	box-shadow: 0 0.5px 0 #d6d5d1;
 }
-.libre {
+.autre-fete {
 	display: none;
 }
 
@@ -1698,12 +1698,11 @@ h1 span + span {
 	.recreer {
 		right: 12px;
 		left: 12px;
-		font-size: 13px;
 	}
-	.cartons .libre {
+	.cartons .autre-fete {
 		display: block;
 	}
-	.libre a {
+	.autre-fete a {
 		display: grid;
 		align-content: center;
 		justify-items: center;
@@ -1718,7 +1717,7 @@ h1 span + span {
 		text-decoration: none;
 		text-wrap: balance;
 	}
-	.libre b {
+	.autre-fete b {
 		color: var(--craie);
 		font-weight: 600;
 	}
@@ -1803,6 +1802,9 @@ h1 span + span {
 	}
 }
 @media (max-width: 700px) {
+	.recreer {
+		font-size: 13px;
+	}
 	.entete .discrete {
 		display: none;
 	}

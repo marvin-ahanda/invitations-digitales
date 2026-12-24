@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { EXEMPLES, recreer } from "../src/exemples.ts";
 import { COULEURS, TYPES } from "../src/modele.ts";
 import { CLES } from "../src/ouvertures/index.tsx";
-import { MODELES } from "../src/themes.ts";
+import { AFFICHES, MODELES, nomModele } from "../src/themes.ts";
 import { cle, creer, Navigateur, organisateur } from "./outils.ts";
 
 const cles = Object.keys(EXEMPLES);
@@ -11,7 +11,7 @@ const styles = import.meta.glob<string>("../public/*.css", {
 	import: "default",
 	eager: true,
 });
-/** Les adresses des dix boutons « Recréer ». */
+/** Les adresses des onze boutons « Recréer ». */
 const boutons = (page: string) =>
 	Array.from(page.matchAll(/<a class="recreer" href="([^"]+)"/g), (m) => m[1]);
 const formulaire = (page: string) => ({
@@ -161,14 +161,16 @@ describe("charte", () => {
 });
 
 describe("modèles à recréer", () => {
-	it("sont dix, avec chacun son décor, son ouverture et son type d'événement", () => {
+	it("sont onze, avec chacun son affiche et son ouverture, pour toutes les grandes fêtes", () => {
 		const e = Object.values(EXEMPLES).map((m) => m.e);
-		expect(e).toHaveLength(10);
-		expect(new Set(e.map((x) => x.modele)).size).toBe(10);
+		expect(e.map((x) => x.modele)).toEqual(cles.map((x) => `affiche-${x}`));
+		expect(cles.toSorted()).toEqual(Object.keys(AFFICHES).toSorted());
 		expect(e.map((x) => x.ouverture).toSorted()).toEqual(CLES.toSorted());
-		expect(e.map((x) => x.type).toSorted()).toEqual(Object.keys(TYPES).toSorted());
+		expect(e.map((x) => x.type)).toEqual(
+			expect.arrayContaining(["mariage", "dot", "anniversaire", "bapteme", "diplome", "hommage"]),
+		);
 		for (const x of e) {
-			expect(MODELES).toContain(x.modele);
+			expect(Object.keys(TYPES)).toContain(x.type);
 			for (const c of (x.couleurs ?? "").split(",").filter(Boolean)) {
 				expect(Object.keys(COULEURS)).toContain(c);
 			}
@@ -184,7 +186,7 @@ describe("modèles à recréer", () => {
 	it.each(cles)("%s : le formulaire reprend l'allure et laisse les noms à écrire", async (x) => {
 		const n = await organisateur(),
 			voulu = recreer(EXEMPLES[x]),
-			page = await n.lire(`/evenements/nouveau?comme=${x}`),
+			page = (await n.lire(`/evenements/nouveau?comme=${x}`)).replaceAll("&#39;", "'"),
 			f = formulaire(page);
 		expect(f.coche("modele")).toEqual([voulu.modele]);
 		expect(f.coche("ouverture")).toEqual([voulu.ouverture]);
@@ -194,28 +196,31 @@ describe("modèles à recréer", () => {
 		expect(page).toMatch(new RegExp(`<option value="${voulu.type}" selected`));
 		expect(f.valeur("nom_type")).toBe(voulu.nom_type);
 		expect(f.valeur("tenue")).toBe(voulu.tenue);
-		expect(page.replaceAll("&#39;", "'")).toContain(`>${voulu.phrase}</textarea>`);
-		for (const vide of ["surtitre", "titre", "lieu"]) {
+		expect(page).toContain(`>${voulu.phrase}</textarea>`);
+		expect(f.valeur("surtitre")).toBe(voulu.surtitre);
+		for (const vide of ["titre", "lieu"]) {
 			expect(f.valeur(vide)).toBe("");
 		}
-		expect(page).toContain("Vous partez du modèle");
+		// Le nom, l'âge et le lieu de l'exemple ne restent nulle part dans ce que le client enverra.
+		expect(voulu.age).toBe(0);
+		expect(page).toContain(`Le modèle «\u00A0${nomModele(voulu.modele)}\u00A0» est prêt`);
 	});
 	it("ouvre le formulaire habituel si le modèle n'existe pas", async () => {
 		const n = await organisateur();
 		for (const x of ["inconnu", "constructor", "__proto__", ""]) {
 			const page = await n.lire(`/evenements/nouveau?comme=${x}`);
 			expect(page).toContain("Nouveau carton");
-			expect(page).not.toContain("Vous partez du modèle");
+			expect(page).not.toContain("est prêt");
 		}
 	});
 	it("suivent la personne pendant qu'elle crée son compte", async () => {
 		const n = new Navigateur(),
-			voulu = "/evenements/nouveau?comme=dot",
+			voulu = "/evenements/nouveau?comme=drape",
 			suite = `?suite=${encodeURIComponent(voulu)}`;
 		const r = await n.aller(voulu);
 		expect(r.headers.get("Location")).toBe(`/compte/connexion${suite}`);
 		const connexion = await n.lire(`/compte/connexion${suite}`);
-		expect(connexion).toContain("vous partirez du modèle «\u00A0Grace &amp; Collins\u00A0»");
+		expect(connexion).toContain("vous partirez du modèle «\u00A0Drapé rouge\u00A0»");
 		expect(connexion).toContain(`href="/compte/inscription${suite}"`);
 		expect(await n.lire(`/compte/inscription${suite}`)).toContain(
 			`href="/compte/connexion${suite}"`,
@@ -229,7 +234,7 @@ describe("modèles à recréer", () => {
 			cle: await cle("motdepasse-1"),
 		});
 		expect(fin.headers.get("Location")).toBe(voulu);
-		expect(await n.lire(voulu)).toContain("Vous partez du modèle");
+		expect(await n.lire(voulu)).toContain("Le modèle «\u00A0Drapé rouge\u00A0» est prêt");
 	});
 	it.each(["//exemple.fr", "https://exemple.fr", String.raw`/\exemple.fr`, "javascript:alert(1)"])(
 		"n'envoie jamais hors du site après l'inscription (%s)",

@@ -49,7 +49,7 @@ export function BoutonPhoto({ e }: { e: Evenement }) {
 	);
 }
 
-const Tarif = ({ r }: { r: Reglages }) => (
+export const Tarif = ({ r }: { r: Reglages }) => (
 	<dl class="tarif">
 		<div>
 			<dt>Prix</dt>

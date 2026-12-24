@@ -24,6 +24,9 @@ function couper(ctx, texte, largeur) {
 }
 
 const adresse = async (url) => {
+	if (url.startsWith("data:")) {
+		return url;
+	}
 	const r = await fetch(url);
 	if (!r.ok) {
 		throw new Error(`Introuvable : ${url}`);
@@ -47,7 +50,7 @@ export async function peindre(dessin) {
 		if (police && polices.has(police.replaceAll(/["']/g, ""))) {
 			const url = /url\(["']?([^"')]+)/.exec(x.cssText)[1];
 			regles.push(
-				adresse(new URL(url, x.parentStyleSheet.href)).then((d) => x.cssText.replace(url, d)),
+				adresse(new URL(url, x.parentStyleSheet.href).href).then((d) => x.cssText.replace(url, d)),
 			);
 		}
 	}

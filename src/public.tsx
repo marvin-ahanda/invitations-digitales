@@ -57,6 +57,33 @@ invitations.get("/:code/apercu.jpg", async (c) => {
 	});
 });
 
+/** Le type d'une image posée par le propriétaire du site, lu dans ses premiers octets. Rien si c'est autre chose. */
+export const typeImage = (o: Uint8Array): string => {
+	const debutDe = String.fromCharCode(...o.subarray(0, 12));
+	return debutDe.startsWith("\u0089PNG")
+		? "image/png"
+		: /^RIFF[^]{4}WEBP$/.test(debutDe)
+			? "image/webp"
+			: "";
+};
+/** La photo du client, calque transparent posé entre le fond de l'affiche et ses textes. */
+invitations.get("/:code/photo.webp", async (c) => {
+	const e = await env.DB.prepare(
+		"SELECT publie, utilisateur_id, donnees FROM evenements e JOIN photos ON evenement_id = e.id WHERE code = ?",
+	)
+		.bind(c.req.param("code"))
+		.first<Pick<Evenement, "publie" | "utilisateur_id"> & { donnees: string }>();
+	if (!e || !visible(c, e)) {
+		return c.notFound();
+	}
+	const o = Uint8Array.fromBase64(e.donnees);
+	return c.body(o, 200, {
+		"Content-Type": typeImage(o),
+		// L'adresse contient la version de la photo.
+		"Cache-Control": e.publie ? "public, max-age=31536000, immutable" : "private, no-store",
+	});
+});
+
 invitations.get("/:code/agenda.ics", async (c) => {
 	const e = await lire(c);
 	if (!e) {

@@ -69,7 +69,7 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 		erreurs["nom_type"] = "Donnez un nom à votre événement.";
 	}
 	choisir("modele", MODELES);
-	// Un formulaire ouvert avant l'arrivée de ce choix ne l'envoie pas : l'enveloppe reste.
+	// Sans ce champ, l'ouverture d'un carton neuf reste.
 	if (f["ouverture"] !== undefined) {
 		choisir("ouverture", CLES);
 	}

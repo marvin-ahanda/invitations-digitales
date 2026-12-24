@@ -10,16 +10,18 @@ import { rendre } from "./rendre.mjs";
 /** La galerie montre un modèle sur 260 px de large au plus : le double suffit aux écrans fins. */
 const IMAGE = { largeur: 540, qualite: 46 },
 	SECOURS = { largeur: 270, qualite: 50 };
+/** Un cœur touche le bas de ce carton : il s'éteint sous le bord au lieu de s'étirer. */
+const ETEINTS = ["coeurs"];
 /** Le modèle que l'accueil montre avant et après la photo. */
 const SILHOUETTES = ["ocre"];
 // Sous le carton, son fond continue sur un huitième de plus : la galerie y pose « Recréer » sans rien cacher.
 const ENCODER = `
 import json, sys
 from concurrent.futures import ThreadPoolExecutor
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageFilter, ImageOps, ImageStat
 c = json.load(sys.stdin)
 L, H, PIED, BORD = 1080, 1920, 240, 24
-def prolonger(i):
+def prolonger(i, nom):
     bord = i.crop((0, H - BORD, L, H))
     envers = ImageOps.flip(bord)
     pied = Image.new("RGB", (L, PIED))
@@ -31,12 +33,18 @@ def prolonger(i):
     fondu.paste(masque, (0, 0))
     entier = Image.new("RGB", (L, H + PIED))
     entier.paste(i, (0, 0))
-    entier.paste(Image.composite(flou, pied, fondu), (0, H))
+    suite = Image.composite(flou, pied, fondu)
+    if nom in c["eteints"]:
+        fond = tuple(ImageStat.Stat(bord).median)
+        voile = Image.new("L", (L, PIED), 255)
+        voile.paste(Image.linear_gradient("L").resize((L, 96)), (0, 0))
+        suite = Image.composite(Image.new("RGB", (L, PIED), fond), suite, voile)
+    entier.paste(suite, (0, H))
     return entier
 def encoder(nom):
     i = Image.open(f"{c['source']}/{nom}.png").convert("RGB")
     if "-" not in nom:
-        i = prolonger(i)
+        i = prolonger(i, nom)
     for genre, r, plus in (("avif", c["image"], {"speed": 2, "subsampling": "4:2:0"}), ("webp", c["secours"], {"method": 6})):
         l = r["largeur"]
         i.resize((l, round(l * i.height / i.width)), Image.LANCZOS).save(f"{c['sortie']}/{nom}.{genre}", quality=r["qualite"], **plus)
@@ -54,6 +62,7 @@ execFileSync("python3", ["-c", ENCODER], {
 		source,
 		sortie,
 		noms: [...cles, ...SILHOUETTES.map((x) => `${x}-silhouette`)],
+		eteints: ETEINTS,
 		image: IMAGE,
 		secours: SECOURS,
 	}),
