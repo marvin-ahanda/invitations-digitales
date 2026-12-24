@@ -27,6 +27,7 @@ async function actualiser() {
 		if (r.ok && !r.redirected) {
 			apercu.innerHTML = await r.text();
 			habiller();
+			presenter();
 		}
 	} catch (error) {
 		if (error.name !== "AbortError") {
@@ -70,7 +71,12 @@ function habiller() {
 			s.classList.toggle(ton, modele.classList.contains(ton));
 		}
 	}
-	// À côté du formulaire, le grand aperçu joue l'ouverture qui vient d'être choisie.
+}
+habiller();
+
+/** À côté du formulaire, le grand aperçu joue l'ouverture qui vient d'être choisie. */
+function presenter() {
+	const modele = scene();
 	if (montree !== modele.dataset.cle) {
 		montree = modele.dataset.cle;
 		if (matchMedia("(min-width: 761px)").matches) {

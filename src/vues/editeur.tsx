@@ -1,9 +1,11 @@
 import { EXEMPLES } from "../exemples.ts";
 import type { Modele } from "../exemples.ts";
+import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
 import {
 	COULEURS,
 	etatPhoto,
+	exemple,
 	FUSEAUX,
 	IDEES_THEME,
 	MAX_COULEURS,
@@ -34,6 +36,96 @@ const NOMS_TYPES = [
 	"Inauguration",
 	"Levée de deuil",
 ];
+
+/**
+ * Ces listes sont les mêmes pour tout le monde. Dessinées une seule fois, au démarrage, elles ne prennent rien
+ * sur les 10 ms de calcul que l'offre gratuite accorde par visite. Les vignettes des ouvertures reçoivent les
+ * couleurs du carton dans le navigateur (public/js/editeur.js).
+ */
+const LISTES = {
+	affiches: (
+		<>
+			{Object.entries(EXEMPLES).map(([cle, x]) => (
+				<label>
+					<input type="radio" name="modele" value={x.e.modele} data-ouverture={x.e.ouverture} />
+					<ImageModele cle={cle} />
+					<span>{AFFICHES[cle].nom}</span>
+				</label>
+			))}
+		</>
+	).toString(),
+	decors: (
+		<>
+			{DECORS.map((m) => (
+				<label>
+					<input type="radio" name="modele" value={m} />
+					<img src={`/decors/${m}-mini.webp`} alt="" width="360" height="640" loading="lazy" />
+					<span>{nomModele(m)}</span>
+				</label>
+			))}
+		</>
+	).toString(),
+	ouvertures: (
+		<>
+			{CLES.map((cle) => (
+				<div>
+					<input type="radio" id={`ouverture-${cle}`} name="ouverture" value={cle} />
+					<div class="vitrine" inert>
+						<Ouverture e={exemple({ ouverture: cle })} invite={null} marque={`-${cle}`} />
+					</div>
+					<label for={`ouverture-${cle}`}>{lireOuverture(cle).nom}</label>
+				</div>
+			))}
+		</>
+	).toString(),
+	types: (
+		<>
+			{Object.entries(TYPES).map(([c, t]) => (
+				<option value={c}>{c === "autre" ? "Autre : je le nomme moi-même" : t.nom}</option>
+			))}
+		</>
+	).toString(),
+	nomsTypes: (
+		<>
+			{NOMS_TYPES.map((x) => (
+				<option value={x} />
+			))}
+		</>
+	).toString(),
+	idees: (
+		<>
+			{IDEES_THEME.map((x) => (
+				<button type="button" class={x.sobre ? undefined : "festif"} data-couleurs={x.couleurs}>
+					{x.nom}
+				</button>
+			))}
+		</>
+	).toString(),
+	couleurs: (
+		<>
+			{Object.entries(COULEURS).map(([c, x]) => (
+				<label>
+					<input type="checkbox" name="couleurs[]" value={c} />
+					<span style={`background:${x.teinte}`} />
+					{x.nom}
+				</label>
+			))}
+		</>
+	).toString(),
+	fuseaux: (
+		<>
+			{Object.entries(FUSEAUX).map(([c, n]) => (
+				<option value={c}>{n}</option>
+			))}
+		</>
+	).toString(),
+};
+const PHRASES = JSON.stringify(
+	Object.fromEntries(Object.entries(TYPES).map(([c, t]) => [c, t.phrase])),
+);
+/** Une de ces listes, avec les choix du client marqués. */
+const liste = (nom: keyof typeof LISTES, marque: "checked" | "selected", ...choix: Array<string>) =>
+	raw(choix.reduce((html, x) => html.replace(`value="${x}"`, `$& ${marque}=""`), LISTES[nom]));
 
 const LigneEtape = ({ x }: { x?: Etape }) => (
 	<div class="etape">
@@ -153,9 +245,7 @@ export function Editeur({
 					id="editeur"
 					novalidate
 					data-modifier={modifier ? "" : undefined}
-					data-phrases={JSON.stringify(
-						Object.fromEntries(Object.entries(TYPES).map(([c, t]) => [c, t.phrase])),
-					)}
+					data-phrases={PHRASES}
 				>
 					{photo && <input type="hidden" name="photo" value="1" />}
 					{!!e.photo_posee_le && (
@@ -181,38 +271,10 @@ export function Editeur({
 					<fieldset>
 						<legend>Le modèle</legend>
 						<Choix nom="modele" choisi={nomModele(e.modele)} ouvert={ouvert || !!erreurs["modele"]}>
-							<div class="modeles affiches">
-								{Object.entries(EXEMPLES).map(([cle, x]) => (
-									<label>
-										<input
-											type="radio"
-											name="modele"
-											value={x.e.modele}
-											checked={e.modele === x.e.modele}
-											data-ouverture={x.e.ouverture}
-										/>
-										<ImageModele cle={cle} />
-										<span>{AFFICHES[cle].nom}</span>
-									</label>
-								))}
-							</div>
+							<div class="modeles affiches">{liste("affiches", "checked", e.modele)}</div>
 							<details class="libres" open={DECORS.includes(e.modele)}>
 								<summary>Voir aussi {DECORS.length} décors libres, sans photo</summary>
-								<div class="modeles">
-									{DECORS.map((m) => (
-										<label>
-											<input type="radio" name="modele" value={m} checked={e.modele === m} />
-											<img
-												src={`/decors/${m}-mini.webp`}
-												alt=""
-												width="360"
-												height="640"
-												loading="lazy"
-											/>
-											<span>{nomModele(m)}</span>
-										</label>
-									))}
-								</div>
+								<div class="modeles">{liste("decors", "checked", e.modele)}</div>
 							</details>
 							{erreurs["modele"] && <p class="erreur-champ">{erreurs["modele"]}</p>}
 						</Choix>
@@ -234,23 +296,7 @@ export function Editeur({
 							choisi={lireOuverture(e.ouverture).nom}
 							ouvert={!!erreurs["ouverture"]}
 						>
-							<div class="ouvertures">
-								{CLES.map((cle) => (
-									<div>
-										<input
-											type="radio"
-											id={`ouverture-${cle}`}
-											name="ouverture"
-											value={cle}
-											checked={e.ouverture === cle}
-										/>
-										<div class="vitrine" inert>
-											<Ouverture e={{ ...e, ouverture: cle }} invite={null} marque={`-${cle}`} />
-										</div>
-										<label for={`ouverture-${cle}`}>{lireOuverture(cle).nom}</label>
-									</div>
-								))}
-							</div>
+							<div class="ouvertures">{liste("ouvertures", "checked", e.ouverture)}</div>
 							{erreurs["ouverture"] && <p class="erreur-champ">{erreurs["ouverture"]}</p>}
 						</Choix>
 						<div class="essayer">
@@ -284,11 +330,7 @@ export function Editeur({
 						<legend>Le texte du carton</legend>
 						<Champ nom="type" label="Type d'événement" erreur={erreurs["type"]}>
 							<select id="type" name="type">
-								{Object.entries(TYPES).map(([c, t]) => (
-									<option value={c} selected={e.type === c}>
-										{c === "autre" ? "Autre : je le nomme moi-même" : t.nom}
-									</option>
-								))}
+								{liste("types", "selected", e.type)}
 							</select>
 						</Champ>
 						<Champ
@@ -301,11 +343,7 @@ export function Editeur({
 							list="noms-types"
 							placeholder="Départ à la retraite"
 						/>
-						<datalist id="noms-types">
-							{NOMS_TYPES.map((x) => (
-								<option value={x} />
-							))}
-						</datalist>
+						<datalist id="noms-types">{raw(LISTES.nomsTypes)}</datalist>
 						<Champ
 							nom="age"
 							label="Âge ou nombre d'années"
@@ -379,34 +417,13 @@ export function Editeur({
 							placeholder="Blanc et or"
 						/>
 						<div class="idees" role="group" aria-label="Idées de thèmes">
-							{IDEES_THEME.map((x) => (
-								<button
-									type="button"
-									class={x.sobre ? undefined : "festif"}
-									data-couleurs={x.couleurs}
-								>
-									{x.nom}
-								</button>
-							))}
+							{raw(LISTES.idees)}
 						</div>
 						<div role="group" aria-labelledby="couleurs-titre">
 							<p class="etiquette" id="couleurs-titre">
 								Couleurs ({MAX_COULEURS} au maximum)
 							</p>
-							<div class="palette">
-								{Object.entries(COULEURS).map(([c, x]) => (
-									<label>
-										<input
-											type="checkbox"
-											name="couleurs[]"
-											value={c}
-											checked={e.couleurs.split(",").includes(c)}
-										/>
-										<span style={`background:${x.teinte}`} />
-										{x.nom}
-									</label>
-								))}
-							</div>
+							<div class="palette">{liste("couleurs", "checked", ...e.couleurs.split(","))}</div>
 							{erreurs["couleurs"] && <p class="erreur-champ">{erreurs["couleurs"]}</p>}
 						</div>
 					</fieldset>
@@ -462,11 +479,7 @@ export function Editeur({
 						/>
 						<Champ nom="fuseau" label="Fuseau horaire" erreur={erreurs["fuseau"]}>
 							<select id="fuseau" name="fuseau">
-								{Object.entries(FUSEAUX).map(([c, n]) => (
-									<option value={c} selected={e.fuseau === c}>
-										{n}
-									</option>
-								))}
+								{liste("fuseaux", "selected", e.fuseau)}
 							</select>
 						</Champ>
 						<label class="case large">

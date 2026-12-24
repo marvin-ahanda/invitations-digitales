@@ -20,7 +20,7 @@ import {
 	titreComplet,
 } from "./modele.ts";
 import type { Evenement, Invite, Ligne, Stats } from "./modele.ts";
-import { lireReglages } from "./reglages.ts";
+import { lireReglages, reglages, requeteReglages } from "./reglages.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { lireEvenement, lireInvite, lireListe, texte } from "./saisie.ts";
@@ -155,15 +155,17 @@ evenements.post("/apercu", async (c) => {
 });
 
 evenements.get("/nouveau", async (c) => {
-	const n = await db()
-		.prepare("SELECT COUNT(*) n FROM evenements WHERE utilisateur_id = ? AND date >= ?")
-		.bind(moi(c).id, jour())
-		.first<number>("n");
-	if (n! >= limites(moi(c).formule).evenements) {
+	const [aVenir, regles] = await db().batch([
+		db()
+			.prepare("SELECT COUNT(*) n FROM evenements WHERE utilisateur_id = ? AND date >= ?")
+			.bind(moi(c).id, jour()),
+		requeteReglages(),
+	]);
+	if ((aVenir.results[0] as { n: number }).n >= limites(moi(c).formule).evenements) {
 		return refusEvenement(c);
 	}
 	const modele = lireExemple(c.req.query("comme")),
-		r = await lireReglages();
+		r = reglages(regles);
 	return afficher(
 		c,
 		modele ? (
@@ -175,8 +177,9 @@ evenements.get("/nouveau", async (c) => {
 });
 evenements.post("/nouveau", (c) => enregistrer(c, null));
 evenements.get("/:code/modifier", async (c) => {
-	const e = await monEvenement(c);
-	return e ? afficher(c, <Editeur e={e} r={await lireReglages()} />) : c.notFound();
+	const [evenement, regles] = await db().batch([requeteEvenement(c), requeteReglages()]);
+	const e = evenement.results[0] as Evenement | undefined;
+	return e ? afficher(c, <Editeur e={e} r={reglages(regles)} />) : c.notFound();
 });
 evenements.post("/:code/modifier", async (c) => {
 	const e = await monEvenement(c);

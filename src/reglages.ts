@@ -10,11 +10,12 @@ export interface Reglages {
 /** Longueur permise pour chacun. */
 export const REGLAGES: Record<keyof Reglages, number> = { prix_photo: 40, paiement: 400 };
 
-export async function lireReglages(): Promise<Reglages> {
-	const { results } = await env.DB.prepare("SELECT cle, valeur FROM reglages").all<{
-		cle: string;
-		valeur: string;
-	}>();
-	const lus = new Map(results.map((x) => [x.cle, x.valeur]));
+export const requeteReglages = () => env.DB.prepare("SELECT cle, valeur FROM reglages");
+/** Les lignes de requeteReglages(), quand la page la joint à ses autres requêtes. */
+export function reglages({ results }: D1Result): Reglages {
+	const lus = new Map(
+		(results as Array<{ cle: string; valeur: string }>).map((x) => [x.cle, x.valeur]),
+	);
 	return { prix_photo: lus.get("prix_photo") ?? "", paiement: lus.get("paiement") ?? "" };
 }
+export const lireReglages = async () => reglages(await requeteReglages().all());
