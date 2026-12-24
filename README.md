@@ -136,9 +136,21 @@ Il n'y a pas encore de paiement : un compte passé en Pro le reste jusqu'à ce q
 | `src/modele.ts`      | Règles métier : formules, dates, fuseaux, numéros WhatsApp  |
 | `src/saisie.ts`      | Lecture et contrôle des formulaires et des listes importées |
 | `src/themes.ts`      | Les 6 décors et leurs couleurs                              |
+| `src/ouvertures/`    | Les 10 ouvertures : ce que l'invité touche                  |
 | `src/vues/`          | Écrans                                                      |
 | `public/`            | Styles, polices, décors et scripts du navigateur            |
 | `migrations/`        | Structure de la base                                        |
+
+## Ouvertures
+
+Chaque ouverture a deux fichiers dans `src/ouvertures/` : son dessin (`porte.tsx`) et son style, animations comprises (`porte.css`). Elles prennent leurs couleurs dans le décor du carton, et une page d'invité ne reçoit que le style de la sienne.
+
+Pour en ajouter une, créez ces deux fichiers et inscrivez-la dans `OUVERTURES` (`src/ouvertures/index.tsx`) : elle apparaît d'elle-même dans le formulaire. Pour la montrer sur l'accueil, ajoutez-lui un exemple dans `src/vues/accueil.tsx`. Le dessin suit quelques règles :
+
+- tout se mesure en `em` : 1 `em` vaut un dixième de la largeur du carton, sur un téléphone comme dans une vignette ;
+- `.depart` marque la place du carton dans l'objet, et `.sortie` reçoit sa copie. Celle-ci part de `translate(var(--dx), var(--dy)) scale(var(--k))` et finit sans transformation, à la place exacte du vrai carton ;
+- sans `.sortie`, le carton est derrière la scène dès le départ, comme pour la porte et le rideau. Il reçoit la classe `arrive-` suivie du nom de l'ouverture ;
+- la scène reçoit la classe `ouverte` au toucher, et disparaît quand toutes ses animations sont finies.
 
 ## Décors et images
 

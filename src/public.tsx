@@ -128,7 +128,7 @@ invitations.get("/:code/:jeton", async (c) => {
 	return l ? page(c, l.e, l.i) : c.notFound();
 });
 
-/** Signalé quand l'invité ouvre l'enveloppe : les robots d'aperçu de lien ne comptent pas. */
+/** Signalé quand l'invité ouvre son invitation : les robots d'aperçu de lien ne comptent pas. */
 invitations.post("/:code/:jeton/vu", async (c) => {
 	await env.DB.prepare(
 		`UPDATE invites SET vu_le = ? WHERE jeton = ? AND vu_le IS NULL

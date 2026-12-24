@@ -1,0 +1,177 @@
+/* Les pages ont les proportions du carton : la dernière, c'est lui. */
+.o-livre .livre {
+	font-size: min(1em, 4.4cqh);
+	left: calc(50% - 3em);
+	top: calc(50% - 50px * var(--texte) - 5.2em);
+	width: 6em;
+	height: 10.46em;
+	perspective: 30em;
+	perspective-origin: 50% 45%;
+}
+.o-livre .ombre {
+	left: -0.9em;
+	top: 9.7em;
+	width: 7.8em;
+	height: 1.6em;
+	background: radial-gradient(closest-side, #0009, #0000);
+}
+.o-livre .dos {
+	inset: 0 -0.1em -0.12em 0;
+	border-radius: 0.12em 0.2em 0.2em 0.12em;
+	background: var(--nuit);
+}
+.o-livre .tranche {
+	inset: 0.12em 0 0.04em 0.08em;
+	border-radius: 0.05em 0.12em 0.12em 0.05em;
+	background: repeating-linear-gradient(90deg, #e9dcc0 0 0.03em, #cdbb94 0.03em 0.06em);
+}
+.o-livre .page,
+.o-livre .depart {
+	inset: 0.12em 0.16em 0.1em 0.08em;
+}
+.o-livre .page {
+	visibility: hidden;
+	border-radius: 0.05em 0.12em 0.12em 0.05em;
+	background: linear-gradient(90deg, #c9b48a, #f3e9d3 9%, #fffaf0 40%, #f8f0df);
+	transform-origin: 0 50%;
+}
+.o-livre .couverture {
+	inset: 0;
+	transform-origin: 0 50%;
+	transform-style: preserve-3d;
+}
+.o-livre .plat,
+.o-livre .garde {
+	inset: 0;
+	overflow: hidden;
+	border-radius: 0.12em 0.24em 0.24em 0.12em;
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+}
+.o-livre .plat {
+	background:
+		linear-gradient(105deg, #0000 30%, #fff2 46%, #0000 62%),
+		radial-gradient(circle at 60% 40%, var(--clair), var(--velours) 55%, var(--sombre));
+	box-shadow: inset 0 0 0.35em #0006;
+}
+.o-livre .garde {
+	background:
+		linear-gradient(90deg, #0000 80%, #0006),
+		var(--decor) center / cover;
+	transform: rotateY(180deg);
+	box-shadow: inset 0 0 0 0.18em var(--velours);
+}
+.o-livre .mors {
+	inset: 0 auto 0 0;
+	width: 0.62em;
+	background: linear-gradient(90deg, #0006, #fff2 30%, #0000 62%, #0007 88%, #0002);
+}
+.o-livre .cadre {
+	inset: 0.5em 0.5em 0.5em 0.95em;
+	border: 0.07em solid var(--metal);
+	outline: 0.028em solid var(--metal);
+	outline-offset: -0.24em;
+}
+.o-livre .coin {
+	right: 0;
+	top: 0;
+	width: 1.7em;
+	height: 1.7em;
+	fill: var(--metal);
+	filter: drop-shadow(0 0.04em 0.06em #0008);
+}
+.o-livre .coin.bas {
+	top: auto;
+	bottom: 0;
+	transform: scaleY(-1);
+}
+.o-livre .rivet {
+	fill: var(--metal-sombre);
+}
+.o-livre .ecusson {
+	left: calc(50% + 0.22em - 1.6em);
+	top: calc(50% - 1.6em);
+	width: 3.2em;
+	height: 3.2em;
+	border: 0.07em solid var(--metal);
+	outline: 0.028em solid var(--metal);
+	outline-offset: 0.13em;
+	border-radius: 50%;
+	background: radial-gradient(circle at 40% 30%, #fff2, #0003);
+	color: var(--metal);
+}
+.o-livre .ecusson .sigle {
+	inset: 0.3em;
+}
+.o-livre .dorure {
+	left: calc(50% + 0.22em - 1.2em);
+	width: 2.4em;
+	height: 0.42em;
+	background:
+		radial-gradient(circle at 50% 50%, var(--metal) 0.12em, #0000 0.14em),
+		linear-gradient(90deg, #0000, var(--metal) 40%, #0000 44%, #0000 56%, var(--metal) 60%, #0000)
+			center / 100% 0.045em no-repeat;
+}
+.o-livre .dorure.haut {
+	top: 2em;
+}
+.o-livre .dorure.bas {
+	bottom: 2em;
+}
+
+.o-livre:not(.ouverte) .couverture {
+	animation: livre-baille 4s ease-in-out infinite;
+}
+@keyframes livre-baille {
+	0%,
+	55%,
+	100% {
+		transform: none;
+	}
+	78% {
+		transform: rotateY(-9deg);
+	}
+}
+.o-livre.ouverte :is(.ombre, .dos, .tranche, .plat, .garde) {
+	animation: effacer 0.45s 1.95s forwards;
+}
+.o-livre.ouverte .couverture {
+	z-index: 6;
+	animation: livre-tourne 1.15s 0.12s cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+.o-livre.ouverte .page {
+	visibility: visible;
+	z-index: 5;
+	animation:
+		livre-tourne 0.95s 0.42s cubic-bezier(0.5, 0, 0.3, 1) both,
+		effacer 0.45s 1.95s forwards;
+}
+.o-livre.ouverte .n2 {
+	z-index: 4;
+	animation-delay: 0.6s, 1.95s;
+}
+.o-livre.ouverte .n3 {
+	z-index: 3;
+	animation-delay: 0.78s, 1.95s;
+}
+@keyframes livre-tourne {
+	to {
+		transform: rotateY(-172deg);
+	}
+}
+.o-livre.ouverte .sortie {
+	animation: livre-carte 0.95s 1.75s cubic-bezier(0.55, 0, 0.2, 1) both;
+}
+@keyframes livre-carte {
+	0% {
+		z-index: 2;
+		transform: translate(var(--dx), var(--dy)) scale(var(--k));
+	}
+	1% {
+		z-index: 7;
+	}
+	100% {
+		z-index: 7;
+		transform: none;
+	}
+}

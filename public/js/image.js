@@ -107,21 +107,20 @@ export async function carre(carte) {
 	return enJpeg(c, 0.82);
 }
 
-for (const b of document.querySelectorAll("[data-telecharger]")) {
-	b.addEventListener("click", async () => {
-		b.disabled = true;
-		const texte = b.textContent;
-		try {
-			const carte = document.querySelector("[data-image]");
-			const url = URL.createObjectURL(await enJpeg((await dessiner(carte)).toile, 0.92));
-			Object.assign(document.createElement("a"), { href: url, download: "invitation.jpg" }).click();
-			setTimeout(() => URL.revokeObjectURL(url), 30_000);
-		} catch {
-			b.textContent = "L'image n'a pas pu être créée";
-			setTimeout(() => {
-				b.textContent = texte;
-			}, 3000);
-		}
-		b.disabled = false;
-	});
+/** Enregistre l'image du carton affiché. */
+export async function telecharger(bouton) {
+	const texte = bouton.textContent;
+	bouton.disabled = true;
+	try {
+		const { toile } = await dessiner(document.querySelector("[data-image]"));
+		const url = URL.createObjectURL(await enJpeg(toile, 0.92));
+		Object.assign(document.createElement("a"), { href: url, download: "invitation.jpg" }).click();
+		setTimeout(() => URL.revokeObjectURL(url), 30_000);
+	} catch {
+		bouton.textContent = "L'image n'a pas pu être créée";
+		setTimeout(() => {
+			bouton.textContent = texte;
+		}, 3000);
+	}
+	bouton.disabled = false;
 }

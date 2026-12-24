@@ -2,6 +2,7 @@ import { raw } from "hono/html";
 import { encode } from "uqr";
 import { dateLongue, debut, heureLongue, programme } from "../modele.ts";
 import type { Evenement, Invite } from "../modele.ts";
+import { Ouverture, styleOuverture } from "../ouvertures/index.tsx";
 import type { Erreurs } from "../saisie.ts";
 import { lireModele } from "../themes.ts";
 import { Carte, styleTheme } from "./carte.tsx";
@@ -75,26 +76,14 @@ export function Carton({
 					/>
 					<meta property="og:type" content="website" />
 					<noscript>
-						<style>{".enveloppe{display:none}"}</style>
+						<style>{".ouverture{display:none}"}</style>
 					</noscript>
+					{!direct && <style>{raw(styleOuverture(e.ouverture))}</style>}
 					<script src="/js/carton.js" type="module" />
 				</>
 			}
 		>
-			{!direct && (
-				<div class="enveloppe" id="enveloppe">
-					<button type="button" id="ouvrir" data-vu={i ? `/i/${e.code}/${i.jeton}/vu` : undefined}>
-						<span class="pli">
-							<span class="papier" />
-							<span class="devant" />
-							<span class="rabat" />
-							<span class="cachet" />
-						</span>
-						<span class="destinataire">{i ? i.nom : "Une invitation pour vous"}</span>
-						<span class="consigne">Touchez pour ouvrir</span>
-					</button>
-				</div>
-			)}
+			{!direct && <Ouverture e={e} invite={i} />}
 			{!e.publie && (
 				<p class="bandeau">
 					Brouillon : les invités ne voient pas encore cette page. <a href={retour}>Retour</a>

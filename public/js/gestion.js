@@ -1,4 +1,8 @@
-import { carre } from "./image.js";
+import { carre, telecharger } from "./image.js";
+
+for (const b of document.querySelectorAll("[data-telecharger]")) {
+	b.addEventListener("click", () => telecharger(b));
+}
 
 for (const b of document.querySelectorAll("[data-copier]")) {
 	b.addEventListener("click", async () => {

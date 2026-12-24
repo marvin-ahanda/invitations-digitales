@@ -20,6 +20,8 @@ export interface Evenement {
 	code: string;
 	type: string;
 	modele: string;
+	/** Ce que l'invité touche pour découvrir son carton (src/ouvertures). */
+	ouverture: string;
 	surtitre: string;
 	titre: string;
 	phrase: string;
@@ -307,6 +309,7 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		code: "",
 		type: "mariage",
 		modele: "hibiscus-foret",
+		ouverture: "enveloppe",
 		surtitre: "",
 		titre: "Vos noms",
 		phrase: TYPES["mariage"].phrase,

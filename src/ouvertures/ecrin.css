@@ -1,0 +1,287 @@
+.o-ecrin .ecrin {
+	left: calc(50% - 3.5em);
+	top: calc(47% - 2.8em);
+	width: 7em;
+	height: 5.6em;
+}
+.o-ecrin .ombre {
+	left: -0.8em;
+	top: 4.8em;
+	width: 8.6em;
+	height: 1.8em;
+	background: radial-gradient(closest-side, #000a, #0000);
+}
+.o-ecrin .couvercle,
+.o-ecrin .socle {
+	left: 0;
+	width: 100%;
+	background:
+		radial-gradient(70% 60% at 32% 16%, #fff3, #0000),
+		linear-gradient(var(--clair), var(--velours) 40%, var(--sombre));
+}
+.o-ecrin .couvercle {
+	z-index: 6;
+	top: 0;
+	height: 3em;
+	border-radius: 1.5em 1.5em 0.1em 0.1em / 1.2em 1.2em 0.1em 0.1em;
+	box-shadow:
+		inset 0 -0.13em 0 var(--metal),
+		inset 0 -0.2em 0 var(--metal-sombre),
+		inset 0 0 0.6em #0005;
+	transform-origin: 50% 100%;
+}
+.o-ecrin .socle {
+	z-index: 5;
+	top: 3em;
+	height: 2.6em;
+	border-radius: 0.1em 0.1em 1em 1em / 0.1em 0.1em 0.8em 0.8em;
+	background: linear-gradient(var(--velours), var(--sombre) 60%, var(--nuit));
+	box-shadow:
+		inset 0 0.13em 0 var(--metal-clair),
+		inset 0 0.22em 0 var(--metal-sombre),
+		inset 0 0 0.6em #0006;
+}
+.o-ecrin .ecusson {
+	left: calc(50% - 0.95em);
+	top: 0.42em;
+	width: 1.9em;
+	height: 1.9em;
+	border: 0.05em solid var(--metal);
+	border-radius: 50%;
+	color: var(--metal);
+}
+.o-ecrin .ecusson .sigle {
+	inset: 0.1em;
+}
+.o-ecrin .fermoir {
+	left: calc(50% - 0.5em);
+	bottom: -0.42em;
+	width: 1em;
+	height: 0.72em;
+	border-radius: 0.12em 0.12em 0.36em 0.36em;
+	background:
+		radial-gradient(
+			circle at 50% 56%,
+			var(--metal-clair) 0.09em,
+			var(--metal-sombre) 0.1em 0.17em,
+			#0000 0.18em
+		),
+		linear-gradient(var(--metal-clair), var(--metal) 45%, var(--metal-sombre));
+	box-shadow: 0 0.06em 0.12em #0008;
+}
+.o-ecrin .satin {
+	left: 0.06em;
+	bottom: 2.5em;
+	width: 6.88em;
+	height: 4.9em;
+	border-radius: 1.2em 1.2em 0 0;
+	border: 0.36em solid var(--sombre);
+	border-bottom: 0;
+	background:
+		radial-gradient(circle, #a88f6a 0.05em, #0000 0.08em) 0 0 / 1.24em 1.24em,
+		linear-gradient(45deg, #0000 47%, #b79f7a55 50%, #0000 53%) 0 0 / 1.24em 1.24em,
+		linear-gradient(-45deg, #0000 47%, #b79f7a55 50%, #0000 53%) 0 0 / 1.24em 1.24em,
+		linear-gradient(#fffaf0, #f3e7d2 60%, #cdb893);
+	box-shadow:
+		inset 0 0 0 0.07em var(--metal),
+		inset 0 0 0.7em #6b4a2066;
+	transform: scaleY(0);
+	transform-origin: 50% 100%;
+}
+.o-ecrin .coussin {
+	left: 0.6em;
+	top: 2.45em;
+	width: 5.8em;
+	height: 1.3em;
+	border-radius: 50% 50% 0 0 / 70% 70% 0 0;
+	background: radial-gradient(60% 90% at 50% 10%, #fffaf0, #eadbc0 60%, #bfa67c);
+	visibility: hidden;
+}
+.o-ecrin .bijou {
+	left: calc(50% - 1.2em);
+	top: 0.2em;
+	width: 2.4em;
+	height: 3.12em;
+	visibility: hidden;
+}
+.o-ecrin .anneau {
+	fill: none;
+	stroke: var(--metal);
+	stroke-width: 8;
+}
+.o-ecrin .anneau.sombre {
+	stroke: var(--metal-sombre);
+}
+.o-ecrin .anneau.clair {
+	stroke: var(--metal-clair);
+	stroke-width: 2;
+}
+.o-ecrin .griffe {
+	fill: none;
+	stroke: var(--metal);
+	stroke-width: 1.6;
+}
+.o-ecrin .pierre {
+	transform-origin: 50px 70px;
+}
+/* Une bague pour une union ; pour les autres fêtes, une pierre posée sur le coussin. */
+.o-ecrin:not(.union) .anneau,
+.o-ecrin:not(.union) .griffe {
+	display: none;
+}
+.o-ecrin:not(.union) .pierre {
+	transform: translateY(26px) scale(1.12);
+}
+.o-ecrin .depart {
+	left: calc(50% - 0.5em);
+	top: -0.1em;
+	width: 1em;
+	height: 1.78em;
+}
+.o-ecrin .etincelle {
+	left: calc(50% - 2.2em);
+	top: -1.55em;
+	width: 4.4em;
+	height: 4.4em;
+	background: #fff;
+	clip-path: polygon(
+		50% 0,
+		53% 45%,
+		66% 34%,
+		55% 47%,
+		100% 50%,
+		55% 53%,
+		66% 66%,
+		53% 55%,
+		50% 100%,
+		47% 55%,
+		34% 66%,
+		45% 53%,
+		0 50%,
+		45% 47%,
+		34% 34%,
+		47% 45%
+	);
+	transform: scale(0);
+}
+.o-ecrin .halo {
+	left: calc(50% - 7em);
+	top: -6.3em;
+	width: 14em;
+	height: 14em;
+	background: radial-gradient(closest-side, #fff, #fffc 18%, #fff6 40%, #fff0);
+	transform: scale(0);
+}
+
+.o-ecrin:not(.ouverte) .couvercle {
+	animation: ecrin-soupire 3.8s ease-in-out infinite;
+}
+@keyframes ecrin-soupire {
+	0%,
+	60%,
+	100% {
+		transform: none;
+	}
+	80% {
+		transform: translateY(-0.1em);
+	}
+}
+/* Une charnière vue de face : le devant monte et s'aplatit pendant que l'intérieur se dresse (sinus et cosinus de l'angle). */
+.o-ecrin.ouverte .couvercle {
+	animation: ecrin-devant 0.85s 0.12s linear both;
+}
+@keyframes ecrin-devant {
+	25% {
+		transform: translateY(-1.2em) scaleY(0.966);
+	}
+	50% {
+		transform: translateY(-3.3em) scaleY(0.707);
+	}
+	75% {
+		transform: translateY(-4.45em) scaleY(0.309);
+	}
+	100% {
+		transform: translateY(-4.75em) scaleY(0);
+	}
+}
+.o-ecrin.ouverte .satin {
+	animation:
+		ecrin-dedans 0.85s 0.12s linear both,
+		ecrin-part 0.55s 1.45s ease-in forwards;
+}
+@keyframes ecrin-dedans {
+	0% {
+		transform: scaleY(0);
+	}
+	25% {
+		transform: scaleY(0.259);
+	}
+	50% {
+		transform: scaleY(0.707);
+	}
+	75% {
+		transform: scaleY(0.951);
+	}
+	100% {
+		transform: none;
+	}
+}
+.o-ecrin.ouverte :is(.coussin, .bijou) {
+	visibility: visible;
+}
+.o-ecrin.ouverte :is(.coussin, .bijou, .socle, .ombre) {
+	animation: ecrin-part 0.55s 1.45s ease-in forwards;
+}
+@keyframes ecrin-part {
+	to {
+		translate: 0 9em;
+		opacity: 0;
+	}
+}
+.o-ecrin.ouverte .etincelle {
+	z-index: 8;
+	animation: ecrin-etincelle 0.95s 0.8s ease-in-out both;
+}
+@keyframes ecrin-etincelle {
+	0% {
+		transform: scale(0) rotate(-40deg);
+	}
+	45% {
+		transform: scale(1.15) rotate(10deg);
+	}
+	100% {
+		transform: scale(0) rotate(50deg);
+	}
+}
+.o-ecrin.ouverte .halo {
+	animation: ecrin-halo 1.35s 0.95s ease-out both;
+}
+@keyframes ecrin-halo {
+	0% {
+		transform: scale(0);
+	}
+	40% {
+		transform: scale(1);
+		opacity: 1;
+	}
+	100% {
+		transform: scale(2.4);
+		opacity: 0;
+	}
+}
+.o-ecrin.ouverte .sortie {
+	z-index: 7;
+	animation: ecrin-carte 1.25s 1.12s cubic-bezier(0.45, 0, 0.15, 1) both;
+}
+@keyframes ecrin-carte {
+	0% {
+		transform: translate(var(--dx), var(--dy)) scale(var(--k));
+		opacity: 0;
+	}
+	18% {
+		opacity: 1;
+	}
+	100% {
+		transform: none;
+	}
+}

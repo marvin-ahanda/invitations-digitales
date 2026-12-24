@@ -1,25 +1,30 @@
-import "./image.js";
+import { ouvrir } from "./ouverture.js";
 
-const enveloppe = document.getElementById("enveloppe");
-if (enveloppe) {
-	const bouton = document.getElementById("ouvrir"),
-		suite = document.querySelector("main");
+const scene = document.querySelector(".ouverture");
+if (scene && CSS.supports("width: 1cqw")) {
+	const page = document.querySelector("main");
 	document.body.style.overflow = "hidden";
-	suite.inert = true;
-	bouton.focus({ preventScroll: true });
-	bouton.addEventListener(
-		"click",
-		() => {
-			enveloppe.classList.add("ouverte");
+	page.inert = true;
+	scene.querySelector("button").focus({ preventScroll: true });
+	const carte = page.querySelector(".carte");
+	const jouer = async () => {
+		const premiere = !scene.classList.contains("ouverte");
+		scrollTo(0, 0);
+		if (premiere && scene.dataset.vu) {
+			fetch(scene.dataset.vu, { method: "POST", keepalive: true }).catch(() => {});
+		}
+		await ouvrir(scene, carte);
+		if (premiere) {
 			document.body.style.overflow = "";
-			suite.inert = false;
-			if (bouton.dataset.vu) {
-				fetch(bouton.dataset.vu, { method: "POST", keepalive: true }).catch(() => {});
-			}
-			setTimeout(() => enveloppe.remove(), 1500);
-		},
-		{ once: true },
-	);
+			page.inert = false;
+			page.tabIndex = -1;
+			page.focus({ preventScroll: true });
+		}
+	};
+	scene.addEventListener("click", jouer);
+	if (scene.dataset.cle === "grattage") {
+		void import("./grattage.js").then(({ gratter }) => gratter(scene, carte, jouer));
+	}
 }
 
 const compte = document.getElementById("compte");
@@ -35,3 +40,7 @@ if (compte) {
 	battre();
 	setInterval(battre, 10_000);
 }
+
+// Le dessin de l'image n'est chargé que pour qui la garde.
+const garder = document.querySelector("[data-telecharger]");
+garder.addEventListener("click", async () => (await import("./image.js")).telecharger(garder));

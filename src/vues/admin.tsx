@@ -11,6 +11,7 @@ import {
 	TYPES,
 } from "../modele.ts";
 import type { Evenement, Stats } from "../modele.ts";
+import { lireOuverture } from "../ouvertures/index.tsx";
 import { lireModele } from "../themes.ts";
 import { Carte } from "./carte.tsx";
 import { Pages, s, statut } from "./gestion.tsx";
@@ -178,6 +179,7 @@ export function FicheEvenement({ e, s: st }: { e: Evenement & Client; s: Stats }
 		["Référence", e.code],
 		["Type d'événement", TYPES[e.type].nom],
 		["Décor", `${theme.nom} ${variante.nom}`],
+		["Ouverture", lireOuverture(e.ouverture).nom],
 		["Qui invite", e.surtitre],
 		["Noms ou titre", e.titre],
 		["Phrase d'invitation", e.phrase],

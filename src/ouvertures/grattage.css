@@ -1,0 +1,219 @@
+.o-grattage .plateau {
+	--u: min(1em, 4.3cqh);
+	--l: calc(var(--u) * 6.3);
+	--h: calc(var(--u) * 11.2);
+	--x: calc(50% - var(--l) / 2);
+	--y: calc(50% - 54px * var(--texte) - var(--h) / 2);
+}
+.o-grattage .toucher {
+	touch-action: none;
+}
+.o-grattage .feuille,
+.o-grattage .depart {
+	left: var(--x);
+	top: var(--y);
+	width: var(--l);
+	height: var(--h);
+}
+.o-grattage .ticket {
+	left: calc(var(--x) - 0.22em);
+	top: calc(var(--y) - 0.22em);
+	width: calc(var(--l) + 0.44em);
+	height: calc(var(--h) + 0.44em);
+	border-radius: 0.34em;
+	background: linear-gradient(var(--clair), var(--velours) 30%, var(--sombre));
+	box-shadow: 0 0.35em 0.9em #0008;
+}
+.o-grattage .ombre {
+	left: calc(var(--x) - 0.6em);
+	top: calc(var(--y) + var(--h) - 0.5em);
+	width: calc(var(--l) + 1.2em);
+	height: 1.6em;
+	background: radial-gradient(closest-side, #0008, #0000);
+}
+.o-grattage .feuille {
+	overflow: hidden;
+}
+.o-grattage stop.metal {
+	stop-color: var(--metal);
+}
+.o-grattage stop.clair {
+	stop-color: var(--metal-clair);
+}
+.o-grattage .vagues {
+	fill: none;
+	stroke: var(--metal-sombre);
+	stroke-width: 0.35;
+	opacity: 0.55;
+}
+.o-grattage .filet {
+	fill: none;
+	stroke: var(--metal-nuit);
+	stroke-width: 0.7;
+	opacity: 0.75;
+}
+.o-grattage .rond {
+	fill: var(--metal-clair);
+}
+.o-grattage .feuille .sigle {
+	fill: var(--metal-nuit);
+}
+.o-grattage .trait {
+	fill: none;
+	stroke: #000;
+	stroke-width: 13.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-dasharray: 1 2;
+	stroke-dashoffset: 1.1;
+}
+/* Tracé par le doigt : il se voit tout de suite. */
+.o-grattage .trait.main {
+	stroke-dasharray: none;
+	stroke-width: 19;
+}
+.o-grattage .piece {
+	left: calc(var(--x) - 1em);
+	top: calc(var(--y) - 1em);
+	width: 2em;
+	height: 2em;
+	filter: drop-shadow(0 0.12em 0.14em #0009);
+	opacity: 0;
+}
+.o-grattage .piece .metal {
+	fill: var(--metal);
+}
+.o-grattage .piece .filet {
+	stroke: var(--metal-sombre);
+	stroke-width: 4;
+}
+.o-grattage .etoile {
+	fill: var(--metal-sombre);
+}
+
+.o-grattage:not(.ouverte) .piece {
+	animation: grattage-invite 4.6s 0.8s ease-in-out infinite;
+}
+@keyframes grattage-invite {
+	0%,
+	100% {
+		opacity: 0;
+		transform: translate(calc(var(--l) * 0.92), calc(var(--h) * 0.98));
+	}
+	14%,
+	72% {
+		opacity: 1;
+	}
+	14%,
+	34%,
+	54% {
+		transform: translate(calc(var(--l) * 0.62), calc(var(--h) * 0.9));
+	}
+	24%,
+	44%,
+	64% {
+		transform: translate(calc(var(--l) * 0.84), calc(var(--h) * 0.84));
+	}
+}
+.o-grattage.ouverte .trait:not(.main) {
+	animation: grattage-trait 1.5s 0.25s linear both;
+}
+@keyframes grattage-trait {
+	0% {
+		stroke-dashoffset: 1;
+	}
+	100% {
+		stroke-dashoffset: 0;
+	}
+}
+.o-grattage.ouverte .piece {
+	animation: grattage-piece 1.5s 0.25s linear both;
+}
+/* Mêmes points que le tracé de grattage.tsx. */
+@keyframes grattage-piece {
+	0%,
+	94% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+	0% {
+		transform: translate(calc(var(--l) * -0.005), calc(var(--h) * 0.027));
+	}
+	6.2% {
+		transform: translate(calc(var(--l) * 0.975), calc(var(--h) * 0.082));
+	}
+	12.2% {
+		transform: translate(calc(var(--l) * 0.014), calc(var(--h) * 0.149));
+	}
+	18.7% {
+		transform: translate(calc(var(--l) * 1.028), calc(var(--h) * 0.211));
+	}
+	25.3% {
+		transform: translate(calc(var(--l) * -0.03), calc(var(--h) * 0.267));
+	}
+	32% {
+		transform: translate(calc(var(--l) * 1.027), calc(var(--h) * 0.314));
+	}
+	38.4% {
+		transform: translate(calc(var(--l) * 0.004), calc(var(--h) * 0.395));
+	}
+	44.8% {
+		transform: translate(calc(var(--l) * 1.022), calc(var(--h) * 0.434));
+	}
+	51.1% {
+		transform: translate(calc(var(--l) * 0.022), calc(var(--h) * 0.514));
+	}
+	57.1% {
+		transform: translate(calc(var(--l) * 0.982), calc(var(--h) * 0.555));
+	}
+	62.9% {
+		transform: translate(calc(var(--l) * 0.053), calc(var(--h) * 0.601));
+	}
+	68.5% {
+		transform: translate(calc(var(--l) * 0.957), calc(var(--h) * 0.667));
+	}
+	74.7% {
+		transform: translate(calc(var(--l) * -0.021), calc(var(--h) * 0.719));
+	}
+	81.2% {
+		transform: translate(calc(var(--l) * 1.006), calc(var(--h) * 0.799));
+	}
+	87.7% {
+		transform: translate(calc(var(--l) * -0.017), calc(var(--h) * 0.849));
+	}
+	93.9% {
+		transform: translate(calc(var(--l) * 0.977), calc(var(--h) * 0.901));
+	}
+	100% {
+		transform: translate(calc(var(--l) * 0.015), calc(var(--h) * 0.949));
+	}
+}
+.o-grattage.ouverte .feuille {
+	animation: effacer 0.3s 1.65s both;
+}
+.o-grattage.ouverte :is(.ticket, .ombre) {
+	animation: effacer 0.5s 1.9s both;
+}
+.o-grattage.ouverte .sortie {
+	animation: grattage-carte 0.9s 1.8s cubic-bezier(0.55, 0, 0.2, 1) both;
+}
+@keyframes grattage-carte {
+	0% {
+		transform: translate(var(--dx), var(--dy)) scale(var(--k));
+	}
+}
+/* Au repos, le carton attend sous la feuille pour qui gratte avec le doigt. */
+.o-grattage .sortie {
+	transform: translate(var(--dx), var(--dy)) scale(var(--k));
+}
+.o-grattage.ouverte .sortie {
+	transform: none;
+}
+.o-grattage.main .piece {
+	display: none;
+}
+.o-grattage.main.ouverte :is(.feuille, .ticket, .ombre, .fond, .sortie) {
+	animation-delay: 0.1s;
+}

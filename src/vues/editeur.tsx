@@ -1,5 +1,6 @@
 import { FUSEAUX, programme, TYPES } from "../modele.ts";
 import type { Etape, Evenement } from "../modele.ts";
+import { CLES, lireOuverture, Ouverture } from "../ouvertures/index.tsx";
 import type { Erreurs } from "../saisie.ts";
 import { THEMES } from "../themes.ts";
 import { Carte } from "./carte.tsx";
@@ -28,6 +29,19 @@ const LigneEtape = ({ x }: { x?: Etape }) => (
 	</div>
 );
 
+/** Le carton et, repliée à côté, la scène de l'invité : public/js/editeur.js la joue. */
+export function Apercu({ e }: { e: Evenement }) {
+	const x = { ...e, titre: e.titre || "Vos noms", lieu: e.lieu || "Votre lieu" };
+	return (
+		<>
+			<Carte e={x} />
+			<template>
+				<Ouverture e={x} invite={{ nom: "Nom de l'invité", jeton: "" }} />
+			</template>
+		</>
+	);
+}
+
 export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }) {
 	const etapes = programme(e),
 		modifier = !!e.code;
@@ -45,7 +59,11 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 		</Champ>
 	);
 	return (
-		<Page titre={modifier ? "Modifier le carton" : "Nouveau carton"} scripts={["editeur"]}>
+		<Page
+			titre={modifier ? "Modifier le carton" : "Nouveau carton"}
+			scripts={["editeur"]}
+			tete={<link rel="stylesheet" href="/ouvertures.css" />}
+		>
 			<div class="editeur">
 				<form
 					method="post"
@@ -87,6 +105,39 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 							</div>
 						))}
 						{erreurs["modele"] && <p class="erreur-champ">{erreurs["modele"]}</p>}
+					</fieldset>
+
+					<fieldset class="ouvertures">
+						<legend>L'ouverture</legend>
+						<p>
+							Ce que vos invités touchent pour découvrir le carton.
+							<span class="conseil">
+								{" "}
+								Pour un hommage, l'enveloppe, la porte, le livre et la fleur restent les plus
+								sobres.
+							</span>
+						</p>
+						{CLES.map((cle) => (
+							<div>
+								<input
+									type="radio"
+									id={`ouverture-${cle}`}
+									name="ouverture"
+									value={cle}
+									checked={e.ouverture === cle}
+								/>
+								<div class="vitrine" inert>
+									<Ouverture e={{ ...e, ouverture: cle }} invite={null} marque={`-${cle}`} />
+								</div>
+								<label for={`ouverture-${cle}`}>{lireOuverture(cle).nom}</label>
+							</div>
+						))}
+						<div class="essayer">
+							<button type="button" class="bouton second" id="essayer">
+								Essayer comme un invité
+							</button>
+						</div>
+						{erreurs["ouverture"] && <p class="erreur-champ">{erreurs["ouverture"]}</p>}
 					</fieldset>
 
 					<fieldset class="grille">
@@ -258,10 +309,18 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 				</form>
 				<aside aria-label="Aperçu du carton">
 					<div id="apercu">
-						<Carte e={{ ...e, titre: e.titre || "Vos noms", lieu: e.lieu || "Votre lieu" }} />
+						<Apercu e={e} />
 					</div>
 				</aside>
 			</div>
+			<dialog id="essai" aria-label="Essai de l'ouverture">
+				<form method="dialog">
+					<button class="bouton second petit">Fermer</button>
+				</form>
+				<button type="button" class="bouton" id="rejouer">
+					Rejouer
+				</button>
+			</dialog>
 		</Page>
 	);
 }

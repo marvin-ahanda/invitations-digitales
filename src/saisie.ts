@@ -1,4 +1,5 @@
 /** Lecture et contrôle des formulaires. */
+import { CLES } from "./ouvertures/index.tsx";
 import { MODELES } from "./themes.ts";
 import { exemple, FUSEAUX, sansAccents, TYPES } from "./modele.ts";
 import type { Etape, Evenement } from "./modele.ts";
@@ -47,7 +48,7 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 		}
 		(e as unknown as Record<string, string>)[cle] = s.slice(0, max);
 	}
-	const choisir = (cle: "type" | "modele" | "fuseau", permis: Array<string>) => {
+	const choisir = (cle: "type" | "modele" | "ouverture" | "fuseau", permis: Array<string>) => {
 		const s = texte(f, cle);
 		if (permis.includes(s)) {
 			e[cle] = s;
@@ -57,6 +58,10 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 	};
 	choisir("type", Object.keys(TYPES));
 	choisir("modele", MODELES);
+	// Un formulaire ouvert avant l'arrivée de ce choix ne l'envoie pas : l'enveloppe reste.
+	if (f["ouverture"] !== undefined) {
+		choisir("ouverture", CLES);
+	}
 	choisir("fuseau", Object.keys(FUSEAUX));
 	if (!e.titre) {
 		erreurs["titre"] = "Indiquez les noms ou le titre.";

@@ -8,5 +8,10 @@ export default defineConfig({
 			miniflare: { bindings: { MIGRATIONS: await readD1Migrations("./migrations") } },
 		})),
 	],
-	test: { dir: "test", setupFiles: ["./test/base.ts"] },
+	test: {
+		// Les pages emportent le style de leur ouverture : par défaut, il serait vide pendant les tests.
+		css: true,
+		dir: "test",
+		setupFiles: ["./test/base.ts"],
+	},
 });

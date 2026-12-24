@@ -6,6 +6,7 @@ import { chargerUtilisateur, comptes } from "./comptes.tsx";
 import { entree, evenements } from "./evenements.tsx";
 import { exemple } from "./modele.ts";
 import type { Invite, Stats } from "./modele.ts";
+import { STYLES } from "./ouvertures/index.tsx";
 import { invitations } from "./public.tsx";
 import { afficher } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
@@ -34,6 +35,12 @@ app.use(bodyLimit({ maxSize: 1_000_000, onError: (c) => c.text("Envoi trop volum
 app.use(chargerUtilisateur);
 
 app.get("/", (c) => afficher(c, <Accueil origine={new URL(c.req.url).origin} />));
+app.get("/ouvertures.css", (c) =>
+	c.body(STYLES, 200, {
+		"Content-Type": "text/css; charset=utf-8",
+		"Cache-Control": "public, max-age=600",
+	}),
+);
 app.route("/compte", comptes);
 app.route("/evenements", evenements);
 app.route("/entree", entree);

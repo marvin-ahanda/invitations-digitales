@@ -383,7 +383,7 @@ export const FicheInvite = ({
 					required
 					maxlength={100}
 					autofocus={!id}
-					aide="Tel qu'il apparaîtra sur l'enveloppe."
+					aide="Tel qu'il apparaîtra sur l'invitation."
 				/>
 				<Champ
 					nom="telephone"

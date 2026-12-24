@@ -20,8 +20,7 @@ import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { lireEvenement, lireInvite, lireListe, texte } from "./saisie.ts";
 import type { Formulaire } from "./saisie.ts";
-import { Carte } from "./vues/carte.tsx";
-import { Editeur } from "./vues/editeur.tsx";
+import { Apercu, Editeur } from "./vues/editeur.tsx";
 import {
 	Confirmer,
 	FicheInvite,
@@ -66,6 +65,7 @@ const DE_MON_EVENEMENT =
 const COLONNES = [
 	"type",
 	"modele",
+	"ouverture",
 	"surtitre",
 	"titre",
 	"phrase",
@@ -130,7 +130,7 @@ evenements.get("/", async (c) => {
 
 evenements.post("/apercu", async (c) => {
 	const { e } = lireEvenement((await c.req.parseBody()) as Formulaire);
-	return c.html(<Carte e={{ ...e, titre: e.titre || "Vos noms", lieu: e.lieu || "Votre lieu" }} />);
+	return c.html(<Apercu e={e} />);
 });
 
 evenements.get("/nouveau", async (c) => {

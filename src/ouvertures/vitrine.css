@@ -1,0 +1,70 @@
+/* Une scène en vignette, sur l'accueil et dans le formulaire : le dessin seul, au centre, immobile jusqu'à ce qu'on la joue. */
+.vitrine {
+	position: relative;
+	display: block;
+	aspect-ratio: 9/16;
+	overflow: hidden;
+	border-radius: 12px;
+}
+:is(.vitrine, .tableau) > .ouverture {
+	position: absolute;
+	z-index: auto;
+}
+.vitrine .ouverture {
+	--texte: 0;
+}
+.vitrine .toucher > * {
+	opacity: 0;
+}
+/* Ici, la carte à gratter se touche seulement : le doigt fait défiler la page. */
+:is(.vitrine, .vedette) .toucher {
+	touch-action: auto;
+}
+.vitrine > .ouverture *,
+.vitrine > .ouverture *::before,
+.vitrine > .ouverture *::after {
+	animation-play-state: paused !important;
+}
+/* Sans texte dessous, l'objet descend au milieu ; le fond déborde pour couvrir le haut. */
+.vitrine :is(.o-enveloppe, .o-cadeau, .o-parchemin, .o-ecrin, .o-ballons, .o-petales) .plateau {
+	translate: 0 var(--descente);
+}
+.vitrine .fond {
+	inset: -12cqh 0 0;
+}
+.vitrine :is(.o-enveloppe, .o-parchemin) {
+	--descente: 6.5cqh;
+}
+.vitrine .o-cadeau {
+	--descente: 6cqh;
+}
+.vitrine .o-ecrin {
+	--descente: 3cqh;
+}
+.vitrine .o-ballons {
+	--descente: 8.5cqh;
+}
+.vitrine .o-petales {
+	--descente: 10cqh;
+}
+.vitrine .o-porte .plateau {
+	--bas: 13cqh;
+}
+.vitrine .o-livre .livre {
+	font-size: 1em;
+}
+.vitrine .o-grattage .plateau {
+	--u: 1.1em;
+}
+
+/* La copie qui se joue par-dessus (public/js/vitrine.js). */
+.tableau {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	border-radius: inherit;
+	background: var(--fond);
+}
+.tableau > .carte {
+	width: 100%;
+}

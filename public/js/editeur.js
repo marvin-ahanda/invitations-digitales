@@ -1,30 +1,98 @@
-const form = document.getElementById("editeur"),
-	apercu = document.getElementById("apercu");
+import { ouvrir } from "./ouverture.js";
+import { attendre, jouer, monter } from "./vitrine.js";
 
-// Aperçu : le serveur rend le même carton que celui des invités.
-let attente, requete;
-function rafraichir() {
-	clearTimeout(attente);
-	attente = setTimeout(async () => {
-		requete?.abort();
-		requete = new AbortController();
-		try {
-			const r = await fetch("/evenements/apercu", {
-				method: "POST",
-				body: new URLSearchParams(new FormData(form)),
-				signal: requete.signal,
-			});
-			if (r.ok && !r.redirected) {
-				apercu.innerHTML = await r.text();
-			}
-		} catch (error) {
-			if (error.name !== "AbortError") {
-				console.error(error);
-			}
+const form = document.getElementById("editeur"),
+	apercu = document.getElementById("apercu"),
+	vitrines = [...form.querySelectorAll(".vitrine")];
+const carte = () => apercu.querySelector(".carte"),
+	scene = () => apercu.querySelector("template").content.firstElementChild;
+
+// Aperçu : le serveur rend le même carton et la même scène que ceux des invités.
+let requete,
+	aJour = Promise.resolve(),
+	montree = form.elements.ouverture.value;
+async function actualiser() {
+	requete?.abort();
+	const { signal } = (requete = new AbortController());
+	await attendre(200);
+	if (signal.aborted) {
+		return;
+	}
+	try {
+		const r = await fetch("/evenements/apercu", {
+			method: "POST",
+			body: new URLSearchParams(new FormData(form)),
+			signal,
+		});
+		if (r.ok && !r.redirected) {
+			apercu.innerHTML = await r.text();
+			habiller();
 		}
-	}, 200);
+	} catch (error) {
+		if (error.name !== "AbortError") {
+			console.error(error);
+		}
+	}
 }
+const rafraichir = () => {
+	aJour = actualiser();
+};
 form.addEventListener("input", rafraichir);
+
+/** Les vignettes prennent les couleurs, les initiales et le ton du carton. */
+function habiller() {
+	const modele = scene();
+	for (const s of vitrines.map((v) => v.firstElementChild)) {
+		s.style.cssText = modele.style.cssText;
+		s.querySelector("symbol").innerHTML = modele.querySelector("symbol").innerHTML;
+		for (const ton of ["union", "sobre"]) {
+			s.classList.toggle(ton, modele.classList.contains(ton));
+		}
+	}
+	// À côté du formulaire, le grand aperçu joue l'ouverture qui vient d'être choisie.
+	if (montree !== modele.dataset.cle) {
+		montree = modele.dataset.cle;
+		if (matchMedia("(min-width: 761px)").matches) {
+			void jouer(apercu, modele, carte());
+		}
+	}
+}
+
+// Une vignette se joue au passage de la souris, et quand on la choisit.
+for (const v of vitrines) {
+	const choix = v.previousElementSibling,
+		montrer = () => jouer(v, v.firstElementChild, carte());
+	choix.addEventListener("change", montrer);
+	choix.addEventListener("pointerenter", (ev) => {
+		if (ev.pointerType === "mouse") {
+			void montrer();
+		}
+	});
+}
+
+const essai = document.getElementById("essai");
+async function essayer() {
+	await aJour;
+	essai.querySelector(".tableau")?.remove();
+	essai.classList.remove("fini");
+	const copie = monter(essai, scene(), carte());
+	const toucher = async () => {
+		await ouvrir(copie.scene, copie.carte);
+		essai.classList.add("fini");
+	};
+	copie.scene.addEventListener("click", toucher);
+	if (copie.scene.dataset.cle === "grattage") {
+		const { gratter } = await import("./grattage.js");
+		gratter(copie.scene, copie.carte, toucher);
+	}
+	if (!essai.open) {
+		essai.showModal();
+	}
+	copie.scene.querySelector("button")?.focus();
+}
+document.getElementById("essayer").addEventListener("click", essayer);
+document.getElementById("rejouer").addEventListener("click", essayer);
+essai.addEventListener("close", () => essai.querySelector(".tableau")?.remove());
 
 // Après un refus, le premier champ à corriger est visible sans chercher.
 form

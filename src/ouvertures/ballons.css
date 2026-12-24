@@ -1,0 +1,135 @@
+.o-ballons .bouquet {
+	z-index: 3;
+	font-size: min(1em, 4.5cqh);
+	left: 50%;
+	top: 31%;
+}
+.o-ballons .ballon {
+	width: var(--l);
+	height: calc(var(--l) * 1.2);
+	margin: calc(var(--l) * -0.6) calc(var(--l) * -0.5);
+	border-radius: 50% 50% 50% 50% / 44% 44% 56% 56%;
+	background:
+		radial-gradient(38% 26% at 32% 24%, #fffd, #fff4 45%, #fff0 70%),
+		radial-gradient(90% 90% at 40% 32%, #0000 52%, #0003 78%, #0006), var(--c);
+}
+.o-ballons .ballon::after {
+	content: "";
+	position: absolute;
+	left: calc(50% - var(--l) * 0.06);
+	top: 98.5%;
+	width: calc(var(--l) * 0.12);
+	height: calc(var(--l) * 0.09);
+	clip-path: polygon(50% 0, 100% 100%, 0 100%);
+	background: linear-gradient(#0005, #0002), var(--c);
+}
+.o-ballons .fils {
+	left: -5em;
+	top: -5em;
+	width: 10em;
+	height: 11em;
+	fill: none;
+	stroke: var(--metal);
+	stroke-width: 0.5;
+}
+.o-ballons .etiquette {
+	left: -0.95em;
+	top: 5.1em;
+	width: 1.9em;
+	height: 2.35em;
+	border-radius: 0.7em 0.7em 0.16em 0.16em;
+	background:
+		radial-gradient(circle at 50% 0.32em, var(--metal-nuit) 0.1em, #0000 0.12em),
+		linear-gradient(160deg, #fffdf6, #f3e6cd);
+	box-shadow: 0.05em 0.12em 0.24em #0006;
+	color: var(--velours);
+	transform-origin: 50% 0.3em;
+}
+.o-ballons .etiquette .sigle {
+	inset: 0.55em 0.15em auto;
+}
+.o-ballons .libre {
+	z-index: 5;
+	top: 100%;
+	visibility: hidden;
+}
+.o-ballons .libre::before {
+	content: "";
+	position: absolute;
+	left: -0.02em;
+	top: 1em;
+	width: 0.045em;
+	height: 3.4em;
+	background: linear-gradient(var(--metal), #0000);
+}
+.o-ballons .sortie {
+	z-index: 2;
+	transform-origin: 50% 0;
+}
+/* Le ruban qui relie le carton au bouquet. */
+.o-ballons .sortie::before {
+	content: "";
+	position: absolute;
+	left: calc(50% - 0.03em);
+	bottom: 100%;
+	width: 0.06em;
+	height: 62cqh;
+	background: var(--metal);
+}
+.o-ballons .depart {
+	inset: 0;
+}
+
+.o-ballons:not(.ouverte) .bouquet {
+	animation: ballons-flotte 5s ease-in-out infinite alternate;
+}
+@keyframes ballons-flotte {
+	from {
+		transform: translateY(0.12em) rotate(-1.6deg);
+	}
+	to {
+		transform: translateY(-0.24em) rotate(1.6deg);
+	}
+}
+/* Le bouquet et le carton montent de la même hauteur au même rythme : le ruban reste tendu. */
+.o-ballons.ouverte .bouquet {
+	animation: ballons-monte 1.75s 0.1s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+@keyframes ballons-monte {
+	to {
+		transform: translateY(-106cqh);
+	}
+}
+.o-ballons.ouverte .sortie {
+	animation: ballons-carte 1.75s 0.1s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+@keyframes ballons-carte {
+	0% {
+		transform: translateY(106cqh);
+	}
+}
+.o-ballons.ouverte .sortie::before {
+	animation: ballons-ruban 1.85s 0.2s both;
+}
+@keyframes ballons-ruban {
+	0%,
+	100% {
+		opacity: 0;
+	}
+	14%,
+	80% {
+		opacity: 1;
+	}
+}
+.o-ballons.ouverte .libre {
+	visibility: visible;
+	animation: ballons-libre 1.7s ease-in both;
+}
+@keyframes ballons-libre {
+	0% {
+		transform: translateY(2em);
+	}
+	100% {
+		transform: translate(1.2em, -132cqh) rotate(5deg);
+	}
+}

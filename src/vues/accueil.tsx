@@ -1,13 +1,16 @@
 import { useContext } from "hono/jsx";
 import { exemple, TYPES } from "../modele.ts";
 import type { Evenement } from "../modele.ts";
+import { lireOuverture, Ouverture } from "../ouvertures/index.tsx";
 import { ContexteInfos } from "../rendu.tsx";
 import { MODELES, THEMES } from "../themes.ts";
 import { Carte } from "./carte.tsx";
 import { Page } from "./page.tsx";
 
+/** Un carton d'exemple par ouverture, chacun dans un autre décor. */
 const EXEMPLES: Array<Partial<Evenement>> = [
 	{
+		ouverture: "enveloppe",
 		modele: "hibiscus-foret",
 		surtitre: "Avec leurs parents",
 		titre: "Inès & Karim",
@@ -15,21 +18,17 @@ const EXEMPLES: Array<Partial<Evenement>> = [
 		heure: "16:00",
 	},
 	{
-		modele: "wax-cobalt",
-		surtitre: "Les familles Mballa et Diop",
-		titre: "Aïcha & Samuel",
-		phrase: TYPES["dot"].phrase,
-		lieu: "Domaine des Manguiers",
-		heure: "14:00",
+		ouverture: "porte",
+		modele: "classique-ivoire",
+		surtitre: "Monsieur et Madame Ndiaye",
+		titre: "Claire & David",
+		lieu: "Hôtel du Parc",
+		heure: "18:00",
 	},
 	{
-		modele: "confettis-fete",
-		titre: "Noah a 7 ans",
-		phrase: "Gâteau, jeux et musique tout l'après-midi",
-		lieu: "Chez Mamie Rose",
-	},
-	{
+		ouverture: "rideau",
 		modele: "nuit-crepuscule",
+		type: "soiree",
 		surtitre: "L'association Étoiles",
 		titre: "Le bal d'été",
 		phrase: TYPES["soiree"].phrase,
@@ -37,63 +36,132 @@ const EXEMPLES: Array<Partial<Evenement>> = [
 		heure: "20:30",
 	},
 	{
+		ouverture: "cadeau",
+		modele: "confettis-fete",
+		type: "anniversaire",
+		titre: "Noah a 7 ans",
+		phrase: "Gâteau, jeux et musique tout l'après-midi",
+		lieu: "Chez Mamie Rose",
+	},
+	{
+		ouverture: "parchemin",
+		modele: "wax-cobalt",
+		type: "dot",
+		surtitre: "Les familles Mballa et Diop",
+		titre: "Aïcha & Samuel",
+		phrase: TYPES["dot"].phrase,
+		lieu: "Domaine des Manguiers",
+		heure: "14:00",
+	},
+	{
+		ouverture: "livre",
+		modele: "nuit-lagune",
+		type: "diplome",
+		titre: "Awa est diplômée",
+		phrase: "Venez fêter avec nous la fin de ses études",
+		lieu: "Salle des Palmiers",
+		heure: "19:00",
+	},
+	{
+		ouverture: "ecrin",
+		modele: "nuit-minuit",
+		surtitre: "Avec leurs familles",
+		titre: "Léa & Moussa",
+		lieu: "Villa Baobab",
+		heure: "17:00",
+	},
+	{
+		ouverture: "grattage",
+		modele: "confettis-bonbon",
+		type: "naissance",
+		titre: "C'est une fille !",
+		phrase: TYPES["naissance"].phrase,
+		lieu: "Chez Rose et Paul",
+	},
+	{
+		ouverture: "ballons",
 		modele: "palmes-aurore",
-		titre: "Les 40 ans de Léa",
+		type: "anniversaire",
+		titre: "Les 40 ans de Sarah",
 		phrase: "Tenue légère, bonne humeur obligatoire",
 		lieu: "Plage des Cocotiers",
 		heure: "17:00",
 	},
 	{
-		modele: "classique-ivoire",
-		surtitre: "Monsieur et Madame Ndiaye",
-		titre: "Claire & David",
-		lieu: "Hôtel du Parc",
-		heure: "18:00",
+		ouverture: "petales",
+		modele: "hibiscus-rose",
+		type: "bapteme",
+		titre: "Baptême de Maya",
+		phrase: TYPES["bapteme"].phrase,
+		lieu: "Chapelle Sainte-Anne",
+		heure: "10:00",
 	},
 ];
-
+const TITRE = "Une invitation qu'on a envie d'ouvrir";
 const RESUME =
-	"Choisissez un carton, écrivez vos noms, envoyez-le sur WhatsApp. Chaque invité reçoit le sien et vous répond en un geste.";
+	"Choisissez un décor et une ouverture, écrivez vos noms, envoyez sur WhatsApp. Chaque invité reçoit son carton et vous répond en un geste.";
 
 export function Accueil({ origine }: { origine: string }) {
 	const { utilisateur } = useContext(ContexteInfos);
 	const cartes = EXEMPLES.map(exemple);
+	const parTheme = Object.keys(THEMES).map((t) => cartes.find((e) => e.modele.startsWith(t))!);
 	const lien = utilisateur ? "/evenements/nouveau" : "/compte/inscription";
 	return (
 		<Page
 			titre="Invitations digitales"
 			classe="accueil"
+			scripts={["accueil"]}
 			tete={
 				<>
 					<meta name="description" content={RESUME} />
-					<meta property="og:title" content="Votre invitation, ouverte comme une vraie enveloppe" />
+					<meta property="og:title" content={TITRE} />
 					<meta property="og:description" content={RESUME} />
 					<meta property="og:image" content={`${origine}/partage.jpg`} />
 					<meta property="og:type" content="website" />
+					<link rel="stylesheet" href="/ouvertures.css" />
 				</>
 			}
 		>
 			<section class="heros">
 				<div>
-					<h1>Votre invitation, ouverte comme une vraie enveloppe</h1>
+					<h1>{TITRE}</h1>
 					<p>{RESUME}</p>
 					<a class="bouton" href={lien}>
 						Créer mon carton
 					</a>
 				</div>
-				<div class="eventail" aria-hidden="true">
-					{[cartes[2], cartes[0], cartes[1]].map((e) => (
-						<Carte e={e} mini />
-					))}
+				<div class="eventail">
+					<Carte e={cartes[3]} mini />
+					<Carte e={cartes[4]} mini />
+					<div class="vedette">
+						<Carte e={cartes[0]} mini />
+					</div>
 				</div>
 			</section>
 			<section class="bande">
+				<h2>Dix façons de l'ouvrir</h2>
+				<p>Vos invités touchent l'écran et le carton apparaît. Touchez pour essayer.</p>
+				<ul class="vitrines">
+					{cartes.map((e) => (
+						<li>
+							<div class="vitrine">
+								<Ouverture e={e} invite={null} marque={`-${e.ouverture}`} mini />
+								<template>
+									<Carte e={e} mini />
+								</template>
+							</div>
+							<p>{lireOuverture(e.ouverture).nom}</p>
+						</li>
+					))}
+				</ul>
+			</section>
+			<section class="bande claire">
 				<h2>
 					{Object.keys(THEMES).length} décors, {MODELES.length} couleurs
 				</h2>
 				<p>Du mariage coutumier à l'anniversaire des enfants.</p>
 				<div class="galerie">
-					{cartes.map((e) => (
+					{parTheme.map((e) => (
 						<Carte e={e} mini />
 					))}
 				</div>

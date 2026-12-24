@@ -1,0 +1,217 @@
+.o-cadeau .plateau {
+	font-size: min(10cqw, 5.1cqh);
+	--y: calc(47% + 3em);
+	--papier:
+		linear-gradient(100deg, #fff2, #0000 40%, #0004),
+		radial-gradient(circle, var(--metal) 0.02em, #0000 0.12em) 0 0 / 0.9em 0.9em,
+		radial-gradient(circle, var(--metal) 0.02em, #0000 0.12em) 0.45em 0.45em / 0.9em 0.9em;
+	--satin: linear-gradient(
+		90deg,
+		var(--metal-sombre),
+		var(--metal) 18%,
+		var(--metal-clair) 44%,
+		var(--metal) 72%,
+		var(--metal-sombre)
+	);
+}
+.o-cadeau .rayons {
+	left: calc(50% - 14em);
+	top: calc(var(--y) - 18.6em);
+	width: 28em;
+	height: 28em;
+	opacity: 0;
+	background: repeating-conic-gradient(var(--metal) 0 5deg, #0000 8deg 15deg, var(--metal) 18deg);
+	-webkit-mask: radial-gradient(closest-side, #000 10%, #0000 92%);
+	mask: radial-gradient(closest-side, #000 10%, #0000 92%);
+}
+.o-cadeau .ombre {
+	left: calc(50% - 4.4em);
+	top: calc(var(--y) - 0.7em);
+	width: 8.8em;
+	height: 1.7em;
+	background: radial-gradient(closest-side, #0009, #0000);
+}
+.o-cadeau .boite,
+.o-cadeau .fond-boite,
+.o-cadeau .depart {
+	left: calc(50% - 3.1em);
+	top: calc(var(--y) - 4.9em);
+	width: 6.2em;
+	height: 4.9em;
+}
+.o-cadeau .fond-boite {
+	top: calc(var(--y) - 5.3em);
+	height: 1em;
+	border-radius: 0.1em 0.1em 0 0;
+	background: linear-gradient(#0003, #0008), var(--nuit);
+}
+.o-cadeau .depart {
+	left: calc(50% - 2.8em);
+	top: calc(var(--y) - 4.6em);
+	width: 5.6em;
+	height: 4.5em;
+}
+.o-cadeau .boite {
+	z-index: 2;
+	border-radius: 0 0 0.16em 0.16em;
+	background: linear-gradient(#0006, #0000 0.7em), var(--papier), var(--velours);
+}
+.o-cadeau .ruban {
+	left: calc(50% - 0.55em);
+	top: 0;
+	width: 1.1em;
+	height: 100%;
+	background: linear-gradient(#0005, #0000 0.7em), var(--satin);
+	box-shadow: 0 0 0.16em #0005;
+}
+.o-cadeau .etiquette {
+	left: 57%;
+	top: 24%;
+	width: 1.75em;
+	height: 2.3em;
+	padding: 0;
+	rotate: -13deg;
+	border-radius: 0.55em 0.55em 0.14em 0.14em;
+	background:
+		radial-gradient(circle at 50% 0.28em, var(--metal-nuit) 0.1em, #0000 0.12em),
+		linear-gradient(160deg, #fffdf6, #f3e6cd);
+	box-shadow: 0.05em 0.1em 0.2em #0006;
+	color: var(--velours);
+	transform-origin: 50% 0;
+}
+.o-cadeau .etiquette .sigle {
+	inset: 0.55em 0.18em auto;
+}
+.o-cadeau .couvercle {
+	z-index: 3;
+	left: calc(50% - 3.4em);
+	top: calc(var(--y) - 6.1em);
+	width: 6.8em;
+	height: 1.35em;
+	border-radius: 0.14em;
+	background: linear-gradient(#fff3, #0000 0.2em, #0000 70%, #0004), var(--papier), var(--velours);
+	box-shadow: 0 0.12em 0.2em #0006;
+}
+.o-cadeau .couvercle .ruban {
+	width: 1.2em;
+	left: calc(50% - 0.6em);
+	background: linear-gradient(#fff4, #0000 0.2em, #0000 70%, #0004), var(--satin);
+}
+.o-cadeau .noeud {
+	left: calc(50% - 2.9em);
+	bottom: calc(100% - 0.25em);
+	width: 5.8em;
+	height: 3.19em;
+	filter: drop-shadow(0 0.08em 0.08em #0006);
+}
+.o-cadeau .clair {
+	fill: var(--metal);
+}
+.o-cadeau .sombre {
+	fill: var(--metal-sombre);
+}
+.o-cadeau .attache {
+	fill: var(--metal-clair);
+}
+.o-cadeau .pan-ruban {
+	fill: var(--metal-mat);
+}
+
+.o-cadeau:not(.ouverte) :is(.boite, .couvercle, .fond-boite) {
+	transform-origin: 50% calc(var(--y) - 100%);
+	animation: cadeau-remue 3.6s ease-in-out infinite;
+}
+.o-cadeau:not(.ouverte) .boite {
+	transform-origin: 50% 100%;
+}
+.o-cadeau:not(.ouverte) .couvercle {
+	transform-origin: 50% 6.1em;
+}
+.o-cadeau:not(.ouverte) .fond-boite {
+	transform-origin: 50% 5.3em;
+}
+@keyframes cadeau-remue {
+	0%,
+	70%,
+	100% {
+		transform: none;
+	}
+	75%,
+	85% {
+		transform: rotate(-2.2deg);
+	}
+	80%,
+	90% {
+		transform: rotate(2.2deg);
+	}
+}
+.o-cadeau.ouverte .boucle {
+	transform-origin: 0 -6px;
+	animation: cadeau-boucle 0.4s 0.12s ease-in both;
+}
+@keyframes cadeau-boucle {
+	to {
+		transform: scale(0.1, 0.4) translateY(14px);
+	}
+}
+.o-cadeau.ouverte .couvercle {
+	animation: cadeau-couvercle 1.15s 0.42s cubic-bezier(0.2, 0.7, 0.5, 1) both;
+}
+@keyframes cadeau-couvercle {
+	12% {
+		transform: translateY(0.18em) scaleY(0.92);
+	}
+	100% {
+		transform: translate(5.4em, -19em) rotate(96deg);
+	}
+}
+.o-cadeau.ouverte .boite {
+	animation: cadeau-tombe 0.75s 1.7s cubic-bezier(0.6, 0, 0.9, 0.6) both;
+}
+.o-cadeau.ouverte :is(.ombre, .fond-boite) {
+	animation: cadeau-tombe 0.75s 1.7s cubic-bezier(0.6, 0, 0.9, 0.6) both;
+}
+@keyframes cadeau-tombe {
+	to {
+		transform: translateY(80cqh);
+	}
+}
+.o-cadeau.ouverte .rayons {
+	animation: cadeau-rayons 1.9s 0.5s ease-out both;
+}
+@keyframes cadeau-rayons {
+	0% {
+		transform: scale(0.2);
+		opacity: 0;
+	}
+	30% {
+		opacity: 0.7;
+	}
+	70% {
+		opacity: 0.55;
+	}
+	100% {
+		transform: scale(1.25) rotate(24deg);
+		opacity: 0;
+	}
+}
+.o-cadeau.ouverte .sortie {
+	z-index: 1;
+	animation: cadeau-carte 1.95s 0.62s both;
+}
+@keyframes cadeau-carte {
+	0% {
+		transform: translate(var(--dx), var(--dy)) scale(var(--k));
+		clip-path: inset(0 0 var(--cache) 0 round 0.2em);
+		animation-timing-function: cubic-bezier(0.2, 0.9, 0.35, 1);
+	}
+	50% {
+		transform: translate(var(--dx), calc(var(--dy) - 6.6em)) scale(var(--k));
+		clip-path: inset(0 0 calc(var(--cache) - 6.6em / var(--k)) 0 round 0.2em);
+		animation-timing-function: cubic-bezier(0.6, 0, 0.2, 1);
+	}
+	100% {
+		transform: none;
+		clip-path: inset(-20% -20% -20% -20% round 0);
+	}
+}
