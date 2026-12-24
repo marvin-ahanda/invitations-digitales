@@ -189,14 +189,14 @@ export function Accueil({ origine }: { origine: string }) {
 			tete={
 				<>
 					<meta name="description" content={RESUME} />
-					<meta name="theme-color" content="#1b1d1c" />
+					<meta name="theme-color" content="#191a1a" />
 					<meta property="og:title" content={TITRE} />
 					<meta property="og:description" content={RESUME} />
 					<meta property="og:image" content={`${origine}/partage.jpg`} />
 					<meta property="og:type" content="website" />
 					<link
 						rel="preload"
-						href="/polices/lexend-800.woff2"
+						href="/polices/afacad-flux-800.woff2"
 						as="font"
 						type="font/woff2"
 						crossorigin=""
@@ -212,7 +212,13 @@ export function Accueil({ origine }: { origine: string }) {
 		>
 			<header class="entete">
 				<Marque />
-				<nav aria-label="Principale">
+				<nav class="rubriques" aria-label="Rubriques">
+					<a href="#modeles">Modèles</a>
+					<a href="#video">Vidéo</a>
+					<a href="#temoignages">Témoignages</a>
+					<a href="#questions">Questions</a>
+				</nav>
+				<div class="actions">
 					<a class="touche discrete" href="#modeles">
 						<svg viewBox="0 0 24 24" aria-hidden="true">
 							<path d="M4 5h7v14H4zM14.5 5H20v6h-5.5zM14.5 14H20v5h-5.5z" />
@@ -228,7 +234,7 @@ export function Accueil({ origine }: { origine: string }) {
 							Se connecter
 						</a>
 					)}
-					<details class="menu">
+					<details class={utilisateur ? "menu" : "menu visiteur"}>
 						<summary aria-label="Menu">
 							<svg viewBox="0 0 24 24" aria-hidden="true">
 								<path d="M4 7h16M4 12h16M4 17h16" />
@@ -249,7 +255,7 @@ export function Accueil({ origine }: { origine: string }) {
 							)}
 						</div>
 					</details>
-				</nav>
+				</div>
 			</header>
 			<main>
 				<Message />
@@ -262,7 +268,7 @@ export function Accueil({ origine }: { origine: string }) {
 						</div>
 					</div>
 					<h1>
-						<span>Une invitation</span> <span>qu'on a envie d'ouvrir</span>
+						<span>Une invitation</span> <span>qu’on a envie d’ouvrir</span>
 					</h1>
 					<a class="appel" href={creer}>
 						<Extraits />
@@ -297,14 +303,17 @@ export function Accueil({ origine }: { origine: string }) {
 							<dd>0&nbsp;F</dd>
 						</div>
 					</dl>
-					<div class="enseignes" aria-hidden="true">
-						{[0, 1].map(() => (
-							<p>
-								{ENSEIGNES.map(([nom, police, corps]) => (
-									<span style={`font-family:'${police}';font-size:${corps}em`}>{nom}</span>
-								))}
-							</p>
-						))}
+					<div class="noms">
+						<p>Pour toutes vos fêtes</p>
+						<div class="enseignes" aria-hidden="true">
+							{[0, 1].map(() => (
+								<p>
+									{ENSEIGNES.map(([nom, police, corps]) => (
+										<span style={`font-family:'${police}';font-size:${corps}em`}>{nom}</span>
+									))}
+								</p>
+							))}
+						</div>
 					</div>
 				</section>
 
@@ -342,7 +351,7 @@ export function Accueil({ origine }: { origine: string }) {
 						})}
 					</ul>
 					<div class="video" id="video">
-						<h2>L'invitation en vidéo</h2>
+						<h2>L’invitation en vidéo</h2>
 						<p>Ce que vivent vos invités, en 24 secondes</p>
 						<Film origine={origine} />
 					</div>
@@ -403,23 +412,25 @@ export function Accueil({ origine }: { origine: string }) {
 				</section>
 			</main>
 			<footer class="pied">
-				<div>
+				<div class="colonnes">
 					<div>
 						<Marque />
 						<p>Des invitations digitales qu'on a envie d'ouvrir.</p>
 					</div>
-					<nav aria-labelledby="pied-creer">
-						<h3 id="pied-creer">Créer</h3>
-						<ul class="deux">
-							{modeles.map(([cle, { nom }]) => (
-								<li>
-									<a href={recreer(cle)}>{nom}</a>
-								</li>
-							))}
-						</ul>
-					</nav>
+					{(["Célébrer", "Partager"] as const).map((titre, n) => (
+						<nav aria-labelledby={`pied-${n}`}>
+							<h2 id={`pied-${n}`}>{titre}</h2>
+							<ul>
+								{modeles.slice(n * 5, n * 5 + 5).map(([cle, { nom }]) => (
+									<li>
+										<a href={recreer(cle)}>{nom}</a>
+									</li>
+								))}
+							</ul>
+						</nav>
+					))}
 					<nav aria-labelledby="pied-decouvrir">
-						<h3 id="pied-decouvrir">Découvrir</h3>
+						<h2 id="pied-decouvrir">Découvrir</h2>
 						<ul>
 							<li>
 								<a href="#modeles">Modèles</a>
@@ -436,7 +447,7 @@ export function Accueil({ origine }: { origine: string }) {
 						</ul>
 					</nav>
 					<nav aria-labelledby="pied-compte">
-						<h3 id="pied-compte">Votre compte</h3>
+						<h2 id="pied-compte">Votre compte</h2>
 						<ul>
 							{utilisateur ? (
 								<li>
@@ -455,13 +466,15 @@ export function Accueil({ origine }: { origine: string }) {
 						</ul>
 					</nav>
 				</div>
-				<p class="geant" aria-hidden="true">
-					{env.NOM_SITE}
+				<p>
+					<span>
+						© {new Date().getUTCFullYear()} {env.NOM_SITE}
+					</span>
+					<span>Les noms et les lieux des modèles sont imaginaires.</span>
 				</p>
-				<small>
-					© {new Date().getUTCFullYear()} {env.NOM_SITE}. Les noms et les lieux des modèles sont
-					imaginaires.
-				</small>
+				<div class="geant" aria-hidden="true">
+					{env.NOM_SITE}
+				</div>
 			</footer>
 		</Html>
 	);

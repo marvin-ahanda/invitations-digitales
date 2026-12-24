@@ -1,22 +1,34 @@
-/* La page d'accueil a son propre habit, sombre et menthe. Le reste du site garde public/app.css. */
+/* La page d'accueil a son propre habit, sombre et menthe. Le reste du site garde public/app.css.
+   Les titres sont en Afacad Flux, agrandie pour que ses lettres aient la hauteur voulue à la taille écrite plus bas. */
 @font-face {
-	font-family: afacad-flux;
+	font-family: titre;
+	src: url(/polices/afacad-flux-800.woff2);
+	font-display: swap;
+	font-weight: 800;
+	size-adjust: 128%;
+}
+@font-face {
+	font-family: titre;
 	src: url(/polices/afacad-flux-900.woff2);
 	font-display: swap;
 	font-weight: 900;
+	size-adjust: 113%;
 }
 :root {
 	color-scheme: dark;
-	--fond-page: #1b1d1c;
+	--fond-page: #191a1a;
 	--menthe: #3ce4a7;
 	--menthe-claire: #57e9b8;
 	--menthe-ombre: #219a71;
-	--sur-menthe: #06281c;
-	--craie: #f2efea;
-	--gris: #ababa9;
+	--sur-menthe: #03241a;
+	--craie: #f4efe6;
+	--gris: rgb(244 239 230 / 0.66);
+	--discret: rgb(244 239 230 / 0.5);
+	--filet: rgb(255 246 230 / 0.08);
 	--bloc: #262521;
 	--bord: #3d3a34;
-	--marge: max(32px, calc((100vw - 1240px) / 2));
+	--marge: max(32px, calc((100vw - 1376px) / 2));
+	--chasse: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * {
 	box-sizing: border-box;
@@ -37,7 +49,7 @@ body {
 		radial-gradient(44rem 40rem at 40% 260rem, #20272a, #0000), var(--fond-page);
 	color: var(--craie);
 	font:
-		400 16px/1.45 figtree,
+		400 16px/1.5 figtree,
 		system-ui,
 		sans-serif;
 	-webkit-font-smoothing: antialiased;
@@ -89,9 +101,7 @@ svg {
 	z-index: 20;
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 16px;
-	height: 50px;
+	height: 52px;
 	padding: 0 24px;
 	background: rgb(29 29 29 / 0.92);
 	backdrop-filter: blur(14px);
@@ -101,9 +111,9 @@ svg {
 	align-items: center;
 	gap: 7px;
 	font:
-		400 21px/1 lexend,
+		800 19px/1 titre,
 		sans-serif;
-	letter-spacing: -0.07em;
+	letter-spacing: -0.045em;
 	color: #fff;
 	text-decoration: none;
 }
@@ -114,22 +124,47 @@ svg {
 .marque svg path:first-child {
 	fill: #7df0fb;
 }
-.entete nav {
+.rubriques {
+	display: none;
+	margin-left: 52px;
+}
+.rubriques a {
+	padding: 7px 12px 6px;
+	border-radius: 9px;
+	color: var(--gris);
+	font-size: 14px;
+	line-height: 21px;
+	text-decoration: none;
+	transition: color 0.2s;
+}
+.rubriques a:hover {
+	color: var(--craie);
+}
+.actions {
 	display: flex;
 	align-items: center;
 	gap: 10px;
+	margin-left: auto;
 }
 .touche {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	gap: 9px;
 	min-height: 32px;
 	padding: 0 14px;
-	border-radius: 8px;
-	font-size: 14.5px;
+	border-radius: 9px;
+	font-size: 14px;
 	font-weight: 600;
+	letter-spacing: -0.005em;
 	text-decoration: none;
 	white-space: nowrap;
+}
+/* La zone à toucher dépasse un peu du bouton. */
+.touche::after {
+	content: "";
+	position: absolute;
+	inset: -8px 0;
 }
 .discrete {
 	border: 1px solid var(--bord);
@@ -206,7 +241,10 @@ svg {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	justify-items: center;
-	padding: 128px var(--marge) 0;
+	/* Le nom des fêtes se cale en bas du premier écran. */
+	grid-template-rows: repeat(4, auto) 1fr;
+	min-height: min(914px, calc(100svh - 52px));
+	padding: 126px var(--marge) 0;
 	overflow: hidden;
 	isolation: isolate;
 }
@@ -215,13 +253,14 @@ svg {
 	inset: 0 0 92px;
 	z-index: -1;
 	overflow: hidden;
-	--h: 284px;
-	/* Longueur d'une bande : 2988 × 360. */
-	--l: calc(var(--h) * 8.3);
-	-webkit-mask: linear-gradient(#000 66%, #0000 97%);
-	mask: linear-gradient(#000 66%, #0000 97%);
+	container-type: size;
+	-webkit-mask: linear-gradient(#000 74%, #0000 99%);
+	mask: linear-gradient(#000 74%, #0000 99%);
 }
 .bandes > div {
+	/* Les trois rangées remplissent toujours la hauteur. Longueur d'une bande : 2988 × 360. */
+	--h: clamp(190px, calc(34cqh - 2px), 290px);
+	--l: calc(var(--h) * 8.3);
 	position: absolute;
 	inset: -70px -8vw auto;
 	rotate: -4.4deg;
@@ -254,18 +293,18 @@ svg {
 	position: absolute;
 	inset: 0;
 	background: radial-gradient(
-		58% 46% at 50% 41%,
+		57% 62% at 50% 49%,
 		rgb(20 21 20 / 0.93) 30%,
-		rgb(20 21 20 / 0.78) 68%,
+		rgb(20 21 20 / 0.8) 68%,
 		rgb(20 21 20 / 0.46)
 	);
 }
 h1 {
 	font:
-		400 clamp(56px, 5.79vw, 72px) / 1.023 lexend,
+		800 clamp(38px, 5.85vw, 84px) / 1 titre,
 		sans-serif;
-	letter-spacing: -0.082em;
-	word-spacing: -0.07em;
+	letter-spacing: -0.07em;
+	word-spacing: -0.04em;
 	text-align: center;
 	color: #fff;
 }
@@ -301,8 +340,8 @@ h1 span + span {
 	justify-items: center;
 	gap: 14px;
 	width: min(780px, 100%);
-	height: 167px;
-	margin-top: 32px;
+	height: 168px;
+	margin-top: 34px;
 	border: 2px solid #0000;
 	border-radius: 20px;
 	/* Un reflet fait le tour du cadre. */
@@ -343,17 +382,17 @@ h1 span + span {
 	display: inline-flex;
 	align-items: center;
 	gap: 12px;
-	min-height: 66px;
-	padding: 0 34px;
+	min-height: 62px;
+	padding: 0 36px;
 	border-radius: 99px;
 	background: linear-gradient(#5df0bd, var(--menthe));
 	box-shadow:
 		0 4px 0 var(--menthe-ombre),
 		0 16px 44px rgb(60 228 167 / 0.36);
 	color: var(--sur-menthe);
-	font-size: 24px;
+	font-size: 20px;
 	font-weight: 600;
-	letter-spacing: -0.01em;
+	letter-spacing: -0.005em;
 	text-decoration: none;
 	white-space: nowrap;
 	transition:
@@ -361,7 +400,7 @@ h1 span + span {
 		box-shadow 0.2s;
 }
 .bouton-appel svg {
-	width: 27px;
+	width: 24px;
 	fill: none;
 	stroke: currentColor;
 	stroke-width: 2.4;
@@ -384,7 +423,7 @@ h1 span + span {
 .extrait {
 	--h: 158px;
 	position: absolute;
-	bottom: 24px;
+	bottom: 15px;
 	width: calc(var(--h) * 0.5639);
 	height: var(--h);
 	border-radius: calc(var(--h) * 0.05);
@@ -431,8 +470,8 @@ h1 span + span {
 	padding: 14px min(var(--marge), 32px) 12px;
 	overflow-x: auto;
 	scrollbar-width: none;
-	-webkit-mask: linear-gradient(90deg, #000 94%, #0000);
-	mask: linear-gradient(90deg, #000 94%, #0000);
+	-webkit-mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000);
+	mask: linear-gradient(90deg, #000 calc(100% - 48px), #0000);
 	animation: monter 0.9s 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .fetes a {
@@ -453,6 +492,7 @@ h1 span + span {
 .fetes a:first-child {
 	border-color: #2c8265;
 	background: linear-gradient(90deg, #3b3a2c, #3d3427);
+	box-shadow: 0 5px 20px -6px rgb(60 228 167 / 0.5);
 	font-weight: 600;
 }
 .fetes a:hover {
@@ -499,8 +539,8 @@ h1 span + span {
 .chiffres div {
 	display: flex;
 	flex-direction: column-reverse;
-	gap: 4px;
-	padding: 0 38px;
+	gap: 11px;
+	padding: 4px 36px;
 }
 .chiffres div + div {
 	border-left: 1px solid #4a4843;
@@ -509,21 +549,34 @@ h1 span + span {
 	font:
 		400 40px/1 lexend,
 		sans-serif;
-	letter-spacing: -0.075em;
+	letter-spacing: -0.055em;
+	word-spacing: -0.05em;
 	color: #fff;
 	font-variant-numeric: tabular-nums;
 }
 .chiffres dt {
-	color: #b4b0aa;
-	font-size: 14px;
+	color: var(--gris);
+	font-size: 13px;
 	font-weight: 500;
-	text-wrap: balance;
+	line-height: 1;
+	white-space: nowrap;
 }
 
+.noms {
+	align-self: end;
+	margin-top: 40px;
+	text-align: center;
+}
+.noms > p {
+	display: none;
+	font-size: 15px;
+	font-weight: 500;
+	line-height: 1;
+	letter-spacing: 0.01em;
+}
 .enseignes {
 	display: flex;
 	width: 100vw;
-	margin-top: 224px;
 	padding: 6px 0 14px;
 	overflow: hidden;
 	-webkit-mask: linear-gradient(90deg, #0000, #000 9% 91%, #0000);
@@ -550,37 +603,43 @@ h1 span + span {
 
 /* Sections */
 .rayon {
-	padding: 88px var(--marge) 0;
+	padding: 128px var(--marge) 0;
+}
+#modeles {
+	padding-top: 82px;
 }
 :is(.rayon, .video) > h2 {
 	font:
-		900 33.6px/1.05 afacad-flux,
+		900 30px/1.08 titre,
 		sans-serif;
-	letter-spacing: -0.049em;
+	letter-spacing: -0.0375em;
+	word-spacing: -0.054em;
 	text-transform: uppercase;
 	color: #fff;
 }
 .rayon > p,
 .video > p {
 	max-width: 590px;
-	margin-top: 8px;
+	margin-top: 10px;
 	color: var(--gris);
-	font-size: 16px;
-	line-height: 23px;
+	font-size: 15.5px;
+	line-height: 1.45;
+	text-wrap: pretty;
 }
 .rayon > p a {
 	color: var(--craie);
 	text-underline-offset: 4px;
+	white-space: nowrap;
 }
 .cartons {
 	display: grid;
 	grid-template-columns: repeat(5, minmax(0, 1fr));
-	gap: 19px 14px;
-	margin-top: 31px;
+	gap: 18px 14px;
+	margin-top: 32px;
 }
 .cartons li {
 	position: relative;
-	border-radius: 13px;
+	border-radius: 14px;
 	transition:
 		transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2),
 		box-shadow 0.35s;
@@ -590,7 +649,7 @@ h1 span + span {
 	box-shadow: 0 26px 50px -12px rgb(0 0 0 / 0.7);
 }
 .cartons .vitrine {
-	border-radius: 13px;
+	border-radius: 14px;
 	isolation: isolate;
 	transform: translateZ(0);
 	/* Un carton encore loin ne charge ni son décor ni ses polices. */
@@ -604,16 +663,16 @@ h1 span + span {
 	inset: 0;
 	width: 100%;
 	border: 0;
-	border-radius: 13px;
+	border-radius: 14px;
 	background: none;
 	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
 }
 .recreer {
 	position: absolute;
-	right: 9.3%;
+	right: 16px;
 	bottom: 19px;
-	left: 9.3%;
+	left: 16px;
 	display: grid;
 	place-items: center;
 	height: 37px;
@@ -622,9 +681,10 @@ h1 span + span {
 	box-shadow:
 		0 3.5px 0 #d6d5d1,
 		0 10px 22px rgb(0 0 0 / 0.28);
-	color: #171715;
+	color: #121110;
 	font-size: 14px;
 	font-weight: 600;
+	letter-spacing: -0.005em;
 	text-decoration: none;
 	transition:
 		transform 0.15s,
@@ -644,7 +704,7 @@ h1 span + span {
 
 /* L'espace vidéo, sur toute la largeur */
 .video {
-	padding-top: 92px;
+	padding-top: 80px;
 }
 .video > h2 {
 	text-align: center;
@@ -652,7 +712,6 @@ h1 span + span {
 .video > p {
 	margin-inline: auto;
 	text-align: center;
-	color: #a5a4a0;
 }
 .film {
 	position: relative;
@@ -792,12 +851,12 @@ h1 span + span {
 	position: relative;
 	display: grid;
 	grid-template-columns: auto 1fr;
-	gap: 0 11px;
+	gap: 0 10px;
 	width: 100%;
-	padding: 15px 0 0;
+	padding: 16px 0 0;
 	border: 0;
 	background: none;
-	color: #8f8d88;
+	color: var(--discret);
 	text-align: left;
 	cursor: pointer;
 }
@@ -826,19 +885,18 @@ h1 span + span {
 	}
 }
 .numero {
-	font-size: 12px;
-	line-height: 24px;
+	font: 500 12px/19.2px var(--chasse);
 }
 .chapitres b {
 	display: block;
-	font-size: 17px;
+	font-size: 16px;
 	font-weight: 600;
-	line-height: 24px;
+	line-height: 1.2;
 }
 .chapitres span span {
 	display: block;
-	margin-top: 4px;
-	font-size: 14.5px;
+	margin-top: 7px;
+	font-size: 14px;
 	line-height: 21px;
 }
 .chapitres :is(button:hover, .actif) b {
@@ -1542,16 +1600,16 @@ h1 span + span {
 	padding: 2px 9px 3px;
 	border: 1px solid #55524a;
 	border-radius: 99px;
-	color: #c4c0b9;
-	font-size: 12.5px;
-	line-height: 1.3;
+	color: var(--gris);
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.2;
 }
 .avis blockquote {
 	flex: 1;
 	margin: 60px 0 22px;
-	color: #e4e0d9;
-	font-size: 17px;
-	line-height: 25px;
+	font-size: 16.5px;
+	line-height: 1.5;
 	text-wrap: pretty;
 }
 .avis figcaption {
@@ -1559,10 +1617,11 @@ h1 span + span {
 	align-items: center;
 	gap: 8px;
 	color: var(--gris);
-	font-size: 15px;
+	font-size: 14px;
 }
 .avis figcaption b {
 	color: var(--craie);
+	font-size: 15px;
 	font-weight: 600;
 }
 .avis figcaption span {
@@ -1579,21 +1638,22 @@ h1 span + span {
 
 /* Questions */
 #questions > h2 {
-	color: #f3efe8;
+	color: var(--craie);
 }
 .questions {
-	margin-top: 44px;
-	border-bottom: 1px solid #2a2a28;
+	margin-top: 47px;
+	border-bottom: 1px solid var(--filet);
 }
 .questions details {
-	border-top: 1px solid #2a2a28;
+	border-top: 1px solid var(--filet);
 }
 .questions summary {
 	position: relative;
-	padding: 19px 44px 19px 0;
+	padding: 18px 44px 18px 0;
 	font-size: 18px;
 	font-weight: 500;
-	line-height: 25px;
+	line-height: 27px;
+	text-wrap: balance;
 	cursor: pointer;
 	list-style: none;
 }
@@ -1616,17 +1676,16 @@ h1 span + span {
 	transition: rotate 0.3s;
 }
 .questions [open] summary {
-	padding-bottom: 10px;
+	padding-bottom: 14px;
 }
 .questions [open] summary::after {
 	rotate: 45deg;
 }
 .questions p {
-	max-width: 900px;
 	padding-bottom: 20px;
-	color: #acaba7;
-	font-size: 16px;
+	color: var(--gris);
 	line-height: 24px;
+	text-wrap: pretty;
 }
 /* La réponse se déplie en douceur là où le navigateur sait le faire. */
 @supports (interpolate-size: allow-keywords) {
@@ -1663,10 +1722,12 @@ h1 span + span {
 }
 .finale h2 {
 	font:
-		400 clamp(38px, 5.4vw, 64px) / 1.04 lexend,
+		900 clamp(36px, 3.6vw, 52px) / 1 titre,
 		sans-serif;
-	letter-spacing: -0.08em;
-	word-spacing: -0.06em;
+	letter-spacing: -0.0575em;
+	word-spacing: -0.05em;
+	text-transform: uppercase;
+	text-wrap: balance;
 	color: #fff;
 }
 .finale h2 span {
@@ -1708,57 +1769,62 @@ h1 span + span {
 
 /* Pied de page */
 .pied {
-	margin-top: 90px;
-	padding: 56px var(--marge) 26px;
-	border-top: 1px solid #2a2a28;
+	margin-top: 128px;
+	padding-top: 64px;
+	border-top: 1px solid var(--filet);
+	background: rgb(10 8 6 / 0.5);
+	font-size: 14px;
+	line-height: 21px;
 	overflow: hidden;
 }
-.pied > div {
+.colonnes {
 	display: grid;
-	grid-template-columns: 1.3fr 1.7fr 0.8fr 0.8fr;
-	gap: 40px;
+	grid-template-columns: 1.4fr repeat(4, 1fr);
+	gap: 32px;
+	margin: 0 var(--marge);
 }
-.pied .marque {
-	font-size: 26px;
-}
-.pied .marque svg {
-	width: 27px;
-}
-.pied p:not(.geant) {
+.colonnes p {
 	max-width: 230px;
 	margin-top: 14px;
-	color: var(--gris);
+	color: var(--discret);
 }
-.pied h3 {
-	font-size: 14px;
-	font-weight: 500;
-	color: #8f8d88;
+.pied h2 {
+	font: 600 12px/16.8px var(--chasse);
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--discret);
 }
 .pied ul {
-	margin-top: 10px;
-}
-.pied .deux {
-	columns: 2;
-	column-gap: 24px;
-}
-.pied li {
-	break-inside: avoid;
+	margin-top: 9px;
 }
 .pied li a {
 	display: inline-block;
-	padding: 5px 0;
+	padding: 6px 0;
+	color: var(--gris);
 	text-decoration: none;
 }
 .pied li a:hover {
-	color: var(--menthe-claire);
+	color: var(--craie);
 }
+.pied > p {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 8px 22px;
+	margin: 50px var(--marge) 0;
+	padding-top: 20px;
+	border-top: 1px solid var(--filet);
+	color: var(--discret);
+}
+/* Le nom du site, en très grand, coupé par le bas de la page. */
 .geant {
-	margin: 34px calc(var(--marge) * -1) 0;
+	margin-top: 26px;
+	height: 17vw;
 	font:
-		400 clamp(110px, 30.5vw, 460px) / 0.86 lexend,
+		800 23.5vw/0.9 titre,
 		sans-serif;
-	letter-spacing: -0.09em;
-	background: linear-gradient(#34403b, #1d201f 88%);
+	letter-spacing: -0.05em;
+	background: linear-gradient(#2f3a36, #141514 70%);
 	background-clip: text;
 	-webkit-background-clip: text;
 	color: #0000;
@@ -1766,12 +1832,6 @@ h1 span + span {
 	white-space: nowrap;
 	user-select: none;
 	-webkit-user-select: none;
-}
-.pied > small {
-	display: block;
-	margin-top: 26px;
-	color: #8f8d88;
-	font-size: 14px;
 }
 
 /* Les sections montent doucement en arrivant à l'écran, là où le navigateur sait le faire. */
@@ -1802,35 +1862,70 @@ h1 span + span {
 	.avis {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
-	.pied > div {
-		grid-template-columns: 1fr 1fr;
-	}
 	.chapitres {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
+@media (max-width: 1023px) {
+	.colonnes {
+		grid-template-columns: repeat(4, 1fr);
+	}
+	.colonnes > :first-child {
+		grid-column: 1/-1;
+	}
+}
+@media (min-width: 1024px) {
+	.fetes {
+		padding: 28px min(var(--marge), 32px) 12px;
+	}
+	.chiffres {
+		margin-top: 24px;
+	}
+	.noms > p {
+		display: block;
+	}
+	/* Le titre reste à gauche pendant qu'on parcourt les questions. */
+	#questions {
+		display: grid;
+		grid-template-columns: 5fr 8fr;
+		gap: 48px;
+	}
+	#questions > h2 {
+		position: sticky;
+		top: 92px;
+		align-self: start;
+	}
+	.questions {
+		margin-top: 0;
+	}
+}
+@media (min-width: 1100px) {
+	.rubriques {
+		display: flex;
+	}
+	.menu.visiteur {
+		display: none;
+	}
+}
 @media (max-width: 700px) {
 	:root {
-		--marge: 18px;
+		--marge: 16px;
 	}
 	.entete {
-		height: 56px;
-		padding: 0 14px 0 18px;
+		padding: 0 12px;
 	}
 	.entete .discrete {
 		display: none;
 	}
-	.touche {
-		min-height: 40px;
-	}
 	.heros {
-		padding-top: 78px;
+		min-height: 0;
+		padding-top: 116px;
 	}
 	.bandes {
-		--h: 206px;
-		inset: 0 0 84px;
+		inset: 0 0 78px;
 	}
 	.bandes > div {
+		--h: clamp(150px, calc(35cqh - 8px), 220px);
 		inset: -30px -14vw auto;
 	}
 	.bandes i {
@@ -1838,59 +1933,66 @@ h1 span + span {
 	}
 	.bandes::after {
 		background: linear-gradient(
-			rgb(20 21 20 / 0.5),
-			rgb(20 21 20 / 0.8) 20% 62%,
+			rgb(20 21 20 / 0.42),
+			rgb(20 21 20 / 0.8) 24% 74%,
 			rgb(20 21 20 / 0.5)
 		);
 	}
 	h1 {
-		font-size: clamp(38px, 12.4vw, 60px);
-		line-height: 1;
+		line-height: 1.02;
+		letter-spacing: -0.075em;
+		text-wrap: balance;
 	}
-	h1 span + span {
-		max-width: 7.4em;
-		margin-inline: auto;
+	h1 span {
+		padding-inline: 0.05em;
 	}
+	/* Les cartons passent en éventail au-dessus du bouton. */
 	.appel {
 		height: auto;
-		margin-top: 96px;
-		padding: 76px 18px 20px;
+		margin-top: 92px;
+		padding: 66px 16px 17px;
 	}
 	.bouton-appel {
 		justify-content: center;
 		width: 100%;
-		min-height: 62px;
-		padding-inline: 18px;
-		font-size: 21px;
+		min-height: 58px;
+		padding-inline: 16px;
 	}
 	.extrait {
-		--h: 134px;
-		top: -72px;
+		--h: 128px;
+		top: -74px;
 		bottom: auto;
 	}
 	.extrait:nth-child(1) {
-		left: calc(50% - 138px);
+		left: calc(50% - 134px);
 	}
 	.extrait:nth-child(2) {
-		left: calc(50% - 76px);
+		left: calc(50% - 74px);
 	}
 	.extrait:nth-child(3) {
-		right: calc(50% - 76px);
+		right: calc(50% - 74px);
 	}
 	.extrait:nth-child(4) {
-		right: calc(50% - 138px);
+		right: calc(50% - 134px);
 	}
 	.chiffres {
-		margin-top: 34px;
+		margin-top: 22px;
 	}
 	.chiffres div {
-		padding: 0 18px;
+		padding: 4px 18px;
 	}
 	.chiffres dd {
-		font-size: 34px;
+		font-size: 26px;
 	}
-	.enseignes {
-		margin-top: 92px;
+	.chiffres dt {
+		font-size: 11.5px;
+	}
+	.noms {
+		margin-top: 38px;
+	}
+	.noms > p {
+		display: block;
+		font-size: 13px;
 	}
 	.enseignes p {
 		gap: 46px;
@@ -1898,7 +2000,13 @@ h1 span + span {
 		font-size: 19px;
 	}
 	.rayon {
-		padding-top: 72px;
+		padding-top: 80px;
+	}
+	#modeles {
+		padding-top: 58px;
+	}
+	:is(.rayon, .video) > h2 {
+		font-size: 24px;
 	}
 	/* Toujours deux rangées de cinq : elles se font glisser du doigt. */
 	.cartons {
@@ -1916,8 +2024,15 @@ h1 span + span {
 	.cartons li {
 		scroll-snap-align: start;
 	}
+	.recreer {
+		right: 12px;
+		bottom: 15px;
+		left: 12px;
+		height: 31px;
+		font-size: 13px;
+	}
 	.video {
-		padding-top: 64px;
+		padding-top: 56px;
 	}
 	.film {
 		margin-inline: calc(var(--marge) * -1 + 6px);
@@ -1932,8 +2047,7 @@ h1 span + span {
 		padding: 30px 8px 4px;
 	}
 	.chapitres {
-		grid-template-columns: 1fr;
-		gap: 16px;
+		gap: 20px 16px;
 	}
 	.avis {
 		grid-template-columns: 1fr;
@@ -1941,15 +2055,12 @@ h1 span + span {
 	.avis blockquote {
 		margin-top: 48px;
 	}
-	.questions summary {
-		font-size: 17px;
+	.questions {
+		margin-top: 32px;
 	}
 	.finale {
 		margin-top: 80px;
 		padding: 158px 18px 64px;
-	}
-	.finale h2 {
-		font-size: min(34px, 8.6vw);
 	}
 	/* Les quatre cartons se rangent en éventail au-dessus du titre. */
 	.finale .extrait:nth-child(n) {
@@ -1973,11 +2084,18 @@ h1 span + span {
 		right: -8px;
 		transform: rotate(-13deg);
 	}
-	.pied > div {
-		gap: 34px 20px;
+	.pied {
+		margin-top: 80px;
 	}
-	.pied > div > :is(:first-child, :nth-child(2)) {
-		grid-column: 1/-1;
+	.colonnes {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+/* Petits téléphones : le titre garde sa taille et ses deux lignes. */
+@media (max-width: 389px) {
+	h1 {
+		margin-inline: -9px;
+		letter-spacing: -0.088em;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
