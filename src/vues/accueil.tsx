@@ -1,206 +1,468 @@
+import { env } from "cloudflare:workers";
 import { useContext } from "hono/jsx";
-import { exemple, TYPES } from "../modele.ts";
-import type { Evenement } from "../modele.ts";
-import { lireOuverture, Ouverture } from "../ouvertures/index.tsx";
+import { EXEMPLES, montrer } from "../exemples.ts";
+import { COULEURS, limites, MAX_COULEURS } from "../modele.ts";
+import { CLES, lireOuverture, Ouverture } from "../ouvertures/index.tsx";
 import { ContexteInfos } from "../rendu.tsx";
-import { MODELES, THEMES } from "../themes.ts";
+import { MODELES } from "../themes.ts";
 import { Carte } from "./carte.tsx";
-import { Page } from "./page.tsx";
+import { Film } from "./film.tsx";
+import { Html, Message } from "./page.tsx";
 
-/** Un carton d'exemple par ouverture, chacun dans un autre décor. */
-const EXEMPLES: Array<Partial<Evenement>> = [
-	{
-		ouverture: "enveloppe",
-		modele: "hibiscus-foret",
-		surtitre: "Avec leurs parents",
-		titre: "Inès & Karim",
-		lieu: "Jardin des Hibiscus",
-		heure: "16:00",
-	},
-	{
-		ouverture: "porte",
-		modele: "classique-ivoire",
-		surtitre: "Monsieur et Madame Ndiaye",
-		titre: "Claire & David",
-		lieu: "Hôtel du Parc",
-		heure: "18:00",
-	},
-	{
-		ouverture: "rideau",
-		modele: "nuit-crepuscule",
-		type: "soiree",
-		surtitre: "L'association Étoiles",
-		titre: "Le bal d'été",
-		phrase: TYPES["soiree"].phrase,
-		lieu: "Terrasse du Fleuve",
-		heure: "20:30",
-	},
-	{
-		ouverture: "cadeau",
-		modele: "confettis-fete",
-		type: "anniversaire",
-		titre: "Noah a 7 ans",
-		phrase: "Gâteau, jeux et musique tout l'après-midi",
-		lieu: "Chez Mamie Rose",
-	},
-	{
-		ouverture: "parchemin",
-		modele: "wax-cobalt",
-		type: "dot",
-		surtitre: "Les familles Mballa et Diop",
-		titre: "Aïcha & Samuel",
-		phrase: TYPES["dot"].phrase,
-		lieu: "Domaine des Manguiers",
-		heure: "14:00",
-	},
-	{
-		ouverture: "livre",
-		modele: "nuit-lagune",
-		type: "diplome",
-		titre: "Awa est diplômée",
-		phrase: "Venez fêter avec nous la fin de ses études",
-		lieu: "Salle des Palmiers",
-		heure: "19:00",
-	},
-	{
-		ouverture: "ecrin",
-		modele: "nuit-minuit",
-		surtitre: "Avec leurs familles",
-		titre: "Léa & Moussa",
-		lieu: "Villa Baobab",
-		heure: "17:00",
-	},
-	{
-		ouverture: "grattage",
-		modele: "confettis-bonbon",
-		type: "naissance",
-		titre: "C'est une fille !",
-		phrase: TYPES["naissance"].phrase,
-		lieu: "Chez Rose et Paul",
-	},
-	{
-		ouverture: "ballons",
-		modele: "palmes-aurore",
-		type: "anniversaire",
-		titre: "Les 40 ans de Sarah",
-		phrase: "Thème tropical, bonne humeur obligatoire",
-		lieu: "Plage des Cocotiers",
-		heure: "17:00",
-	},
-	{
-		ouverture: "petales",
-		modele: "hibiscus-rose",
-		type: "bapteme",
-		titre: "Baptême de Maya",
-		phrase: TYPES["bapteme"].phrase,
-		lieu: "Chapelle Sainte-Anne",
-		heure: "10:00",
-	},
-];
 const TITRE = "Une invitation qu'on a envie d'ouvrir";
 const RESUME =
 	"Choisissez un décor et une ouverture, écrivez vos noms, envoyez sur WhatsApp. Chaque invité reçoit son carton et vous répond en un geste.";
 
+/** Sépare les milliers, sans coupure de ligne. */
+const milliers = (n: number) => String(n).replaceAll(/\B(?=(\d{3})+$)/g, "\u00a0");
+/** Garde le signe avec son mot : jamais un « ? » seul en début de ligne. */
+const lier = (texte: string) => texte.replaceAll(/ (?=[?!:;»])|(?<=«) /g, "\u00a0");
+/** Tous les cartons qu'on peut composer : un décor, une ouverture, et jusqu'à quatre couleurs de thème. */
+const COMBINAISONS = (() => {
+	const n = Object.keys(COULEURS).length;
+	let palettes = 1,
+		tirages = 1;
+	for (let k = 1; k <= MAX_COULEURS; k++) {
+		tirages = (tirages * (n - k + 1)) / k;
+		palettes += tirages;
+	}
+	return MODELES.length * CLES.length * palettes;
+})();
+
+/** Cartons entiers découpés dans les bandes du haut de page : [bande, position] (outils/bandes.mjs). */
+const EXTRAITS = [
+	[3, 382],
+	[3, 2763],
+	[2, 0],
+	[1, 2381],
+];
+
+const Extraits = () => (
+	<>
+		{EXTRAITS.map(([bande, x]) => (
+			<i
+				class="extrait"
+				style={`background-image:url(/bandes/${bande}.webp);--x:${x}`}
+				aria-hidden="true"
+			/>
+		))}
+	</>
+);
+
+/** Les fêtes, écrites comme des enseignes : police et corps relatif. */
+const ENSEIGNES = [
+	["Mariage", "great-vibes", 1.7],
+	["DOT", "bowlby-one", 1],
+	["Baptême", "marcellus", 1.25],
+	["GALA", "cinzel", 1.2],
+	["Anniversaire", "shrikhand", 1.15],
+	["Fiançailles", "pinyon-script", 1.7],
+	["Naissance", "yeseva-one", 1.15],
+	["Conférence", "lexend", 1],
+	["Noces d'or", "great-vibes", 1.6],
+	["Hommage", "marcellus", 1.2],
+	["Diplôme", "cinzel", 1.1],
+] as const;
+
+/** Textes d'exemple, signalés comme tels sur la page. À remplacer par de vrais avis : [prénom, ville, fête, modèle, avis]. */
+const TEMOIGNAGES = [
+	[
+		"Sandrine",
+		"Douala",
+		"Mariage",
+		"mariage",
+		"Ma belle-mère a touché l'enveloppe et a poussé un cri en voyant nos noms apparaître. Elle l'a ensuite montrée à tout le quartier.",
+	],
+	[
+		"Collins",
+		"Bamenda",
+		"Dot",
+		"dot",
+		"Le décor toghu a fait parler les deux familles avant même la cérémonie. Chacun avait son invitation, à son nom.",
+	],
+	[
+		"Estelle",
+		"Yaoundé",
+		"Baptême",
+		"bapteme",
+		"J'ai collé ma liste depuis Excel. Les messages WhatsApp étaient déjà écrits, il ne me restait qu'à les envoyer.",
+	],
+	[
+		"Boris",
+		"Kribi",
+		"Anniversaire",
+		"anniversaire",
+		"Je savais qui venait et combien de personnes prévoir. Pour le traiteur, ça change tout.",
+	],
+	[
+		"Mireille",
+		"Bafoussam",
+		"Hommage",
+		"hommage",
+		"Pour papa, nous voulions quelque chose de digne. Le carton est resté sobre, et la famille à l'étranger a pu répondre aussi.",
+	],
+	[
+		"Aïssatou",
+		"Garoua",
+		"Gala",
+		"gala",
+		"À l'entrée, on scannait le QR code et la table s'affichait. Pas de file, pas de liste froissée.",
+	],
+] as const;
+
+const { evenements, invites } = limites("decouverte"),
+	pro = limites("pro");
+const QUESTIONS = [
+	[
+		`C'est quoi, ${env.NOM_SITE} ?`,
+		`${env.NOM_SITE} crée des invitations digitales qui s'ouvrent comme de vraies : une enveloppe, une double porte, un cadeau à déballer. Vous composez le carton, vous l'envoyez sur WhatsApp, et vous suivez les réponses de vos invités au même endroit.`,
+	],
+	[
+		"Est-ce gratuit ?",
+		`Oui, pour commencer : ${evenements} événement à venir et ${invites} invités, avec tous les décors et toutes les ouvertures. La formule Pro monte à ${pro.evenements} événements et ${milliers(pro.invites)} invités par événement.`,
+	],
+	[
+		"Comment créer mon carton ?",
+		"Touchez « Créer mon carton », ou « Recréer » sous un modèle qui vous plaît. Choisissez le décor et l'ouverture, écrivez vos noms, la date et le lieu. L'aperçu suit chaque mot.",
+	],
+	[
+		"Comment mes invités le reçoivent-ils ?",
+		"Par WhatsApp. Chaque invité a son propre lien, et le message est déjà écrit : vous touchez son nom, vous envoyez. Vous pouvez coller toute votre liste depuis Excel.",
+	],
+	[
+		"Mes invités doivent-ils installer une application ?",
+		"Non. Le lien s'ouvre dans leur téléphone, comme une page web. Ils touchent l'enveloppe, découvrent le carton et répondent, sans créer de compte.",
+	],
+	[
+		"Puis-je utiliser mes photos et mes vidéos ?",
+		"Oui. Juste après le formulaire, vous nous les envoyez sur WhatsApp : elles servent à créer votre carton. Rien n'est à déposer sur le site.",
+	],
+	[
+		"Comment savoir qui vient ?",
+		"Vous voyez qui a ouvert son invitation, qui vient, qui ne vient pas, et combien de personnes prévoir. Les réponses reçues de vive voix s'ajoutent en un geste.",
+	],
+	[
+		"À quoi sert le QR code ?",
+		"Il s'affiche sur le téléphone de l'invité qui a dit oui. À l'entrée, vous le scannez : son nom, sa table et ses places apparaissent.",
+	],
+	[
+		"Puis-je modifier le carton après l'envoi ?",
+		"Oui. Changez l'heure, le lieu ou le décor quand vous voulez : les liens déjà envoyés montrent aussitôt la nouvelle version.",
+	],
+	[
+		"Et pour un hommage ou des obsèques ?",
+		"Le carton devient sobre : pas de confettis, pas de compte à rebours, et des mots choisis pour ces moments-là.",
+	],
+	[
+		"Mon événement n'est pas dans la liste, que faire ?",
+		"Choisissez « Autre » et donnez-lui son nom : première communion, départ à la retraite, kermesse… Votre invitation le reprend partout.",
+	],
+] as const;
+
+const Fleche = () => (
+	<svg viewBox="0 0 24 24" aria-hidden="true">
+		<path d="M5 12h13M12.5 6l6 6-6 6" />
+	</svg>
+);
+
+const Marque = () => (
+	<a class="marque" href="/">
+		<svg viewBox="0 0 34 24" aria-hidden="true">
+			<path d="M3 1h28a2 2 0 0 1 1.3 3.5L18.6 15a2.6 2.6 0 0 1-3.2 0L1.7 4.5A2 2 0 0 1 3 1Z" />
+			<path d="M0 8.4V20a4 4 0 0 0 4 4h26a4 4 0 0 0 4-4V8.4L20.6 18.2a6 6 0 0 1-7.2 0Z" />
+		</svg>
+		{env.NOM_SITE}
+	</a>
+);
+
 export function Accueil({ origine }: { origine: string }) {
 	const { utilisateur } = useContext(ContexteInfos);
-	const cartes = EXEMPLES.map(exemple);
-	const parTheme = Object.keys(THEMES).map((t) => cartes.find((e) => e.modele.startsWith(t))!);
-	const lien = utilisateur ? "/evenements/nouveau" : "/compte/inscription";
+	/** Sans compte, on en crée un d'abord : la suite est gardée. */
+	const vers = (chemin: string) =>
+		utilisateur ? chemin : `/compte/inscription?suite=${encodeURIComponent(chemin)}`;
+	const creer = vers("/evenements/nouveau"),
+		recreer = (cle: string) => vers(`/evenements/nouveau?comme=${cle}`);
+	const modeles = Object.entries(EXEMPLES);
 	return (
-		<Page
-			titre="Invitations digitales"
-			classe="accueil"
-			scripts={["accueil"]}
+		<Html
+			titre={`Invitations digitales | ${env.NOM_SITE}`}
 			tete={
 				<>
 					<meta name="description" content={RESUME} />
+					<meta name="theme-color" content="#1b1d1c" />
 					<meta property="og:title" content={TITRE} />
 					<meta property="og:description" content={RESUME} />
 					<meta property="og:image" content={`${origine}/partage.jpg`} />
 					<meta property="og:type" content="website" />
+					<link
+						rel="preload"
+						href="/polices/lexend-800.woff2"
+						as="font"
+						type="font/woff2"
+						crossorigin=""
+					/>
+					{[1, 2, 3].map((n) => (
+						<link rel="preload" href={`/bandes/${n}.webp`} as="image" fetchpriority="high" />
+					))}
 					<link rel="stylesheet" href="/ouvertures.css" />
+					<link rel="stylesheet" href="/accueil.css" />
+					<script src="/js/accueil.js" type="module" />
 				</>
 			}
 		>
-			<section class="heros">
-				<div>
-					<h1>{TITRE}</h1>
-					<p>{RESUME}</p>
-					<a class="bouton" href={lien}>
-						Créer mon carton
+			<header class="entete">
+				<Marque />
+				<nav aria-label="Principale">
+					<a class="touche discrete" href="#modeles">
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M4 5h7v14H4zM14.5 5H20v6h-5.5zM14.5 14H20v5h-5.5z" />
+						</svg>
+						<span>Voir les modèles</span>
 					</a>
-				</div>
-				<div class="eventail">
-					<Carte e={cartes[3]} mini />
-					<Carte e={cartes[4]} mini />
-					<div class="vedette">
-						<Carte e={cartes[0]} mini />
+					{utilisateur ? (
+						<a class="touche vive" href="/evenements">
+							Mes cartons
+						</a>
+					) : (
+						<a class="touche vive" href="/compte/connexion">
+							Se connecter
+						</a>
+					)}
+					<details class="menu">
+						<summary aria-label="Menu">
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M4 7h16M4 12h16M4 17h16" />
+							</svg>
+						</summary>
+						<div>
+							<a href="#modeles">Modèles à recréer</a>
+							<a href="#video">Exemple en vidéo</a>
+							<a href="#temoignages">Témoignages</a>
+							<a href="#questions">Questions fréquentes</a>
+							{!!utilisateur?.admin && <a href="/admin">Administration</a>}
+							{utilisateur ? (
+								<form method="post" action="/compte/deconnexion">
+									<button>Se déconnecter</button>
+								</form>
+							) : (
+								<a href="/compte/inscription">Créer un compte</a>
+							)}
+						</div>
+					</details>
+				</nav>
+			</header>
+			<main>
+				<Message />
+				<section class="heros">
+					<div class="bandes" aria-hidden="true">
+						<div>
+							<i style="background-image:url(/bandes/1.webp)" />
+							<i style="background-image:url(/bandes/2.webp)" />
+							<i style="background-image:url(/bandes/3.webp)" />
+						</div>
 					</div>
+					<h1>
+						<span>Une invitation</span> <span>qu'on a envie d'ouvrir</span>
+					</h1>
+					<a class="appel" href={creer}>
+						<Extraits />
+						<span class="bouton-appel">
+							Créer mon carton <Fleche />
+						</span>
+						<small>Gratuit pour commencer, sans application à installer</small>
+					</a>
+					<nav class="fetes" aria-label="Commencer par votre événement">
+						{modeles.map(([cle, { nom, e }], n) => (
+							<a href={recreer(cle)}>
+								<span aria-hidden="true">
+									{[
+										e.modele,
+										modeles[(n + 5) % 10][1].e.modele,
+										...(n ? [] : [EXEMPLES["gala"].e.modele]),
+									].map((m) => (
+										<img src={`/decors/${m}-mini.webp`} alt="" width="360" height="640" />
+									))}
+								</span>
+								{nom}
+							</a>
+						))}
+					</nav>
+					<dl class="chiffres">
+						<div>
+							<dt>cartons différents à composer</dt>
+							<dd data-compte={COMBINAISONS}>{milliers(COMBINAISONS)}</dd>
+						</div>
+						<div>
+							<dt>pour créer le premier</dt>
+							<dd>0&nbsp;F</dd>
+						</div>
+					</dl>
+					<div class="enseignes" aria-hidden="true">
+						{[0, 1].map(() => (
+							<p>
+								{ENSEIGNES.map(([nom, police, corps]) => (
+									<span style={`font-family:'${police}';font-size:${corps}em`}>{nom}</span>
+								))}
+							</p>
+						))}
+					</div>
+				</section>
+
+				<section class="rayon" id="modeles">
+					<h2>Modèles à recréer</h2>
+					<p>
+						Dix fêtes, dix façons d'ouvrir l'invitation. Touchez un carton pour la revoir. Il vous
+						plaît&nbsp;? <a href={creer}>Faites-en le vôtre</a>
+					</p>
+					<ul class="cartons">
+						{modeles.map(([cle, m]) => {
+							const e = montrer(m);
+							return (
+								<li>
+									<div class="vitrine" inert>
+										<Carte e={e} mini />
+										<template>
+											<Ouverture e={e} invite={null} marque={`-${e.ouverture}`} mini />
+										</template>
+									</div>
+									<button
+										type="button"
+										class="rejouer"
+										aria-label={`Rejouer l'ouverture : ${lireOuverture(e.ouverture).nom}`}
+									/>
+									<a
+										class="recreer"
+										href={recreer(cle)}
+										aria-label={`Recréer le modèle ${e.titre}`}
+									>
+										Recréer
+									</a>
+								</li>
+							);
+						})}
+					</ul>
+					<div class="video" id="video">
+						<h2>L'invitation en vidéo</h2>
+						<p>Ce que vivent vos invités, en 24 secondes</p>
+						<Film origine={origine} />
+					</div>
+				</section>
+
+				<section class="rayon" id="temoignages">
+					<h2>Témoignages</h2>
+					<p>
+						Six fêtes, six façons d'inviter. Textes d'exemple, en attendant les avis de nos premiers
+						clients.
+					</p>
+					<ul class="avis">
+						{TEMOIGNAGES.map(([prenom, ville, fete, cle, texte]) => (
+							<li>
+								<figure>
+									<img
+										src={`/decors/${EXEMPLES[cle].e.modele}-mini.webp`}
+										alt=""
+										width="360"
+										height="640"
+										loading="lazy"
+									/>
+									<p>
+										<b>{fete}</b>
+										<small>Exemple</small>
+									</p>
+									<blockquote>{lier(texte)}</blockquote>
+									<figcaption>
+										<span aria-hidden="true">{prenom.slice(0, 1)}</span>
+										<b>{prenom}</b> {ville}
+									</figcaption>
+								</figure>
+							</li>
+						))}
+					</ul>
+				</section>
+
+				<section class="rayon" id="questions">
+					<h2>Questions fréquentes</h2>
+					<div class="questions">
+						{QUESTIONS.map(([question, reponse], n) => (
+							<details name="questions" open={!n}>
+								<summary>{lier(question)}</summary>
+								<p>{lier(reponse)}</p>
+							</details>
+						))}
+					</div>
+				</section>
+
+				<section class="finale">
+					<Extraits />
+					<h2>
+						<span>Votre prochaine fête</span> <span>commence ici.</span>
+					</h2>
+					<a class="bouton-appel" href={creer}>
+						Créer mon carton <Fleche />
+					</a>
+				</section>
+			</main>
+			<footer class="pied">
+				<div>
+					<div>
+						<Marque />
+						<p>Des invitations digitales qu'on a envie d'ouvrir.</p>
+					</div>
+					<nav aria-labelledby="pied-creer">
+						<h3 id="pied-creer">Créer</h3>
+						<ul class="deux">
+							{modeles.map(([cle, { nom }]) => (
+								<li>
+									<a href={recreer(cle)}>{nom}</a>
+								</li>
+							))}
+						</ul>
+					</nav>
+					<nav aria-labelledby="pied-decouvrir">
+						<h3 id="pied-decouvrir">Découvrir</h3>
+						<ul>
+							<li>
+								<a href="#modeles">Modèles</a>
+							</li>
+							<li>
+								<a href="#video">Vidéo</a>
+							</li>
+							<li>
+								<a href="#temoignages">Témoignages</a>
+							</li>
+							<li>
+								<a href="#questions">Questions</a>
+							</li>
+						</ul>
+					</nav>
+					<nav aria-labelledby="pied-compte">
+						<h3 id="pied-compte">Votre compte</h3>
+						<ul>
+							{utilisateur ? (
+								<li>
+									<a href="/evenements">Mes cartons</a>
+								</li>
+							) : (
+								<>
+									<li>
+										<a href="/compte/inscription">Créer un compte</a>
+									</li>
+									<li>
+										<a href="/compte/connexion">Se connecter</a>
+									</li>
+								</>
+							)}
+						</ul>
+					</nav>
 				</div>
-			</section>
-			<section class="bande">
-				<h2>Dix façons de l'ouvrir</h2>
-				<p>Vos invités touchent l'écran et le carton apparaît. Touchez pour essayer.</p>
-				<ul class="vitrines">
-					{cartes.map((e) => (
-						<li>
-							<div class="vitrine">
-								<Ouverture e={e} invite={null} marque={`-${e.ouverture}`} mini />
-								<template>
-									<Carte e={e} mini />
-								</template>
-							</div>
-							<p>{lireOuverture(e.ouverture).nom}</p>
-						</li>
-					))}
-				</ul>
-			</section>
-			<section class="bande claire">
-				<h2>
-					{Object.keys(THEMES).length} décors, {MODELES.length} couleurs
-				</h2>
-				<p>Du mariage coutumier à l'anniversaire des enfants.</p>
-				<div class="galerie">
-					{parTheme.map((e) => (
-						<Carte e={e} mini />
-					))}
-				</div>
-				<small>Noms et lieux d'exemple.</small>
-			</section>
-			<section class="bande suite">
-				<h2>Du premier envoi à l'entrée de la salle</h2>
-				<ol>
-					<li>
-						<h3>Composez</h3>
-						<p>
-							L'aperçu suit chaque mot. Ajoutez le programme, l'itinéraire et le thème de la fête,
-							puis envoyez-nous sur WhatsApp les photos et vidéos qui serviront à créer votre
-							carton.
-						</p>
-					</li>
-					<li>
-						<h3>Envoyez</h3>
-						<p>
-							Collez votre liste depuis Excel. Le message WhatsApp de chaque invité est déjà écrit,
-							avec son lien personnel.
-						</p>
-					</li>
-					<li>
-						<h3>Suivez</h3>
-						<p>Vous voyez qui a ouvert son carton, qui vient, et combien de personnes prévoir.</p>
-					</li>
-					<li>
-						<h3>Accueillez</h3>
-						<p>
-							À l'entrée, scannez le QR code de l'invité : son nom, sa table et ses places
-							s'affichent.
-						</p>
-					</li>
-				</ol>
-				<a class="bouton" href={lien}>
-					Créer mon carton
-				</a>
-			</section>
-		</Page>
+				<p class="geant" aria-hidden="true">
+					{env.NOM_SITE}
+				</p>
+				<small>
+					© {new Date().getUTCFullYear()} {env.NOM_SITE}. Les noms et les lieux des modèles sont
+					imaginaires.
+				</small>
+			</footer>
+		</Html>
 	);
 }

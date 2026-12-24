@@ -17,7 +17,7 @@
 	opacity: 0;
 }
 /* Ici, la carte à gratter se touche seulement : le doigt fait défiler la page. */
-:is(.vitrine, .vedette) .toucher {
+.vitrine .toucher {
 	touch-action: auto;
 }
 .vitrine > .ouverture *,

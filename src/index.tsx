@@ -1,10 +1,11 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { getCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
 import { admin } from "./admin.tsx";
 import { chargerUtilisateur, comptes } from "./comptes.tsx";
 import { entree, evenements } from "./evenements.tsx";
-import { exemple } from "./modele.ts";
+import { exemple, jour } from "./modele.ts";
 import type { Invite, Stats } from "./modele.ts";
 import { STYLES } from "./ouvertures/index.tsx";
 import { invitations } from "./public.tsx";
@@ -34,7 +35,19 @@ app.use(csrf());
 app.use(bodyLimit({ maxSize: 1_000_000, onError: (c) => c.text("Envoi trop volumineux.", 413) }));
 app.use(chargerUtilisateur);
 
-app.get("/", (c) => afficher(c, <Accueil origine={new URL(c.req.url).origin} />));
+/** Pour qui n'a pas de compte ouvert, l'accueil ne change qu'une fois par jour : la page reste prête. */
+let accueil = { cle: "", html: "" };
+app.get("/", (c) => {
+	const { origin } = new URL(c.req.url);
+	if (c.var.utilisateur || getCookie(c, "message")) {
+		return afficher(c, <Accueil origine={origin} />);
+	}
+	const cle = `${origin} ${jour()}`;
+	if (accueil.cle !== cle) {
+		accueil = { cle, html: String(<Accueil origine={origin} />) };
+	}
+	return c.html(accueil.html);
+});
 app.get("/ouvertures.css", (c) =>
 	c.body(STYLES, 200, {
 		"Content-Type": "text/css; charset=utf-8",

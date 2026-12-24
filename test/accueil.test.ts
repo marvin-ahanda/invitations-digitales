@@ -1,0 +1,172 @@
+import { describe, expect, it } from "vite-plus/test";
+import { EXEMPLES, recreer } from "../src/exemples.ts";
+import { COULEURS, TYPES } from "../src/modele.ts";
+import { CLES } from "../src/ouvertures/index.tsx";
+import { MODELES } from "../src/themes.ts";
+import { cle, Navigateur, organisateur } from "./outils.ts";
+
+const cles = Object.keys(EXEMPLES);
+const styles = import.meta.glob<string>("../public/*.css", {
+	query: "?raw",
+	import: "default",
+	eager: true,
+});
+/** Les adresses des dix boutons « Recréer ». */
+const boutons = (page: string) =>
+	Array.from(page.matchAll(/<a class="recreer" href="([^"]+)"/g), (m) => m[1]);
+const formulaire = (page: string) => ({
+	coche: (nom: string) =>
+		Array.from(page.matchAll(/<input[^>]*>/g), (m) => m[0])
+			.filter((x) => x.includes(`name="${nom}"`) && /\schecked/.test(x))
+			.map((x) => /value="([^"]*)"/.exec(x)![1]),
+	valeur: (nom: string) =>
+		/value="([^"]*)"/.exec(new RegExp(`<input[^>]*name="${nom}"[^>]*>`).exec(page)![0])?.[1] ?? "",
+});
+
+describe("accueil", () => {
+	it("suit l'ordre voulu : cartons, galerie, vidéo, témoignages, questions, pied de page", async () => {
+		const page = await new Navigateur().lire("/");
+		const places = [
+			'class="heros"',
+			'id="modeles"',
+			'class="cartons"',
+			'id="video"',
+			'id="temoignages"',
+			'id="questions"',
+			'class="pied"',
+		].map((x) => page.indexOf(x));
+		expect(places).not.toContain(-1);
+		expect(places).toEqual(places.toSorted((a, b) => a - b));
+		expect(page.match(/url\(\/bandes\/[123]\.webp\)" *>/g)).toHaveLength(3);
+	});
+	it("mène de « Créer mon carton » au formulaire, en passant par l'inscription sans compte", async () => {
+		const appel = (page: string) => /<a class="appel" href="([^"]+)"/.exec(page)![1];
+		expect(appel(await new Navigateur().lire("/"))).toBe(
+			"/compte/inscription?suite=%2Fevenements%2Fnouveau",
+		);
+		expect(appel(await (await organisateur()).lire("/"))).toBe("/evenements/nouveau");
+	});
+	it("garde la page prête sans mêler visiteurs et clients connectés", async () => {
+		const n = await organisateur(),
+			v = new Navigateur();
+		for (const _ of [1, 2]) {
+			expect(await v.lire("/")).toContain("Se connecter");
+			const page = await n.lire("/");
+			expect(page).toContain("Mes cartons");
+			expect(page).not.toContain("Se connecter");
+		}
+	});
+	it("signale les six témoignages comme des exemples", async () => {
+		const page = await new Navigateur().lire("/");
+		const avis = page.slice(page.indexOf('id="temoignages"'), page.indexOf('id="questions"'));
+		expect(avis.match(/<blockquote>/g)).toHaveLength(6);
+		expect(avis.match(/<small>Exemple<\/small>/g)).toHaveLength(6);
+		expect(avis).toContain("Textes d&#39;exemple");
+	});
+	it("annonce le vrai nombre de cartons différents", async () => {
+		const page = await new Navigateur().lire("/");
+		// Sans couleur, ou une à quatre parmi vingt.
+		const palettes = 1 + 20 + 190 + 1140 + 4845;
+		expect(Object.keys(COULEURS)).toHaveLength(20);
+		expect(page).toContain(`data-compte="${MODELES.length * CLES.length * palettes}"`);
+	});
+	it("n'a aucun style en commun avec les dessins des ouvertures", async () => {
+		const page = await new Navigateur().lire("/");
+		const [, ...scenes] = page.split("<template>");
+		const dessins = scenes.map((x) => x.split("</template>")[0]).join("");
+		const noms = new Set(
+			Array.from(dessins.matchAll(/class="([^"]+)"/g), (m) => m[1]).flatMap((x) => x.split(" ")),
+		);
+		const accueil = styles["../public/accueil.css"].replaceAll(/\/\*.*?\*\//gs, "");
+		const vises = new Set(Array.from(accueil.matchAll(/\.([a-z][\w-]*)/gi), (m) => m[1]));
+		expect(noms.size).toBeGreaterThan(50);
+		expect([...noms].filter((x) => vises.has(x))).toEqual([]);
+	});
+});
+
+describe("modèles à recréer", () => {
+	it("sont dix, avec chacun son décor, son ouverture et son type d'événement", () => {
+		const e = Object.values(EXEMPLES).map((m) => m.e);
+		expect(e).toHaveLength(10);
+		expect(new Set(e.map((x) => x.modele)).size).toBe(10);
+		expect(e.map((x) => x.ouverture).toSorted()).toEqual(CLES.toSorted());
+		expect(e.map((x) => x.type).toSorted()).toEqual(Object.keys(TYPES).toSorted());
+		for (const x of e) {
+			expect(MODELES).toContain(x.modele);
+			for (const c of (x.couleurs ?? "").split(",").filter(Boolean)) {
+				expect(Object.keys(COULEURS)).toContain(c);
+			}
+		}
+	});
+	it("ont tous leur bouton « Recréer »", async () => {
+		const n = await organisateur();
+		expect(boutons(await n.lire("/"))).toEqual(cles.map((x) => `/evenements/nouveau?comme=${x}`));
+		expect(boutons(await new Navigateur().lire("/"))).toEqual(
+			cles.map((x) => `/compte/inscription?suite=%2Fevenements%2Fnouveau%3Fcomme%3D${x}`),
+		);
+	});
+	it.each(cles)("%s : le formulaire reprend l'allure et laisse les noms à écrire", async (x) => {
+		const n = await organisateur(),
+			voulu = recreer(EXEMPLES[x]),
+			page = await n.lire(`/evenements/nouveau?comme=${x}`),
+			f = formulaire(page);
+		expect(f.coche("modele")).toEqual([voulu.modele]);
+		expect(f.coche("ouverture")).toEqual([voulu.ouverture]);
+		expect(f.coche("couleurs[]").toSorted()).toEqual(
+			voulu.couleurs.split(",").filter(Boolean).toSorted(),
+		);
+		expect(page).toMatch(new RegExp(`<option value="${voulu.type}" selected`));
+		expect(f.valeur("nom_type")).toBe(voulu.nom_type);
+		expect(f.valeur("tenue")).toBe(voulu.tenue);
+		expect(page.replaceAll("&#39;", "'")).toContain(`>${voulu.phrase}</textarea>`);
+		for (const vide of ["surtitre", "titre", "lieu"]) {
+			expect(f.valeur(vide)).toBe("");
+		}
+		expect(page).toContain("Vous partez du modèle");
+	});
+	it("ouvre le formulaire habituel si le modèle n'existe pas", async () => {
+		const n = await organisateur();
+		for (const x of ["inconnu", "constructor", "__proto__", ""]) {
+			const page = await n.lire(`/evenements/nouveau?comme=${x}`);
+			expect(page).toContain("Nouveau carton");
+			expect(page).not.toContain("Vous partez du modèle");
+		}
+	});
+	it("suivent la personne pendant qu'elle crée son compte", async () => {
+		const n = new Navigateur(),
+			voulu = "/evenements/nouveau?comme=dot",
+			suite = `?suite=${encodeURIComponent(voulu)}`;
+		const r = await n.aller(voulu);
+		expect(r.headers.get("Location")).toBe(`/compte/connexion${suite}`);
+		const connexion = await n.lire(`/compte/connexion${suite}`);
+		expect(connexion).toContain("vous partirez du modèle « Grace &amp; Collins »");
+		expect(connexion).toContain(`href="/compte/inscription${suite}"`);
+		expect(await n.lire(`/compte/inscription${suite}`)).toContain(
+			`href="/compte/connexion${suite}"`,
+		);
+		// Une saisie refusée ne fait pas perdre le modèle.
+		const refus = await n.envoyer(`/compte/inscription${suite}`, { prenom: "" });
+		expect(await refus.text()).toContain("vous partirez du modèle");
+		const fin = await n.envoyer(`/compte/inscription${suite}`, {
+			prenom: "Awa",
+			email: "recreer@exemple.fr",
+			cle: await cle("motdepasse-1"),
+		});
+		expect(fin.headers.get("Location")).toBe(voulu);
+		expect(await n.lire(voulu)).toContain("Vous partez du modèle");
+	});
+	it.each(["//exemple.fr", "https://exemple.fr", String.raw`/\exemple.fr`, "javascript:alert(1)"])(
+		"n'envoie jamais hors du site après l'inscription (%s)",
+		async (piege) => {
+			const r = await new Navigateur().envoyer(
+				`/compte/inscription?suite=${encodeURIComponent(piege)}`,
+				{
+					prenom: "Awa",
+					email: `piege${Math.random()}@exemple.fr`,
+					cle: await cle("motdepasse-1"),
+				},
+			);
+			expect(r.headers.get("Location")).toBe("/evenements/nouveau");
+		},
+	);
+});

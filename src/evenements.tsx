@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { exigerCompte } from "./comptes.tsx";
+import { lireExemple, recreer } from "./exemples.ts";
 import {
 	exemple,
 	format,
@@ -144,7 +145,15 @@ evenements.get("/nouveau", async (c) => {
 	if (n! >= limites(moi(c).formule).evenements) {
 		return refusEvenement(c);
 	}
-	return afficher(c, <Editeur e={exemple({ titre: "", lieu: "" })} />);
+	const modele = lireExemple(c.req.query("comme"));
+	return afficher(
+		c,
+		modele ? (
+			<Editeur e={recreer(modele)} modele={modele} />
+		) : (
+			<Editeur e={exemple({ titre: "", lieu: "" })} />
+		),
+	);
 });
 evenements.post("/nouveau", (c) => enregistrer(c, null));
 evenements.get("/:code/modifier", async (c) => {

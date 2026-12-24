@@ -1,5 +1,5 @@
 // Dessine les décors des cartons (1080 × 1920) et les enregistre dans public/decors.
-// Usage : node outils/decors.cjs   (nécessite Playwright avec Chromium, et Python avec Pillow)
+// Usage : node outils/decors.cjs [thème…]   (nécessite Playwright avec Chromium, et Python avec Pillow)
 const { chromium } = require("playwright");
 const path = require("node:path");
 const W = 1080,
@@ -481,11 +481,30 @@ const decors = {
 	],
 };
 
+Object.assign(decors, require("./decors-premium.cjs")({ W, H, alea, place, lineaire }));
+// Les motifs denses pèsent lourd : leur qualité baisse jusqu'où l'œil ne voit pas la différence.
+const QUALITE = {
+	palmes: 60,
+	roses: 66,
+	ndop: 52,
+	toghu: 44,
+	marbre: 66,
+	arche: 64,
+	deco: 50,
+	aura: 74,
+};
+// Un dessin en aplats se compresse mieux sans perte : nombre de teintes gardées.
+const TEINTES = { wax: 40 };
+
 (async () => {
+	const choix = process.argv.slice(2);
 	const nav = await chromium.launch();
 	const page = await nav.newPage({ viewport: { width: W, height: H } });
 	const { execFileSync } = require("node:child_process");
 	for (const [theme, [dessin, variantes]] of Object.entries(decors)) {
+		if (choix.length && !choix.includes(theme)) {
+			continue;
+		}
 		for (const [nom, palette] of Object.entries(variantes)) {
 			graine = 42;
 			await page.setContent(
@@ -500,9 +519,15 @@ const decors = {
 					`import sys,io
 from PIL import Image
 i=Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGB")
-i.save(sys.argv[1]+".webp",quality=84,method=6)
-i.resize((360,640),Image.LANCZOS).save(sys.argv[1]+"-mini.webp",quality=80,method=6)`,
+q,t=map(int,sys.argv[2:])
+def ecrire(i,nom,q):
+	if t: i.quantize(t,dither=Image.Dither.NONE).convert("RGB").save(nom,lossless=True,quality=100,method=6)
+	else: i.save(nom,quality=q,method=6)
+ecrire(i,sys.argv[1]+".webp",q)
+ecrire(i.resize((360,640),Image.LANCZOS),sys.argv[1]+"-mini.webp",min(80,q+8))`,
 					base,
+					String(QUALITE[theme] ?? 84),
+					String(TEINTES[theme] ?? 0),
 				],
 				{ input: png },
 			);

@@ -135,7 +135,8 @@ Il n'y a pas encore de paiement : un compte passé en Pro le reste jusqu'à ce q
 | `src/admin.tsx`      | Administration : événements et comptes de tous les clients  |
 | `src/modele.ts`      | Règles métier : formules, dates, fuseaux, numéros WhatsApp  |
 | `src/saisie.ts`      | Lecture et contrôle des formulaires et des listes importées |
-| `src/themes.ts`      | Les 6 décors et leurs couleurs                              |
+| `src/themes.ts`      | Les 33 décors (14 styles) et leurs couleurs                 |
+| `src/exemples.ts`    | Les 10 modèles de l'accueil, à recréer                      |
 | `src/ouvertures/`    | Les 10 ouvertures : ce que l'invité touche                  |
 | `src/vues/`          | Écrans                                                      |
 | `public/`            | Styles, polices, décors et scripts du navigateur            |
@@ -145,19 +146,32 @@ Il n'y a pas encore de paiement : un compte passé en Pro le reste jusqu'à ce q
 
 Chaque ouverture a deux fichiers dans `src/ouvertures/` : son dessin (`porte.tsx`) et son style, animations comprises (`porte.css`). Elles prennent leurs couleurs dans le décor du carton, et une page d'invité ne reçoit que le style de la sienne.
 
-Pour en ajouter une, créez ces deux fichiers et inscrivez-la dans `OUVERTURES` (`src/ouvertures/index.tsx`) : elle apparaît d'elle-même dans le formulaire. Pour la montrer sur l'accueil, ajoutez-lui un exemple dans `src/vues/accueil.tsx`. Le dessin suit quelques règles :
+Pour en ajouter une, créez ces deux fichiers et inscrivez-la dans `OUVERTURES` (`src/ouvertures/index.tsx`) : elle apparaît d'elle-même dans le formulaire. Pour la montrer sur l'accueil, donnez-la à un modèle de `src/exemples.ts`. Le dessin suit quelques règles :
 
 - tout se mesure en `em` : 1 `em` vaut un dixième de la largeur du carton, sur un téléphone comme dans une vignette ;
 - `.depart` marque la place du carton dans l'objet, et `.sortie` reçoit sa copie. Celle-ci part de `translate(var(--dx), var(--dy)) scale(var(--k))` et finit sans transformation, à la place exacte du vrai carton ;
 - sans `.sortie`, le carton est derrière la scène dès le départ, comme pour la porte et le rideau. Il reçoit la classe `arrive-` suivie du nom de l'ouverture ;
 - la scène reçoit la classe `ouverte` au toucher, et disparaît quand toutes ses animations sont finies.
 
+## Page d'accueil
+
+- **Modèles à recréer :** ils sont dans `src/exemples.ts`. « Recréer » ouvre le formulaire avec le décor, l'ouverture, la phrase et le thème du modèle ; le client n'a plus qu'à écrire ses noms, sa date et son lieu. Un visiteur sans compte en crée un d'abord, puis retrouve son modèle.
+- **Exemple de vidéo :** c'est une animation dessinée par le navigateur (`src/vues/film.tsx`, `public/js/film.js`). Pour montrer un vrai film, remplacez `.scene` par une balise `<video>`.
+- **Témoignages :** ce sont des textes d'exemple, signalés comme tels sur la page. Remplacez-les dans `TEMOIGNAGES` (`src/vues/accueil.tsx`) par de vrais avis, avec l'accord de leurs auteurs, puis retirez la mention « Exemple ».
+
 ## Décors et images
 
 Les décors sont dessinés par un script. Pour les refaire après une modification (il faut Playwright avec Chromium, et Python avec Pillow) :
 
 ```bash
-node outils/decors.cjs
+node outils/decors.cjs            # tous
+node outils/decors.cjs roses deco # quelques styles seulement
+```
+
+Les trois bandes de cartons qui défilent en haut de l'accueil se refont ensuite de la même façon :
+
+```bash
+node outils/bandes.mjs
 ```
 
 L'image montrée quand on partage la page d'accueil est une photo de cette page. Pour la refaire, lancez le site, puis :

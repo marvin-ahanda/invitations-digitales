@@ -799,156 +799,8 @@ html:has(#essai[open]) {
 	}
 }
 
-/* accueil */
-.accueil .entete {
-	background: var(--rose);
-}
-.heros {
-	background: var(--rose);
-	padding: clamp(20px, 4vw, 56px) max(5vw, 16px) 0;
-	display: grid;
-	grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-	gap: 32px clamp(24px, 5vw, 80px);
-	align-items: center;
-	overflow: hidden;
-}
-.heros h1 {
-	font:
-		400 clamp(36px, 4.1vw, 56px)/1.06 shrikhand,
-		serif;
-	letter-spacing: 0;
-	text-wrap: wrap;
-}
-.heros > div:first-child p {
-	font-size: 18px;
-	max-width: 46ch;
-	margin: 20px 0 26px;
-}
-.heros > div:first-child {
-	padding-bottom: clamp(20px, 4vw, 56px);
-}
-/* Trois cartons en éventail ; celui de devant se rouvre sans cesse (public/js/accueil.js). */
-.eventail {
-	display: grid;
-	justify-self: center;
-	width: min(100%, 600px);
-	padding-bottom: clamp(28px, 4vw, 56px);
-}
-.eventail > * {
-	grid-area: 1/1;
-	align-self: end;
-	border-radius: 14px;
-	box-shadow: 0 16px 36px #3a0f2455;
-}
-.eventail > .carte {
-	width: 38%;
-	rotate: -8deg;
-	transform-origin: 50% 100%;
-}
-.eventail > .carte + .carte {
-	justify-self: end;
-	rotate: 8deg;
-}
-.vedette {
-	position: relative;
-	justify-self: center;
-	width: 50%;
-	aspect-ratio: 9/16;
-	overflow: hidden;
-}
-.vedette:has(:focus-visible) {
-	outline: 3px solid var(--rouge);
-	outline-offset: 3px;
-}
-.vedette .consigne {
-	font-size: max(13px, 0.44em);
-}
-.vedette .toucher small {
-	font-size: max(13px, 0.42em);
-}
-.bande {
-	padding: clamp(48px, 6vw, 88px) max(5vw, 16px);
-}
-.bande > * {
-	max-width: 1240px;
-	margin-inline: auto;
-}
-.bande h2 {
-	font:
-		400 clamp(28px, 3.6vw, 42px)/1.1 shrikhand,
-		serif;
-}
-.bande > p {
-	margin-top: 10px;
-	font-size: 18px;
-}
-.bande > small {
-	display: block;
-	margin-top: 14px;
-}
-.claire {
-	background: var(--rose-clair);
-}
-.vitrines {
-	list-style: none;
-	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
-	gap: 28px 22px;
-	margin-block: 34px 0;
-	padding: 0;
-}
-.vitrines .vitrine {
-	cursor: pointer;
-	box-shadow: 0 10px 28px #3a0f2433;
-}
-.vitrines .vitrine:has(:focus-visible) {
-	outline: 3px solid var(--rouge);
-	outline-offset: 3px;
-}
-.vitrines p {
-	margin-top: 12px;
-	font-weight: 600;
-}
-.galerie {
-	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 1fr));
-	gap: 16px;
-	margin-top: 30px;
-}
-.galerie .carte {
-	border-radius: 11px;
-	box-shadow: 0 6px 20px #3a0f2426;
-}
-.suite {
-	background: var(--encre-app);
-	color: #fff;
-}
-.suite ol {
-	list-style: none;
-	padding: 0;
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 30px;
-	margin-block: 34px 38px;
-}
-.suite h3 {
-	color: var(--rose);
-	margin-bottom: 8px;
-	font-size: 22px;
-}
-.suite .bouton {
-	background: var(--rose);
-	color: var(--encre-app);
-}
-
 @media (max-width: 1000px) {
 	.modeles {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-	.galerie {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-	}
-	.suite ol {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 	.invites:not(.simple) li {
@@ -959,35 +811,9 @@ html:has(#essai[open]) {
 	}
 }
 @media (max-width: 760px) {
-	.heros,
 	.editeur,
 	.evenement {
 		grid-template-columns: minmax(0, 1fr);
-	}
-	.eventail > .carte {
-		width: 46%;
-	}
-	.vedette {
-		width: 64%;
-	}
-	.heros > div:first-child {
-		padding-bottom: 0;
-	}
-	/* Une ouverture à la fois, au milieu ; la suivante dépasse et invite à glisser. */
-	.vitrines {
-		display: flex;
-		gap: 16px;
-		max-width: none;
-		margin-inline: calc(max(5vw, 16px) * -1);
-		padding: 4px 19vw 28px;
-		overflow-x: auto;
-		scroll-snap-type: x mandatory;
-		scrollbar-width: none;
-	}
-	.vitrines li {
-		flex: 0 0 62vw;
-		scroll-snap-align: center;
-		text-align: center;
 	}
 	.editeur aside {
 		position: static;
@@ -1091,12 +917,6 @@ html:has(#essai[open]) {
 	.tirages svg {
 		width: 30px;
 		padding: 5px;
-	}
-	.galerie {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-	.suite ol {
-		grid-template-columns: minmax(0, 1fr);
 	}
 	.modeles {
 		gap: 16px 14px;

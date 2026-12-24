@@ -1,3 +1,4 @@
+import type { Modele } from "../exemples.ts";
 import { COULEURS, FUSEAUX, IDEES_THEME, MAX_COULEURS, programme, TYPES } from "../modele.ts";
 import type { Etape, Evenement } from "../modele.ts";
 import { CLES, lireOuverture, Ouverture } from "../ouvertures/index.tsx";
@@ -60,9 +61,22 @@ export function Apercu({ e }: { e: Evenement }) {
 	);
 }
 
-export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }) {
+export function Editeur({
+	e,
+	erreurs = {},
+	modele,
+}: {
+	e: Evenement;
+	erreurs?: Erreurs;
+	/** Le modèle de l'accueil dont part ce carton : ses textes servent d'exemples dans les champs vides. */
+	modele?: Modele;
+}) {
 	const etapes = programme(e),
 		modifier = !!e.code;
+	// Le décor choisi vient en premier : on le voit sans chercher.
+	const decors = Object.entries(THEMES).toSorted(
+		([a], [b]) => Number(e.modele.startsWith(`${b}-`)) - Number(e.modele.startsWith(`${a}-`)),
+	);
 	const zone = (
 		nom: keyof Evenement,
 		label: string,
@@ -92,6 +106,12 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 					)}
 				>
 					<h1>{modifier ? "Modifier le carton" : "Nouveau carton"}</h1>
+					{modele && (
+						<p class="message">
+							Vous partez du modèle « {modele.e.titre} ». Mettez vos noms, votre date et votre lieu.
+							Le décor, l'ouverture et les textes se changent aussi.
+						</p>
+					)}
 					{Object.keys(erreurs).length > 0 && (
 						<p class="message erreur" role="alert">
 							Rien n'est enregistré : corrigez les champs signalés.
@@ -100,7 +120,7 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 
 					<fieldset class="modeles">
 						<legend>Le décor</legend>
-						{Object.entries(THEMES).map(([cle, t]) => (
+						{decors.map(([cle, t]) => (
 							<div>
 								<p>{t.nom}</p>
 								{Object.entries(t.variantes).map(([c, v]) => (
@@ -190,7 +210,7 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 							value={e.surtitre}
 							maxlength={90}
 							erreur={erreurs["surtitre"]}
-							placeholder="Les familles Mballa et Diop"
+							placeholder={modele?.e.surtitre || "Les familles Mballa et Diop"}
 						/>
 						<Champ
 							nom="titre"
@@ -200,7 +220,7 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 							maxlength={60}
 							erreur={erreurs["titre"]}
 							required
-							placeholder="Aïcha & Samuel"
+							placeholder={modele?.e.titre ?? "Aïcha & Samuel"}
 						/>
 						{zone("phrase", "Phrase d'invitation", 2, 160)}
 						<Champ
@@ -227,7 +247,7 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 							maxlength={80}
 							erreur={erreurs["lieu"]}
 							required
-							placeholder="Domaine des Manguiers"
+							placeholder={modele?.e.lieu ?? "Domaine des Manguiers"}
 						/>
 					</fieldset>
 

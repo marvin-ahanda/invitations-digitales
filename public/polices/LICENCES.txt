@@ -1,8 +1,14 @@
 Ces polices sont distribuées sous la licence SIL Open Font License 1.1, reproduite plus bas.
 Fichiers repris sans modification des paquets @fontsource.
 
+afacad-flux (5.3.1)
+Copyright 2023 The Afacad Project Authors (https://github.com/Dicotype/Afacad)
+
 bowlby-one (5.3.1)
 Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk), with Reserved Font Names "Bowlby" "Bowlby One" and "Bowlby One SC". This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+
+cinzel (5.3.1)
+Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
 
 eb-garamond (5.3.1)
 Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12) EBGaramond-Italic[wght].ttf: Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
@@ -15,6 +21,9 @@ Copyright 2010 The Great Vibes Pro Project Authors (https://github.com/googlefon
 
 jost (5.3.1)
 Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost) Jost-Italic[wght].ttf: Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
+
+lexend (5.3.1)
+Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend)
 
 marcellus (5.3.1)
 Copyright (c) 2012 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Marcellus"

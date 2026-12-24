@@ -80,7 +80,8 @@ export const chargerUtilisateur: MiddlewareHandler<Env> = async (c, next) => {
 
 export const exigerCompte: MiddlewareHandler<Env> = async (c, next) => {
 	if (!c.var.utilisateur) {
-		return c.redirect(`/compte/connexion?suite=${encodeURIComponent(new URL(c.req.url).pathname)}`);
+		const { pathname, search } = new URL(c.req.url);
+		return c.redirect(`/compte/connexion?suite=${encodeURIComponent(pathname + search)}`);
 	}
 	await next();
 	c.res.headers.set("Cache-Control", "private, no-store");
@@ -103,14 +104,20 @@ export const tropDeReponses = async (c: Context<Env>, code: string, jeton: strin
 	).success;
 
 const TROP = "Trop d'essais. Patientez une minute.";
-const suiteSure = (s: string | undefined) => (s && /^\/[a-z0-9]/i.test(s) ? s : "/evenements");
+/** La page à ouvrir une fois connecté, si c'est bien une page du site. */
+const lireSuite = (c: Context<Env>) => {
+	const s = c.req.query("suite");
+	return s && /^\/[a-z0-9]/i.test(s) ? s : undefined;
+};
 const cleResend = () => (env as unknown as { RESEND_CLE?: string }).RESEND_CLE;
 const envoiActif = () => import.meta.env.DEV || !!(cleResend() && env.EXPEDITEUR);
 
 export const comptes = new Hono<Env>();
 
 comptes.get("/inscription", (c) =>
-	c.var.utilisateur ? c.redirect("/evenements") : afficher(c, <PageCompte page="inscription" />),
+	c.var.utilisateur
+		? c.redirect(lireSuite(c) ?? "/evenements")
+		: afficher(c, <PageCompte page="inscription" suite={lireSuite(c)} />),
 );
 comptes.post("/inscription", async (c) => {
 	const f = (await c.req.parseBody()) as Formulaire;
@@ -138,28 +145,37 @@ comptes.post("/inscription", async (c) => {
 			.first<{ id: number }>();
 		if (r) {
 			await ouvrirSession(c, r.id);
-			return c.redirect("/evenements/nouveau", 303);
+			return c.redirect(lireSuite(c) ?? "/evenements/nouveau", 303);
 		}
 		erreurs["email"] = "Un compte existe déjà avec cette adresse. Connectez-vous.";
 	}
 	return afficher(
 		c,
-		<PageCompte page="inscription" valeurs={{ prenom, email }} erreurs={erreurs} />,
+		<PageCompte
+			page="inscription"
+			valeurs={{ prenom, email }}
+			erreurs={erreurs}
+			suite={lireSuite(c)}
+		/>,
 		422,
 	);
 });
 
 comptes.get("/connexion", (c) =>
 	c.var.utilisateur
-		? c.redirect(suiteSure(c.req.query("suite")))
-		: afficher(c, <PageCompte page="connexion" />),
+		? c.redirect(lireSuite(c) ?? "/evenements")
+		: afficher(c, <PageCompte page="connexion" suite={lireSuite(c)} />),
 );
 comptes.post("/connexion", async (c) => {
 	const f = (await c.req.parseBody()) as Formulaire;
 	const email = texte(f, "email").toLowerCase(),
 		cle = lireCle(f);
 	const refus = (m: string) =>
-		afficher(c, <PageCompte page="connexion" valeurs={{ email }} erreurs={{ mdp: m }} />, 422);
+		afficher(
+			c,
+			<PageCompte page="connexion" valeurs={{ email }} erreurs={{ mdp: m }} suite={lireSuite(c)} />,
+			422,
+		);
 	if (await tropDEssais(c)) {
 		return refus(TROP);
 	}
@@ -174,7 +190,7 @@ comptes.post("/connexion", async (c) => {
 		return refus("Adresse ou mot de passe incorrect.");
 	}
 	await ouvrirSession(c, u.id);
-	return c.redirect(suiteSure(c.req.query("suite")), 303);
+	return c.redirect(lireSuite(c) ?? "/evenements", 303);
 });
 
 comptes.post("/deconnexion", async (c) => {

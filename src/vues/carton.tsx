@@ -17,7 +17,7 @@ import { Carte, styleTheme } from "./carte.tsx";
 import { Champ, Html, Message } from "./page.tsx";
 
 /** Masque imposé : départager les huit prend sept fois plus de calcul, et tous se lisent. Une bande par suite de cases noires. */
-function qrCode(contenu: string): string {
+export function qrCode(contenu: string): string {
 	const { data, size } = encode(contenu, { ecc: "M", border: 2, maskPattern: 0 });
 	let trace = "";
 	for (let y = 0; y < size; y++) {

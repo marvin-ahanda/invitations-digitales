@@ -1,3 +1,4 @@
+import { lireExemple } from "../exemples.ts";
 import type { Erreurs } from "../saisie.ts";
 import { Champ, Page } from "./page.tsx";
 
@@ -15,18 +16,24 @@ export function PageCompte({
 	valeurs = {},
 	erreurs = {},
 	actif = true,
+	suite,
 }: {
 	page: keyof typeof TITRES;
 	valeurs?: Record<string, string>;
 	erreurs?: Erreurs;
 	actif?: boolean;
+	/** Page à ouvrir une fois connecté : elle suit la personne d'un écran à l'autre. */
+	suite?: string | undefined;
 }) {
-	const [titre, bouton] = TITRES[page];
+	const [titre, bouton] = TITRES[page],
+		versSuite = suite ? `?suite=${encodeURIComponent(suite)}` : "",
+		modele = lireExemple(/[?&]comme=([a-z]+)/.exec(suite ?? "")?.[1]);
 	const choisir = page === "inscription" || page === "nouveau";
 	return (
 		<Page titre={titre} scripts={bouton && actif && page !== "oubli" ? ["compte"] : []}>
 			<section class="etroit">
 				<h1>{titre}</h1>
+				{modele && <p>Juste après, vous partirez du modèle « {modele.e.titre} ».</p>}
 				{page === "envoye" && (
 					<p>
 						Si un compte existe avec cette adresse, un lien valable une heure vient de lui être
@@ -105,13 +112,13 @@ export function PageCompte({
 				)}
 				{page === "inscription" && (
 					<p>
-						Vous avez déjà un compte ? <a href="/compte/connexion">Se connecter</a>
+						Vous avez déjà un compte ? <a href={`/compte/connexion${versSuite}`}>Se connecter</a>
 					</p>
 				)}
 				{page === "connexion" && (
 					<p>
 						<a href="/compte/oubli">Mot de passe oublié</a> ·{" "}
-						<a href="/compte/inscription">Créer un compte</a>
+						<a href={`/compte/inscription${versSuite}`}>Créer un compte</a>
 					</p>
 				)}
 			</section>

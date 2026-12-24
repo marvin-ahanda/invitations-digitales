@@ -35,6 +35,17 @@
 	font-weight: 400 500;
 }
 @font-face {
+	font-family: cinzel;
+	src: url(/polices/cinzel.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: lexend;
+	src: url(/polices/lexend-800.woff2);
+	font-display: swap;
+	font-weight: 400 900;
+}
+@font-face {
 	font-family: jost;
 	src: url(/polices/jost.woff2);
 	font-display: swap;
@@ -51,6 +62,12 @@
 	src: url(/polices/figtree.woff2);
 	font-display: swap;
 	font-weight: 400;
+}
+@font-face {
+	font-family: figtree;
+	src: url(/polices/figtree-500.woff2);
+	font-display: swap;
+	font-weight: 500;
 }
 @font-face {
 	font-family: figtree;
