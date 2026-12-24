@@ -1,8 +1,21 @@
 /* La page d'accueil. Couleurs, polices, en-tête et boutons viennent de charte.css. */
+/* Ce que l'accueil est seul à colorer */
+:root {
+	--finale: #1f2321;
+	--bord-finale: #30443b;
+	--pied: rgb(10 8 6 / 0.5);
+	--geant: linear-gradient(#2f3a36, #141514 70%);
+}
+:root.mode-clair {
+	--finale: #e6f6ee;
+	--bord-finale: #b9dfcf;
+	--pied: rgb(228 221 205 / 0.55);
+	--geant: linear-gradient(#a9d3c1, #e6e0d1 78%);
+}
 .message {
 	padding: 14px var(--marge);
-	background: #14352a;
-	color: #d6fbeb;
+	background: var(--reussite);
+	color: var(--sur-reussite);
 	text-align: center;
 }
 
@@ -26,7 +39,7 @@ h1 {
 	letter-spacing: -0.07em;
 	word-spacing: -0.04em;
 	text-align: center;
-	color: #fff;
+	color: var(--fort);
 }
 h1 span {
 	display: block;
@@ -36,7 +49,7 @@ h1 span {
 }
 h1 span + span,
 .finale h2 span + span {
-	background: linear-gradient(90deg, #6aeefb, #70edef 25%, #7ce9d2 55%, #8be5b8 80%, #94e7ac);
+	background: var(--degrade);
 	background-clip: text;
 	-webkit-background-clip: text;
 	color: #0000;
@@ -149,7 +162,7 @@ h1 span + span {
 	border-radius: calc(var(--h) * 0.05);
 	background-size: auto 100%;
 	background-position: calc(var(--x) * var(--h) / -360) 0;
-	box-shadow: 0 12px 26px rgb(0 0 0 / 0.5);
+	box-shadow: 0 12px 26px rgb(var(--ombre) / 0.5);
 	transition: transform 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3);
 }
 .extrait:nth-child(1) {
@@ -201,23 +214,23 @@ h1 span + span {
 	gap: 13px;
 	height: 38px;
 	padding: 0 17px 0 13px;
-	border: 1px solid #35332e;
+	border: 1px solid var(--bord);
 	border-radius: 99px;
-	background: rgb(36 35 31 / 0.94);
+	background: var(--touche);
 	font-size: 16px;
 	text-decoration: none;
 	white-space: nowrap;
 	transition: background 0.2s;
 }
 .fetes a:first-child {
-	border-color: #2c8265;
-	background: linear-gradient(90deg, #3b3a2c, #3d3427);
+	border-color: var(--bord-reussite);
+	background: var(--attente);
 	box-shadow: 0 5px 20px -6px rgb(60 228 167 / 0.5);
 	font-weight: 600;
 }
 .fetes a:hover {
-	border-color: var(--menthe);
-	background: #3a372f;
+	border-color: var(--trait);
+	background: var(--touche-survol);
 }
 .fetes span {
 	display: flex;
@@ -236,7 +249,7 @@ h1 span + span {
 	object-fit: cover;
 	object-position: 0 0;
 	transform: translateY(5px) rotate(-8deg);
-	box-shadow: 0 2px 7px rgb(0 0 0 / 0.5);
+	box-shadow: 0 2px 7px rgb(var(--ombre) / 0.5);
 	transition: transform 0.25s;
 }
 .fetes img:nth-child(2) {
@@ -263,7 +276,7 @@ h1 span + span {
 	padding: 4px 36px;
 }
 .chiffres div + div {
-	border-left: 1px solid #4a4843;
+	border-left: 1px solid var(--filet-fort);
 }
 .chiffres dd {
 	font:
@@ -271,7 +284,7 @@ h1 span + span {
 		sans-serif;
 	letter-spacing: -0.055em;
 	word-spacing: -0.05em;
-	color: #fff;
+	color: var(--fort);
 	font-variant-numeric: tabular-nums;
 }
 .chiffres dt {
@@ -309,7 +322,7 @@ h1 span + span {
 	gap: 66px;
 	height: 46px;
 	padding-right: 66px;
-	color: #dedbd5;
+	color: var(--craie);
 	font-size: 22px;
 	line-height: 1;
 	white-space: nowrap;
@@ -335,7 +348,7 @@ h1 span + span {
 	letter-spacing: -0.0375em;
 	word-spacing: -0.054em;
 	text-transform: uppercase;
-	color: #fff;
+	color: var(--fort);
 }
 .rayon > p,
 .video > p {
@@ -366,7 +379,7 @@ h1 span + span {
 }
 .cartons li:hover {
 	transform: translateY(-6px);
-	box-shadow: 0 26px 50px -12px rgb(0 0 0 / 0.7);
+	box-shadow: 0 26px 50px -12px rgb(var(--ombre) / 0.7);
 }
 .cartons .vitrine {
 	border-radius: 14px;
@@ -400,7 +413,7 @@ h1 span + span {
 	background: #fff;
 	box-shadow:
 		0 3.5px 0 #d6d5d1,
-		0 10px 22px rgb(0 0 0 / 0.28);
+		0 10px 22px rgb(var(--ombre) / 0.28);
 	color: #121110;
 	font-size: 14px;
 	font-weight: 600;
@@ -412,10 +425,11 @@ h1 span + span {
 		background 0.15s;
 }
 .recreer:hover {
+	color: var(--sur-menthe);
 	background: var(--menthe);
 	box-shadow:
 		0 3.5px 0 var(--menthe-ombre),
-		0 10px 22px rgb(0 0 0 / 0.28);
+		0 10px 22px rgb(var(--ombre) / 0.28);
 }
 .recreer:active {
 	transform: translateY(3px);
@@ -440,7 +454,7 @@ h1 span + span {
 	border: 1px solid #2b2a26;
 	border-radius: 26px;
 	background: #0c0b09;
-	box-shadow: 0 40px 90px -30px rgb(0 0 0 / 0.8);
+	box-shadow: 0 40px 90px -30px rgb(var(--ombre) / 0.8);
 	overflow: hidden;
 	isolation: isolate;
 }
@@ -585,7 +599,7 @@ h1 span + span {
 	inset: 0 0 auto;
 	height: 2px;
 	border-radius: 2px;
-	background: #3a3934;
+	background: var(--bord);
 	overflow: hidden;
 }
 .chapitres i::after {
@@ -1278,9 +1292,9 @@ h1 span + span {
 	flex-direction: column;
 	height: 100%;
 	padding: 20px 20px 18px;
-	border: 1px solid #33322d;
+	border: 1px solid var(--bord-panneau);
 	border-radius: 20px;
-	background: linear-gradient(160deg, #292823, #21211f);
+	background: var(--panneau);
 	overflow: hidden;
 	transition:
 		transform 0.3s,
@@ -1288,7 +1302,7 @@ h1 span + span {
 }
 .avis figure:hover {
 	transform: translateY(-4px);
-	border-color: #4d4a42;
+	border-color: var(--bord-fort);
 }
 .avis img {
 	position: absolute;
@@ -1298,7 +1312,7 @@ h1 span + span {
 	height: auto;
 	border-radius: 7px;
 	rotate: 9deg;
-	box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
+	box-shadow: 0 10px 24px rgb(var(--ombre) / 0.45);
 	transition: translate 0.35s;
 }
 .avis figure:hover img {
@@ -1318,7 +1332,7 @@ h1 span + span {
 .avis small {
 	flex: none;
 	padding: 2px 9px 3px;
-	border: 1px solid #55524a;
+	border: 1px solid var(--bord-fort);
 	border-radius: 99px;
 	color: var(--gris);
 	font-size: 13px;
@@ -1381,7 +1395,7 @@ h1 span + span {
 	display: none;
 }
 .questions summary:hover {
-	color: #fff;
+	color: var(--fort);
 }
 .questions summary::after {
 	content: "";
@@ -1391,8 +1405,8 @@ h1 span + span {
 	width: 15px;
 	height: 15px;
 	background:
-		linear-gradient(#a5a4a0 0 0) center/100% 1.6px no-repeat,
-		linear-gradient(#a5a4a0 0 0) center/1.6px 100% no-repeat;
+		linear-gradient(var(--gris) 0 0) center/100% 1.6px no-repeat,
+		linear-gradient(var(--gris) 0 0) center/1.6px 100% no-repeat;
 	transition: rotate 0.3s;
 }
 .questions [open] summary {
@@ -1432,11 +1446,11 @@ h1 span + span {
 	gap: 38px;
 	margin: 110px var(--marge) 0;
 	padding: 92px 24px 100px;
-	border: 1px solid #30443b;
+	border: 1px solid var(--bord-finale);
 	border-radius: 30px;
 	background:
 		radial-gradient(60% 90% at 50% 120%, rgb(60 228 167 / 0.36), #0000),
-		radial-gradient(40% 70% at 12% 0, rgb(106 238 251 / 0.13), #0000), #1f2321;
+		radial-gradient(40% 70% at 12% 0, rgb(106 238 251 / 0.13), #0000), var(--finale);
 	text-align: center;
 	overflow: hidden;
 }
@@ -1448,7 +1462,7 @@ h1 span + span {
 	word-spacing: -0.05em;
 	text-transform: uppercase;
 	text-wrap: balance;
-	color: #fff;
+	color: var(--fort);
 }
 .finale h2 span {
 	display: block;
@@ -1492,7 +1506,7 @@ h1 span + span {
 	margin-top: 128px;
 	padding-top: 64px;
 	border-top: 1px solid var(--filet);
-	background: rgb(10 8 6 / 0.5);
+	background: var(--pied);
 	font-size: 14px;
 	line-height: 21px;
 	overflow: hidden;
@@ -1544,7 +1558,7 @@ h1 span + span {
 		800 23.5vw/0.9 titre,
 		sans-serif;
 	letter-spacing: -0.05em;
-	background: linear-gradient(#2f3a36, #141514 70%);
+	background: var(--geant);
 	background-clip: text;
 	-webkit-background-clip: text;
 	color: #0000;
@@ -1647,9 +1661,9 @@ h1 span + span {
 	}
 	.bandes::after {
 		background: linear-gradient(
-			rgb(20 21 20 / 0.42),
-			rgb(20 21 20 / 0.8) 24% 74%,
-			rgb(20 21 20 / 0.5)
+			rgb(var(--voile) / 0.42),
+			rgb(var(--voile) / 0.8) 24% 74%,
+			rgb(var(--voile) / 0.5)
 		);
 	}
 	h1 {

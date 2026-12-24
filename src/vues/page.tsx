@@ -37,6 +37,7 @@ export function Html({
 export const Charte = () => (
 	<>
 		<meta name="theme-color" content="#191a1a" />
+		<script src="/js/mode.js" />
 		<link
 			rel="preload"
 			href="/polices/afacad-flux-800.woff2"
@@ -58,6 +59,25 @@ export const Marque = () => (
 	</a>
 );
 
+/** Mode clair ou sombre (public/js/mode.js). */
+export const BoutonMode = () => (
+	<button
+		type="button"
+		class="mode"
+		data-mode
+		aria-pressed="false"
+		aria-label="Mode clair"
+		title="Mode clair ou sombre"
+	>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+		</svg>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M20 14.2A8.2 8.2 0 0 1 9.8 4a8.2 8.2 0 1 0 10.2 10.2Z" />
+		</svg>
+	</button>
+);
+
 export const BoutonMenu = () => (
 	<summary aria-label="Menu">
 		<svg viewBox="0 0 24 24" aria-hidden="true">
@@ -75,6 +95,7 @@ function Entete() {
 			<header class="entete">
 				<Marque />
 				<div class="actions">
+					<BoutonMode />
 					<a class="touche discrete ordinateur" href="/compte/inscription">
 						Créer un compte
 					</a>
@@ -108,6 +129,7 @@ function Entete() {
 				{liens}
 			</nav>
 			<div class="actions">
+				<BoutonMode />
 				<form class="ordinateur" method="post" action="/compte/deconnexion">
 					<button class="touche discrete">Se déconnecter</button>
 				</form>

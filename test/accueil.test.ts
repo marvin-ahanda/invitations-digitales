@@ -101,6 +101,42 @@ describe("charte", () => {
 		}
 		expect(await new Navigateur().lire(`/i/${code}`)).not.toContain("charte.css");
 	});
+	it("offre partout le mode clair, sauf aux invités, qui voient le décor choisi", async () => {
+		const n = await organisateur(),
+			code = await creer(n);
+		for (const page of [
+			await new Navigateur().lire("/"),
+			await new Navigateur().lire("/compte/connexion"),
+			await n.lire("/"),
+			await n.lire("/evenements"),
+		]) {
+			expect(page.match(/data-mode/g)).toHaveLength(1);
+			expect(page).toContain('src="/js/mode.js"');
+		}
+		expect(await new Navigateur().lire(`/i/${code}`)).not.toContain("mode.js");
+	});
+	it("redéfinit en mode clair chaque couleur du mode sombre", () => {
+		// Ce qui est pareil dans les deux modes : les boutons menthe, les marges et la police à chasse fixe.
+		const communes = new Set([
+			"menthe",
+			"menthe-claire",
+			"menthe-vive",
+			"menthe-ombre",
+			"sur-menthe",
+			"marge",
+			"chasse",
+		]);
+		const variables = (css: string, regle: string) => {
+			const bloc = css.split(`${regle} {`)[1].split("\n}")[0];
+			return Array.from(bloc.matchAll(/^\t--([\w-]+):/gm), (m) => m[1]);
+		};
+		for (const [fichier, css] of Object.entries(styles)) {
+			if (css.includes(":root.mode-clair {")) {
+				const sombres = variables(css, ":root").filter((x) => !communes.has(x));
+				expect(variables(css, ":root.mode-clair"), fichier).toEqual(sombres);
+			}
+		}
+	});
 	it("signale la page ouverte dans l'en-tête et garde les liens dans le menu du téléphone", async () => {
 		const n = await organisateur();
 		const page = await n.lire("/evenements");

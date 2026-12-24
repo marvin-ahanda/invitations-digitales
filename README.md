@@ -158,6 +158,7 @@ Pour en ajouter une, créez ces deux fichiers et inscrivez-la dans `OUVERTURES` 
 Tout le site partage le même habit sombre et menthe. `public/charte.css` contient ce qui est commun : couleurs, polices, en-tête, menu et cartons qui défilent. `public/accueil.css` habille la page d'accueil, `public/app.css` l'espace du client et l'administration.
 
 - **Polices :** les titres sont en Afacad Flux, les chiffres en Lexend et les textes en Figtree. Pour changer celle des titres, remplacez les deux premiers `@font-face` de `public/charte.css` ; `size-adjust` y règle la hauteur des lettres sans toucher aux tailles.
+- **Mode clair ou sombre :** les couleurs sont des variables, définies deux fois : dans `:root` pour le mode sombre, dans `:root.mode-clair` pour le clair. Le bouton soleil ou lune de l'en-tête (`public/js/mode.js`) pose la classe `mode-clair` et retient le choix dans le navigateur. Sans choix, le site est sombre.
 - **Page des invités :** elle ne suit pas cette charte, mais les couleurs du décor choisi (`public/carton.css`).
 
 ## Page d'accueil

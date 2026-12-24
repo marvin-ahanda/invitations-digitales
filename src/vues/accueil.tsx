@@ -7,7 +7,7 @@ import { ContexteInfos } from "../rendu.tsx";
 import { MODELES } from "../themes.ts";
 import { Carte } from "./carte.tsx";
 import { Film } from "./film.tsx";
-import { BoutonMenu, Charte, Html, Marque, Message } from "./page.tsx";
+import { BoutonMenu, BoutonMode, Charte, Html, Marque, Message } from "./page.tsx";
 
 const TITRE = "Une invitation qu'on a envie d'ouvrir";
 const RESUME =
@@ -202,6 +202,7 @@ export function Accueil({ origine }: { origine: string }) {
 					<a href="#questions">Questions</a>
 				</nav>
 				<div class="actions">
+					<BoutonMode />
 					<a class="touche discrete" href="#modeles">
 						<svg viewBox="0 0 24 24" aria-hidden="true">
 							<path d="M4 5h7v14H4zM14.5 5H20v6h-5.5zM14.5 14H20v5h-5.5z" />

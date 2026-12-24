@@ -1,9 +1,11 @@
 /* L'espace du client. Couleurs, polices, en-tête et boutons d'en-tête viennent de charte.css. */
 :root {
-	--panneau: linear-gradient(160deg, #292823, #21211f);
-	--bord-panneau: #33322d;
 	--bord-champ: #7f796d;
-	--refus: #ff9fa5;
+	--bord-champ-survol: #948e81;
+}
+:root.mode-clair {
+	--bord-champ: #8f887a;
+	--bord-champ-survol: #6d675b;
 }
 h1 {
 	font:
@@ -11,7 +13,7 @@ h1 {
 		sans-serif;
 	letter-spacing: -0.06em;
 	word-spacing: -0.02em;
-	color: #fff;
+	color: var(--fort);
 	text-wrap: balance;
 	overflow-wrap: anywhere;
 }
@@ -23,7 +25,7 @@ legend {
 	letter-spacing: -0.0375em;
 	word-spacing: -0.054em;
 	text-transform: uppercase;
-	color: #fff;
+	color: var(--fort);
 }
 a {
 	text-underline-offset: 4px;
@@ -84,7 +86,7 @@ img {
 		background 0.2s;
 }
 .bouton:hover {
-	background: linear-gradient(#86f8d1, #57e9b8);
+	background: linear-gradient(#86f8d1, var(--menthe-claire));
 }
 .bouton:active {
 	transform: translateY(2px);
@@ -104,21 +106,21 @@ img {
 }
 .second {
 	border: 1px solid var(--bord);
-	background: #282826;
+	background: var(--touche);
 	color: var(--craie);
 }
 .second:hover {
-	border-color: #57534a;
-	background: #33322f;
+	border-color: var(--bord-fort);
+	background: var(--touche-survol);
 }
 .whatsapp {
-	border: 1px solid #2c8265;
-	background: #14352a;
-	color: #b9f7e0;
+	border: 1px solid var(--bord-reussite);
+	background: var(--reussite);
+	color: var(--sur-reussite);
 }
 .whatsapp:hover {
-	border-color: var(--menthe);
-	background: #1b4a3a;
+	border-color: var(--trait);
+	background: var(--reussite-survol);
 }
 .rouge {
 	background: #cf3540;
@@ -140,7 +142,7 @@ img {
 }
 main a:not([class]):hover,
 .lien:hover {
-	color: var(--menthe-claire);
+	color: var(--vert);
 }
 .danger,
 .lien.danger:hover {
@@ -150,19 +152,19 @@ main a:not([class]):hover,
 /* Messages */
 .message {
 	padding: 13px 18px;
-	border: 1px solid #2c8265;
+	border: 1px solid var(--bord-reussite);
 	border-radius: 14px;
-	background: #14352a;
-	color: #d6fbeb;
+	background: var(--reussite);
+	color: var(--sur-reussite);
 }
 main > .message {
 	position: relative;
 	margin: 20px var(--marge) 0;
 }
 .message.erreur {
-	border-color: #8a3c43;
-	background: #3a1c1f;
-	color: #ffdcde;
+	border-color: var(--bord-erreur);
+	background: var(--erreur);
+	color: var(--sur-erreur);
 }
 .message ul {
 	margin-top: 6px;
@@ -211,9 +213,9 @@ main .actions,
 }
 .vide {
 	padding: 34px 30px;
-	border: 1px dashed #4d4a42;
+	border: 1px dashed var(--bord-fort);
 	border-radius: 20px;
-	background: #20201e;
+	background: var(--creux);
 	color: var(--gris);
 	display: grid;
 	gap: 20px;
@@ -245,8 +247,8 @@ main .actions,
 .seuil .etroit {
 	width: min(480px, 100% - 32px);
 	margin-block: 32px;
-	border: 2px solid var(--menthe);
-	background: #232320;
+	border: 2px solid var(--trait);
+	background: var(--panneau-plein);
 	box-shadow: 0 26px 110px -8px rgb(60 228 167 / 0.42);
 }
 
@@ -264,7 +266,7 @@ textarea {
 	padding: 11px 14px;
 	border: 1px solid var(--bord-champ);
 	border-radius: 12px;
-	background-color: #1b1c1b;
+	background-color: var(--creux);
 	color: var(--craie);
 	font:
 		400 16px/1.4 figtree,
@@ -272,11 +274,11 @@ textarea {
 	transition: border-color 0.2s;
 }
 :is(input, select, textarea):hover {
-	border-color: #948e81;
+	border-color: var(--bord-champ-survol);
 }
 :is(input, select, textarea):focus-visible {
-	border-color: var(--menthe);
-	outline: 2px solid var(--menthe);
+	border-color: var(--trait);
+	outline: 2px solid var(--trait);
 	outline-offset: 0;
 }
 ::placeholder {
@@ -396,6 +398,7 @@ fieldset > p:not(.erreur-champ) {
 	width: 100%;
 	height: auto;
 	border-radius: 9px;
+	box-shadow: 0 0 0 1px var(--filet-fort);
 	transition: transform 0.25s;
 }
 .modeles label:hover img {
@@ -410,7 +413,7 @@ fieldset > p:not(.erreur-champ) {
 	cursor: pointer;
 }
 .modeles :checked + img {
-	outline: 3px solid var(--menthe);
+	outline: 3px solid var(--trait);
 	outline-offset: 2px;
 }
 .modeles :focus-visible + img {
@@ -450,11 +453,11 @@ fieldset > p:not(.erreur-champ) {
 	line-height: 1.3;
 }
 .ouvertures :checked ~ .vitrine {
-	outline: 3px solid var(--menthe);
+	outline: 3px solid var(--trait);
 	outline-offset: 2px;
 }
 .ouvertures :checked ~ label {
-	color: var(--menthe-claire);
+	color: var(--vert);
 }
 .ouvertures :focus-visible ~ .vitrine {
 	outline: 3px solid var(--craie);
@@ -475,9 +478,9 @@ fieldset > p:not(.erreur-champ) {
 	align-items: center;
 	min-height: 44px;
 	padding: 8px 17px;
-	border: 1px solid #45423b;
+	border: 1px solid var(--bord);
 	border-radius: 99px;
-	background: #24231f;
+	background: var(--touche);
 	color: inherit;
 	font-size: 15px;
 	text-decoration: none;
@@ -487,8 +490,8 @@ fieldset > p:not(.erreur-champ) {
 }
 .idees button:hover,
 .filtres a:hover {
-	border-color: var(--menthe);
-	background: #3a372f;
+	border-color: var(--trait);
+	background: var(--touche-survol);
 }
 #editeur:has(.ouvertures .sobre) .festif,
 #editeur:not(:has(option[value="autre"]:checked)) .champ:has(#nom_type) {
@@ -526,7 +529,7 @@ fieldset > p:not(.erreur-champ) {
 	border-radius: 50%;
 }
 .palette :checked + span {
-	outline: 3px solid var(--menthe);
+	outline: 3px solid var(--trait);
 	outline-offset: 3px;
 }
 .palette :focus-visible + span {
@@ -534,7 +537,7 @@ fieldset > p:not(.erreur-champ) {
 	outline-offset: 5px;
 }
 .palette label:has(:checked) {
-	color: var(--menthe-claire);
+	color: var(--vert);
 	font-weight: 600;
 }
 .palette label:has(:disabled) {
@@ -614,11 +617,11 @@ html:has(#essai[open]) {
 }
 .cartons a:hover {
 	transform: translateY(-4px);
-	border-color: #57534a;
+	border-color: var(--bord-fort);
 }
 .cartons .carte {
 	border-radius: 10px;
-	box-shadow: 0 12px 26px rgb(0 0 0 / 0.45);
+	box-shadow: 0 12px 26px rgb(var(--ombre) / 0.45);
 }
 .cartons a > div:last-child {
 	display: grid;
@@ -637,7 +640,7 @@ main .cartons div > h2:not(.titre) {
 }
 .etiquette-etat {
 	padding: 3px 11px 4px;
-	border: 1px solid #55524a;
+	border: 1px solid var(--bord-fort);
 	border-radius: 99px;
 	color: var(--gris);
 	font-size: 13px;
@@ -645,9 +648,9 @@ main .cartons div > h2:not(.titre) {
 	line-height: 1.3;
 }
 .etiquette-etat.oui {
-	border-color: #2c8265;
-	background: #14352a;
-	color: #b9f7e0;
+	border-color: var(--bord-reussite);
+	background: var(--reussite);
+	color: var(--sur-reussite);
 }
 
 /* Un événement */
@@ -687,15 +690,15 @@ h1 + p {
 	align-items: center;
 	gap: 6px 24px;
 	padding: 12px 20px;
-	border: 1px solid #2c8265;
+	border: 1px solid var(--bord-reussite);
 	border-radius: 18px;
-	background: #14352a;
-	color: #d6fbeb;
+	background: var(--reussite);
+	color: var(--sur-reussite);
 }
 .etat.brouillon {
-	border-color: #6d5a37;
-	background: linear-gradient(90deg, #3b3a2c, #3d3427);
-	color: #f7ead2;
+	border-color: var(--bord-attente);
+	background: var(--attente);
+	color: var(--sur-attente);
 }
 .etat div {
 	display: flex;
@@ -722,7 +725,7 @@ h1 + p {
 	gap: 10px;
 	margin-left: -1px;
 	padding: 2px 10px 2px 22px;
-	border-left: 1px solid rgb(255 246 230 / 0.14);
+	border-left: 1px solid var(--filet-fort);
 }
 .chiffres dt {
 	font-size: 13px;
@@ -736,7 +739,7 @@ h1 + p {
 		sans-serif;
 	letter-spacing: -0.055em;
 	word-spacing: -0.05em;
-	color: #fff;
+	color: var(--fort);
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
@@ -745,7 +748,7 @@ h1 + p {
 	letter-spacing: -0.03em;
 }
 .evenement .chiffres div:first-child dd {
-	color: var(--menthe-claire);
+	color: var(--vert);
 }
 .recherche {
 	display: flex;
@@ -768,8 +771,8 @@ h1 + p {
 	flex: none;
 }
 .filtres [aria-current] {
-	border-color: #2c8265;
-	background: linear-gradient(90deg, #3b3a2c, #3d3427);
+	border-color: var(--bord-reussite);
+	background: var(--attente);
 	box-shadow: 0 3px 14px -6px rgb(60 228 167 / 0.5);
 	font-weight: 600;
 }
@@ -819,7 +822,7 @@ h1 + p {
 	font-weight: 600;
 }
 .statut.oui {
-	color: var(--menthe-claire);
+	color: var(--vert);
 }
 .statut.non {
 	color: var(--refus);
@@ -855,7 +858,7 @@ h1 + p {
 	min-height: 72px;
 }
 .porte .chiffres {
-	background: #1b1c1b;
+	background: var(--creux);
 }
 .porte .chiffres dd {
 	font:
@@ -876,7 +879,7 @@ h1 + p {
 	inset: 0;
 }
 .fiches li:hover a {
-	color: var(--menthe-claire);
+	color: var(--vert);
 }
 .consultation {
 	grid-template-columns: minmax(0, 1fr) minmax(0, 290px);
@@ -930,10 +933,10 @@ h1 + p {
 	place-items: center;
 	width: 30px;
 	height: 30px;
-	border: 1px solid #2c8265;
+	border: 1px solid var(--bord-reussite);
 	border-radius: 50%;
-	background: #14352a;
-	color: #b9f7e0;
+	background: var(--reussite);
+	color: var(--sur-reussite);
 	font: 500 13px/1 var(--chasse);
 }
 .tirages {
@@ -947,7 +950,7 @@ h1 + p {
 	border-radius: 4px;
 	background: #fffdf8;
 	color: #2a2622;
-	box-shadow: 0 14px 34px rgb(0 0 0 / 0.5);
+	box-shadow: 0 14px 34px rgb(var(--ombre) / 0.5);
 	font-size: 15px;
 	line-height: 1.35;
 	text-align: center;
@@ -1145,7 +1148,7 @@ h1 + p {
 		margin: 0;
 		border: 5px solid #fffdf8;
 		border-radius: 3px;
-		box-shadow: 0 5px 16px rgb(0 0 0 / 0.5);
+		box-shadow: 0 5px 16px rgb(var(--ombre) / 0.5);
 	}
 	.tirages:not(.droits) span {
 		rotate: -3deg;

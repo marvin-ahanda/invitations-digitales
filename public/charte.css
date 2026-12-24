@@ -17,18 +17,107 @@
 :root {
 	color-scheme: dark;
 	--fond-page: #191a1a;
+	/* Des lueurs très douces, bleues puis brunes, le long de la page. */
+	--lueurs:
+		radial-gradient(46rem 34rem at 0 30rem, #23272a, #0000),
+		radial-gradient(40rem 40rem at 100% 78rem, #262521, #0000),
+		radial-gradient(38rem 44rem at 12% 132rem, #22272a, #0000),
+		radial-gradient(40rem 40rem at 84% 190rem, #27241f, #0000),
+		radial-gradient(44rem 40rem at 40% 260rem, #20272a, #0000);
+	--barre: rgb(29 29 29 / 0.92);
+	--voile: 20 21 20;
+	--ombre: 0 0 0;
+
+	/* La menthe remplit les boutons dans les deux modes ; en trait ou en texte, elle fonce en mode clair. */
 	--menthe: #3ce4a7;
 	--menthe-claire: #57e9b8;
+	--menthe-vive: #86f3cf;
 	--menthe-ombre: #219a71;
 	--sur-menthe: #03241a;
+	--trait: #3ce4a7;
+	--vert: #57e9b8;
+	--enveloppe: #42ddb0;
+	--rabat: #7df0fb;
+	--degrade: linear-gradient(90deg, #6aeefb, #70edef 25%, #7ce9d2 55%, #8be5b8 80%, #94e7ac);
+
+	--fort: #fff;
 	--craie: #f4efe6;
 	--gris: rgb(244 239 230 / 0.66);
 	--discret: rgb(244 239 230 / 0.5);
 	--filet: rgb(255 246 230 / 0.08);
+	--filet-fort: rgb(255 246 230 / 0.2);
 	--bloc: #262521;
+	--creux: #1b1c1b;
+	--panneau: linear-gradient(160deg, #292823, #21211f);
+	--panneau-plein: #232320;
 	--bord: #3d3a34;
+	--bord-panneau: #33322d;
+	--bord-fort: #55524a;
+	--touche: #282826;
+	--touche-survol: #33322f;
+
+	--reussite: #14352a;
+	--reussite-survol: #1b4a3a;
+	--bord-reussite: #2c8265;
+	--sur-reussite: #d6fbeb;
+	--attente: linear-gradient(90deg, #3b3a2c, #3d3427);
+	--bord-attente: #6d5a37;
+	--sur-attente: #f7ead2;
+	--erreur: #3a1c1f;
+	--bord-erreur: #8a3c43;
+	--sur-erreur: #ffdcde;
+	--refus: #ff9fa5;
+
 	--marge: max(32px, calc((100vw - 1376px) / 2));
 	--chasse: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+/* Mode clair : js/mode.js pose cette classe, au choix de la personne. */
+:root.mode-clair {
+	color-scheme: light;
+	--fond-page: #f7f5ef;
+	--lueurs:
+		radial-gradient(46rem 34rem at 0 30rem, #e4f4ed, #0000),
+		radial-gradient(40rem 40rem at 100% 78rem, #fbeedb, #0000),
+		radial-gradient(38rem 44rem at 12% 132rem, #e3f1f3, #0000),
+		radial-gradient(40rem 40rem at 84% 190rem, #fbeedb, #0000),
+		radial-gradient(44rem 40rem at 40% 260rem, #e4f4ed, #0000);
+	--barre: rgb(253 252 249 / 0.92);
+	--voile: 247 245 239;
+	--ombre: 118 98 66;
+
+	--trait: #0f9a70;
+	--vert: #0a7350;
+	--enveloppe: #12b384;
+	--rabat: #0f8a9c;
+	--degrade: linear-gradient(90deg, #0b8396, #0a8f7d 45%, #128a59);
+
+	--fort: #14130f;
+	--craie: #24221d;
+	--gris: rgb(36 34 29 / 0.74);
+	--discret: rgb(36 34 29 / 0.68);
+	--filet: rgb(74 60 32 / 0.13);
+	--filet-fort: rgb(74 60 32 / 0.24);
+	--bloc: #fff;
+	--creux: #fff;
+	--panneau: linear-gradient(160deg, #fff, #fefdfa);
+	--panneau-plein: #fff;
+	--bord: #d8d2c4;
+	--bord-panneau: #e6e1d5;
+	--bord-fort: #bcb4a3;
+	--touche: #fff;
+	--touche-survol: #f0ece1;
+
+	--reussite: #def7ec;
+	--reussite-survol: #c9f1e0;
+	--bord-reussite: #7fcbae;
+	--sur-reussite: #0b4a35;
+	--attente: linear-gradient(90deg, #fdf4da, #fbead0);
+	--bord-attente: #d9bf88;
+	--sur-attente: #56400f;
+	--erreur: #fdebeb;
+	--bord-erreur: #e3a0a5;
+	--sur-erreur: #7a1620;
+	--refus: #b3202f;
 }
 * {
 	box-sizing: border-box;
@@ -41,13 +130,7 @@ html {
 body {
 	min-height: 100vh;
 	margin: 0;
-	/* Des lueurs très douces, bleues puis brunes, le long de la page. */
-	background:
-		radial-gradient(46rem 34rem at 0 30rem, #23272a, #0000),
-		radial-gradient(40rem 40rem at 100% 78rem, #262521, #0000),
-		radial-gradient(38rem 44rem at 12% 132rem, #22272a, #0000),
-		radial-gradient(40rem 40rem at 84% 190rem, #27241f, #0000),
-		radial-gradient(44rem 40rem at 40% 260rem, #20272a, #0000), var(--fond-page);
+	background: var(--lueurs), var(--fond-page);
 	color: var(--craie);
 	font:
 		400 16px/1.5 figtree,
@@ -85,7 +168,7 @@ svg {
 	fill: currentColor;
 }
 :focus-visible {
-	outline: 3px solid var(--menthe);
+	outline: 3px solid var(--trait);
 	outline-offset: 3px;
 }
 
@@ -98,7 +181,7 @@ svg {
 	align-items: center;
 	height: 52px;
 	padding: 0 24px;
-	background: rgb(29 29 29 / 0.92);
+	background: var(--barre);
 	backdrop-filter: blur(14px);
 }
 .marque {
@@ -109,15 +192,15 @@ svg {
 		800 19px/1 titre,
 		sans-serif;
 	letter-spacing: -0.045em;
-	color: #fff;
+	color: var(--fort);
 	text-decoration: none;
 }
 .marque svg {
 	width: 22px;
-	fill: #42ddb0;
+	fill: var(--enveloppe);
 }
 .marque svg path:first-child {
-	fill: #7df0fb;
+	fill: var(--rabat);
 }
 .rubriques {
 	display: none;
@@ -164,20 +247,55 @@ svg {
 }
 .discrete {
 	border: 1px solid var(--bord);
-	background: #282826;
+	background: var(--touche);
 }
 .discrete svg {
 	width: 16px;
 }
 .discrete:hover {
-	background: #33322f;
+	background: var(--touche-survol);
 }
 .vive {
 	background: var(--menthe-claire);
 	color: var(--sur-menthe);
 }
 .vive:hover {
-	background: #86f3cf;
+	background: var(--menthe-vive);
+}
+/* Mode clair ou sombre : le soleil mène au clair, la lune au sombre. */
+.mode {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border: 0;
+	border-radius: 9px;
+	background: none;
+	cursor: pointer;
+	transition: background 0.2s;
+}
+.mode:hover {
+	background: var(--touche-survol);
+}
+.mode svg {
+	width: 21px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+:root:not(.mode-clair) .mode svg + svg,
+:root.mode-clair .mode svg:first-child {
+	display: none;
+}
+/* Le nouveau mode s'étend en cercle depuis le bouton (js/mode.js). */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation: none;
+	mix-blend-mode: normal;
 }
 .menu {
 	position: relative;
@@ -188,7 +306,7 @@ svg {
 	width: 40px;
 	height: 40px;
 	border-radius: 9px;
-	background: #282826;
+	background: var(--touche);
 	cursor: pointer;
 	list-style: none;
 }
@@ -203,7 +321,7 @@ svg {
 	stroke-linecap: round;
 }
 .menu[open] summary {
-	background: #3a3833;
+	background: var(--touche-survol);
 }
 .menu > div {
 	position: absolute;
@@ -213,8 +331,8 @@ svg {
 	padding: 8px;
 	border: 1px solid var(--bord);
 	border-radius: 16px;
-	background: #232320;
-	box-shadow: 0 24px 60px rgb(0 0 0 / 0.55);
+	background: var(--panneau-plein);
+	box-shadow: 0 24px 60px rgb(var(--ombre) / 0.55);
 }
 .menu > div :is(a, button) {
 	display: block;
@@ -228,7 +346,7 @@ svg {
 	cursor: pointer;
 }
 .menu > div :is(a, button):hover {
-	background: #34322d;
+	background: var(--touche-survol);
 }
 @media (max-width: 700px) {
 	:root {
@@ -236,6 +354,11 @@ svg {
 	}
 	.entete {
 		padding: 0 12px;
+	}
+}
+@media (max-width: 350px) {
+	.actions {
+		gap: 4px;
 	}
 }
 
@@ -286,8 +409,8 @@ svg {
 	inset: 0;
 	background: radial-gradient(
 		57% 62% at 50% 49%,
-		rgb(20 21 20 / 0.93) 30%,
-		rgb(20 21 20 / 0.8) 68%,
-		rgb(20 21 20 / 0.46)
+		rgb(var(--voile) / 0.93) 30%,
+		rgb(var(--voile) / 0.8) 68%,
+		rgb(var(--voile) / 0.46)
 	);
 }
