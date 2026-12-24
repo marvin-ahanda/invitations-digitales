@@ -1,5 +1,6 @@
-// L'accueil : les cartons de la galerie s'ouvrent tour à tour, le nombre de cartons défile, le menu se referme.
+// L'accueil : les cartons de la galerie s'ouvrent tour à tour, le nombre de cartons défile.
 import "./film.js";
+import "./menu.js";
 import { ouvrir } from "./ouverture.js";
 import { attendre, decor, monter } from "./vitrine.js";
 
@@ -82,16 +83,3 @@ if (!calme) {
 	void animer();
 	compter(document.querySelector("[data-compte]"));
 }
-
-const menu = document.querySelector(".menu");
-document.addEventListener("click", (ev) => {
-	if (menu.open && (!menu.contains(ev.target) || ev.target.closest("a"))) {
-		menu.open = false;
-	}
-});
-document.addEventListener("keydown", (ev) => {
-	if (ev.key === "Escape" && menu.open) {
-		menu.open = false;
-		menu.firstElementChild.focus();
-	}
-});

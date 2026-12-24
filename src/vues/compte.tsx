@@ -31,97 +31,108 @@ export function PageCompte({
 	const choisir = page === "inscription" || page === "nouveau";
 	return (
 		<Page titre={titre} scripts={bouton && actif && page !== "oubli" ? ["compte"] : []}>
-			<section class="etroit">
-				<h1>{titre}</h1>
-				{modele && <p>Juste après, vous partirez du modèle « {modele.e.titre} ».</p>}
-				{page === "envoye" && (
-					<p>
-						Si un compte existe avec cette adresse, un lien valable une heure vient de lui être
-						envoyé.
-					</p>
-				)}
-				{page === "perime" && (
-					<p>
-						Il a déjà servi ou il a plus d'une heure.{" "}
-						<a href="/compte/oubli">Demandez un nouveau lien</a>.
-					</p>
-				)}
-				{page === "oubli" && !actif && (
-					<p class="message erreur">L'envoi d'e-mails n'est pas encore activé sur ce site.</p>
-				)}
-				{bouton && actif && (
-					<form method="post" class="pile" data-mdp={page === "oubli" ? undefined : ""}>
-						{page === "inscription" && (
-							<Champ
-								nom="prenom"
-								label="Prénom"
-								value={valeurs["prenom"]}
-								erreur={erreurs["prenom"]}
-								required
-								maxlength={60}
-								autocomplete="given-name"
-							/>
-						)}
-						{page === "nouveau" ? (
-							<input
-								type="email"
-								name="email"
-								value={valeurs["email"]}
-								autocomplete="username"
-								hidden
-								readonly
-							/>
-						) : (
-							<Champ
-								nom="email"
-								label="Adresse e-mail"
-								type="email"
-								value={valeurs["email"]}
-								erreur={erreurs["email"]}
-								required
-								autocomplete="email"
-							/>
-						)}
-						{page !== "oubli" && (
-							<Champ
-								nom="mdp"
-								name={undefined}
-								label="Mot de passe"
-								type="password"
-								erreur={erreurs["mdp"]}
-								required
-								{...(choisir
-									? {
-											minlength: 8,
-											autocomplete: "new-password",
-											aide: "8 caractères au moins, pas uniquement des chiffres.",
-										}
-									: { autocomplete: "current-password" })}
-							/>
-						)}
-						{page !== "oubli" && (
-							<>
-								<input type="hidden" name="cle" />
-								<noscript>
-									<p class="message erreur">Activez JavaScript pour protéger votre mot de passe.</p>
-								</noscript>
-							</>
-						)}
-						<button class="bouton">{bouton}</button>
-					</form>
-				)}
-				{page === "inscription" && (
-					<p>
-						Vous avez déjà un compte ? <a href={`/compte/connexion${versSuite}`}>Se connecter</a>
-					</p>
-				)}
-				{page === "connexion" && (
-					<p>
-						<a href="/compte/oubli">Mot de passe oublié</a> ·{" "}
-						<a href={`/compte/inscription${versSuite}`}>Créer un compte</a>
-					</p>
-				)}
-			</section>
+			<div class="seuil">
+				<div class="bandes" aria-hidden="true">
+					<div>
+						<i style="background-image:url(/bandes/1.webp)" />
+						<i style="background-image:url(/bandes/2.webp)" />
+						<i style="background-image:url(/bandes/3.webp)" />
+					</div>
+				</div>
+				<section class="etroit">
+					<h1>{titre}</h1>
+					{modele && <p>Juste après, vous partirez du modèle «&nbsp;{modele.e.titre}&nbsp;».</p>}
+					{page === "envoye" && (
+						<p>
+							Si un compte existe avec cette adresse, un lien valable une heure vient de lui être
+							envoyé.
+						</p>
+					)}
+					{page === "perime" && (
+						<p>
+							Il a déjà servi ou il a plus d'une heure.{" "}
+							<a href="/compte/oubli">Demandez un nouveau lien</a>.
+						</p>
+					)}
+					{page === "oubli" && !actif && (
+						<p class="message erreur">L'envoi d'e-mails n'est pas encore activé sur ce site.</p>
+					)}
+					{bouton && actif && (
+						<form method="post" class="pile" data-mdp={page === "oubli" ? undefined : ""}>
+							{page === "inscription" && (
+								<Champ
+									nom="prenom"
+									label="Prénom"
+									value={valeurs["prenom"]}
+									erreur={erreurs["prenom"]}
+									required
+									maxlength={60}
+									autocomplete="given-name"
+								/>
+							)}
+							{page === "nouveau" ? (
+								<input
+									type="email"
+									name="email"
+									value={valeurs["email"]}
+									autocomplete="username"
+									hidden
+									readonly
+								/>
+							) : (
+								<Champ
+									nom="email"
+									label="Adresse e-mail"
+									type="email"
+									value={valeurs["email"]}
+									erreur={erreurs["email"]}
+									required
+									autocomplete="email"
+								/>
+							)}
+							{page !== "oubli" && (
+								<Champ
+									nom="mdp"
+									name={undefined}
+									label="Mot de passe"
+									type="password"
+									erreur={erreurs["mdp"]}
+									required
+									{...(choisir
+										? {
+												minlength: 8,
+												autocomplete: "new-password",
+												aide: "8 caractères au moins, pas uniquement des chiffres.",
+											}
+										: { autocomplete: "current-password" })}
+								/>
+							)}
+							{page !== "oubli" && (
+								<>
+									<input type="hidden" name="cle" />
+									<noscript>
+										<p class="message erreur">
+											Activez JavaScript pour protéger votre mot de passe.
+										</p>
+									</noscript>
+								</>
+							)}
+							<button class="bouton">{bouton}</button>
+						</form>
+					)}
+					{page === "inscription" && (
+						<p>
+							Vous avez déjà un compte ? <a href={`/compte/connexion${versSuite}`}>Se connecter</a>
+						</p>
+					)}
+					{page === "connexion" && (
+						<p>
+							<a href="/compte/oubli">Mot de passe oublié</a> ·{" "}
+							<a href={`/compte/inscription${versSuite}`}>Créer un compte</a>
+						</p>
+					)}
+				</section>
+			</div>
 		</Page>
 	);
 }

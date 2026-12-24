@@ -33,6 +33,101 @@ export function Html({
 	);
 }
 
+/** Couleurs, polices et en-tête, communs à l'accueil et à l'application. */
+export const Charte = () => (
+	<>
+		<meta name="theme-color" content="#191a1a" />
+		<link
+			rel="preload"
+			href="/polices/afacad-flux-800.woff2"
+			as="font"
+			type="font/woff2"
+			crossorigin=""
+		/>
+		<link rel="stylesheet" href="/charte.css" />
+	</>
+);
+
+export const Marque = () => (
+	<a class="marque" href="/">
+		<svg viewBox="0 0 34 24" aria-hidden="true">
+			<path d="M3 1h28a2 2 0 0 1 1.3 3.5L18.6 15a2.6 2.6 0 0 1-3.2 0L1.7 4.5A2 2 0 0 1 3 1Z" />
+			<path d="M0 8.4V20a4 4 0 0 0 4 4h26a4 4 0 0 0 4-4V8.4L20.6 18.2a6 6 0 0 1-7.2 0Z" />
+		</svg>
+		{env.NOM_SITE}
+	</a>
+);
+
+export const BoutonMenu = () => (
+	<summary aria-label="Menu">
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M4 7h16M4 12h16M4 17h16" />
+		</svg>
+	</summary>
+);
+
+/** Les mêmes liens, en clair sur ordinateur et dans le menu au téléphone. */
+function Entete() {
+	const { utilisateur, chemin } = useContext(ContexteInfos);
+	const ici = (adresse: string) => (chemin === adresse ? "page" : undefined);
+	if (!utilisateur) {
+		return (
+			<header class="entete">
+				<Marque />
+				<div class="actions">
+					<a class="touche discrete ordinateur" href="/compte/inscription">
+						Créer un compte
+					</a>
+					<a class="touche vive" href="/compte/connexion">
+						Se connecter
+					</a>
+				</div>
+			</header>
+		);
+	}
+	const liens = (
+		<>
+			<a href="/evenements" aria-current={ici("/evenements")}>
+				Mes cartons
+			</a>
+			<a href="/evenements/nouveau" aria-current={ici("/evenements/nouveau")}>
+				Nouveau carton
+			</a>
+			<a href="/#modeles">Modèles à recréer</a>
+			{!!utilisateur.admin && (
+				<a href="/admin" aria-current={chemin.startsWith("/admin") ? "page" : undefined}>
+					Administration
+				</a>
+			)}
+		</>
+	);
+	return (
+		<header class="entete">
+			<Marque />
+			<nav class="rubriques" aria-label="Principale">
+				{liens}
+			</nav>
+			<div class="actions">
+				<form class="ordinateur" method="post" action="/compte/deconnexion">
+					<button class="touche discrete">Se déconnecter</button>
+				</form>
+				<a class="touche vive mobile" href="/evenements">
+					Mes cartons
+				</a>
+				<details class="menu">
+					<BoutonMenu />
+					<div>
+						{liens}
+						<form method="post" action="/compte/deconnexion">
+							<button>Se déconnecter</button>
+						</form>
+					</div>
+				</details>
+			</div>
+		</header>
+	);
+}
+
 export function Message() {
 	const { message } = useContext(ContexteInfos);
 	return message ? (
@@ -62,37 +157,16 @@ export function Page({
 			corps={{ class: classe }}
 			tete={
 				<>
+					<Charte />
 					<link rel="stylesheet" href="/app.css" />
-					{scripts.map((s) => (
+					{(utilisateur ? ["menu", ...scripts] : scripts).map((s) => (
 						<script src={`/js/${s}.js`} type="module" />
 					))}
 					{tete}
 				</>
 			}
 		>
-			<header class="entete">
-				<a class="marque" href="/">
-					{env.NOM_SITE}
-				</a>
-				<nav>
-					{utilisateur ? (
-						<>
-							{!!utilisateur.admin && <a href="/admin">Administration</a>}
-							<a href="/evenements">Mes cartons</a>
-							<form method="post" action="/compte/deconnexion">
-								<button class="lien">Se déconnecter</button>
-							</form>
-						</>
-					) : (
-						<>
-							<a href="/compte/connexion">Se connecter</a>
-							<a class="bouton petit" href="/compte/inscription">
-								Créer un compte
-							</a>
-						</>
-					)}
-				</nav>
-			</header>
+			<Entete />
 			<main>
 				<Message />
 				{children}

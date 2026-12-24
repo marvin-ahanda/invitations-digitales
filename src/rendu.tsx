@@ -8,8 +8,10 @@ export type Env = { Variables: { utilisateur: Utilisateur | null } };
 export interface Infos {
 	utilisateur: Utilisateur | null;
 	message: { texte: string; erreur: boolean } | null;
+	/** Adresse demandée, pour signaler la page ouverte dans l'en-tête. */
+	chemin: string;
 }
-export const ContexteInfos = createContext<Infos>({ utilisateur: null, message: null });
+export const ContexteInfos = createContext<Infos>({ utilisateur: null, message: null, chemin: "" });
 
 /** Message montré une fois, sur la page suivante. */
 export function message(c: Context<Env>, texte: string, erreur = false) {
@@ -37,7 +39,9 @@ export function afficher(
 		}
 	}
 	return c.html(
-		<ContexteInfos.Provider value={{ utilisateur: c.var.utilisateur ?? null, message: m }}>
+		<ContexteInfos.Provider
+			value={{ utilisateur: c.var.utilisateur ?? null, message: m, chemin: c.req.path }}
+		>
 			{page as never}
 		</ContexteInfos.Provider>,
 		statut,

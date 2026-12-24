@@ -108,8 +108,8 @@ export function Editeur({
 					<h1>{modifier ? "Modifier le carton" : "Nouveau carton"}</h1>
 					{modele && (
 						<p class="message">
-							Vous partez du modèle « {modele.e.titre} ». Mettez vos noms, votre date et votre lieu.
-							Le décor, l'ouverture et les textes se changent aussi.
+							Vous partez du modèle «&nbsp;{modele.e.titre}&nbsp;». Mettez vos noms, votre date et
+							votre lieu. Le décor, l'ouverture et les textes se changent aussi.
 						</p>
 					)}
 					{Object.keys(erreurs).length > 0 && (

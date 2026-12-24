@@ -7,7 +7,7 @@ import { ContexteInfos } from "../rendu.tsx";
 import { MODELES } from "../themes.ts";
 import { Carte } from "./carte.tsx";
 import { Film } from "./film.tsx";
-import { Html, Message } from "./page.tsx";
+import { BoutonMenu, Charte, Html, Marque, Message } from "./page.tsx";
 
 const TITRE = "Une invitation qu'on a envie d'ouvrir";
 const RESUME =
@@ -165,16 +165,6 @@ const Fleche = () => (
 	</svg>
 );
 
-const Marque = () => (
-	<a class="marque" href="/">
-		<svg viewBox="0 0 34 24" aria-hidden="true">
-			<path d="M3 1h28a2 2 0 0 1 1.3 3.5L18.6 15a2.6 2.6 0 0 1-3.2 0L1.7 4.5A2 2 0 0 1 3 1Z" />
-			<path d="M0 8.4V20a4 4 0 0 0 4 4h26a4 4 0 0 0 4-4V8.4L20.6 18.2a6 6 0 0 1-7.2 0Z" />
-		</svg>
-		{env.NOM_SITE}
-	</a>
-);
-
 export function Accueil({ origine }: { origine: string }) {
 	const { utilisateur } = useContext(ContexteInfos);
 	/** Sans compte, on en crée un d'abord : la suite est gardée. */
@@ -189,21 +179,14 @@ export function Accueil({ origine }: { origine: string }) {
 			tete={
 				<>
 					<meta name="description" content={RESUME} />
-					<meta name="theme-color" content="#191a1a" />
 					<meta property="og:title" content={TITRE} />
 					<meta property="og:description" content={RESUME} />
 					<meta property="og:image" content={`${origine}/partage.jpg`} />
 					<meta property="og:type" content="website" />
-					<link
-						rel="preload"
-						href="/polices/afacad-flux-800.woff2"
-						as="font"
-						type="font/woff2"
-						crossorigin=""
-					/>
 					{[1, 2, 3].map((n) => (
 						<link rel="preload" href={`/bandes/${n}.webp`} as="image" fetchpriority="high" />
 					))}
+					<Charte />
 					<link rel="stylesheet" href="/ouvertures.css" />
 					<link rel="stylesheet" href="/accueil.css" />
 					<script src="/js/accueil.js" type="module" />
@@ -235,11 +218,7 @@ export function Accueil({ origine }: { origine: string }) {
 						</a>
 					)}
 					<details class={utilisateur ? "menu" : "menu visiteur"}>
-						<summary aria-label="Menu">
-							<svg viewBox="0 0 24 24" aria-hidden="true">
-								<path d="M4 7h16M4 12h16M4 17h16" />
-							</svg>
-						</summary>
+						<BoutonMenu />
 						<div>
 							<a href="#modeles">Modèles à recréer</a>
 							<a href="#video">Exemple en vidéo</a>

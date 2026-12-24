@@ -30,9 +30,12 @@ export const Tableau = ({ evenements }: { evenements: Array<Evenement & Stats> }
 									<h2>{e.titre}</h2>
 									<p>{dateLongue(e.date)}</p>
 									<p>
-										{statut(e)}, {e.oui} réponse{s(e.oui)} positive{s(e.oui)} sur {e.total} invité
+										{e.oui} réponse{s(e.oui)} positive{s(e.oui)} sur {e.total} invité
 										{s(e.total)}
 									</p>
+									<span class={statut(e) === "En ligne" ? "etiquette-etat oui" : "etiquette-etat"}>
+										{statut(e)}
+									</span>
 								</div>
 							</a>
 						</li>
@@ -328,7 +331,7 @@ export const Fichiers = ({ e, lien }: { e: Evenement; lien: string }) => (
 					</li>
 				</ol>
 				<div class="actions">
-					<a class="bouton whatsapp" href={lien} target="_blank" rel="noopener noreferrer">
+					<a class="bouton" href={lien} target="_blank" rel="noopener noreferrer">
 						Ouvrir WhatsApp
 					</a>
 					<a href={`/evenements/${e.code}`}>Continuer vers mon carton</a>
@@ -342,7 +345,7 @@ export const Fichiers = ({ e, lien }: { e: Evenement; lien: string }) => (
 export const Confirmer = ({ e, invites }: { e: Evenement; invites: number }) => (
 	<Page titre="Supprimer l'événement">
 		<section class="etroit">
-			<h1>Supprimer « {e.titre} » ?</h1>
+			<h1>Supprimer «&nbsp;{e.titre}&nbsp;»&nbsp;?</h1>
 			<p>
 				{invites
 					? `Le carton, les ${invites} invité${s(invites)} et leurs réponses seront effacés`
@@ -370,7 +373,7 @@ export const FicheInvite = ({
 }) => (
 	<Page titre={id ? "Modifier un invité" : "Ajouter un invité"}>
 		<section class="etroit">
-			<p>
+			<p class="retour">
 				<a href={`/evenements/${e.code}`}>{e.titre}</a>
 			</p>
 			<h1>{id ? "Modifier un invité" : "Ajouter un invité"}</h1>
@@ -459,7 +462,7 @@ export const Importer = ({
 }) => (
 	<Page titre="Importer une liste">
 		<section class="etroit">
-			<p>
+			<p class="retour">
 				<a href={`/evenements/${e.code}`}>{e.titre}</a>
 			</p>
 			<h1>Importer une liste</h1>
@@ -551,7 +554,7 @@ export function Porte({
 						/>
 						<button class="bouton">Valider l'entrée</button>
 					</form>
-					<p>
+					<p class="retour">
 						<a href={`/evenements/${e.code}/entree`}>Retour à la liste</a>
 					</p>
 				</section>
@@ -561,7 +564,7 @@ export function Porte({
 	return (
 		<Page titre="Accueil jour J">
 			<section class="etroit porte">
-				<p>
+				<p class="retour">
 					<a href={`/evenements/${e.code}`}>{e.titre}</a>
 				</p>
 				<h1>

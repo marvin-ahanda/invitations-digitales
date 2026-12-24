@@ -3,7 +3,7 @@ import { EXEMPLES, recreer } from "../src/exemples.ts";
 import { COULEURS, TYPES } from "../src/modele.ts";
 import { CLES } from "../src/ouvertures/index.tsx";
 import { MODELES } from "../src/themes.ts";
-import { cle, Navigateur, organisateur } from "./outils.ts";
+import { cle, creer, Navigateur, organisateur } from "./outils.ts";
 
 const cles = Object.keys(EXEMPLES);
 const styles = import.meta.glob<string>("../public/*.css", {
@@ -77,10 +77,36 @@ describe("accueil", () => {
 		const noms = new Set(
 			Array.from(dessins.matchAll(/class="([^"]+)"/g), (m) => m[1]).flatMap((x) => x.split(" ")),
 		);
-		const accueil = styles["../public/accueil.css"].replaceAll(/\/\*.*?\*\//gs, "");
+		const accueil =
+			`${styles["../public/charte.css"]}${styles["../public/accueil.css"]}`.replaceAll(
+				/\/\*.*?\*\//gs,
+				"",
+			);
 		const vises = new Set(Array.from(accueil.matchAll(/\.([a-z][\w-]*)/gi), (m) => m[1]));
 		expect(noms.size).toBeGreaterThan(50);
 		expect([...noms].filter((x) => vises.has(x))).toEqual([]);
+	});
+});
+
+describe("charte", () => {
+	it("habille pareil l'accueil et l'application, mais pas la page des invités", async () => {
+		const n = await organisateur("pro"),
+			code = await creer(n);
+		const pages = ["/", "/evenements", "/evenements/nouveau", `/evenements/${code}`, "/inconnue"];
+		for (const page of await Promise.all(pages.map((x) => n.aller(x)))) {
+			expect(await page.text()).toContain('href="/charte.css"');
+		}
+		for (const x of ["/compte/connexion", "/compte/inscription", "/compte/oubli"]) {
+			expect(await new Navigateur().lire(x)).toContain('href="/charte.css"');
+		}
+		expect(await new Navigateur().lire(`/i/${code}`)).not.toContain("charte.css");
+	});
+	it("signale la page ouverte dans l'en-tête et garde les liens dans le menu du téléphone", async () => {
+		const n = await organisateur();
+		const page = await n.lire("/evenements");
+		expect(page.match(/href="\/evenements" aria-current="page"/g)).toHaveLength(2);
+		expect(page).not.toContain('href="/evenements/nouveau" aria-current');
+		expect(page.match(/action="\/compte\/deconnexion"/g)).toHaveLength(2);
 	});
 });
 
@@ -139,7 +165,7 @@ describe("modèles à recréer", () => {
 		const r = await n.aller(voulu);
 		expect(r.headers.get("Location")).toBe(`/compte/connexion${suite}`);
 		const connexion = await n.lire(`/compte/connexion${suite}`);
-		expect(connexion).toContain("vous partirez du modèle « Grace &amp; Collins »");
+		expect(connexion).toContain("vous partirez du modèle «\u00A0Grace &amp; Collins\u00A0»");
 		expect(connexion).toContain(`href="/compte/inscription${suite}"`);
 		expect(await n.lire(`/compte/inscription${suite}`)).toContain(
 			`href="/compte/connexion${suite}"`,
