@@ -32,7 +32,10 @@ export interface Evenement {
 	adresse: string;
 	lien_carte: string;
 	mot: string;
+	/** Thème dans l'esprit duquel s'habillent les invités, affiché « Thème » (theme désigne déjà les décors). */
 	tenue: string;
+	/** Clés de COULEURS, séparées par des virgules. */
+	couleurs: string;
 	contact: string;
 	limite_reponse: string;
 	inscription_libre: number;
@@ -301,6 +304,45 @@ export const messageFichiers = (e: Evenement) =>
 		`Référence : ${e.code}`,
 	].join("\n");
 
+/** Couleurs proposées pour le thème : nom affiché et teinte de la pastille. */
+export const COULEURS: Record<string, { nom: string; teinte: string }> = {
+	blanc: { nom: "Blanc", teinte: "#ffffff" },
+	ivoire: { nom: "Ivoire", teinte: "#f6ecd2" },
+	beige: { nom: "Beige", teinte: "#d8bf9b" },
+	or: { nom: "Doré", teinte: "#c9a13b" },
+	argent: { nom: "Argenté", teinte: "#b9bec5" },
+	jaune: { nom: "Jaune", teinte: "#f6c926" },
+	orange: { nom: "Orange", teinte: "#ec7a1c" },
+	corail: { nom: "Corail", teinte: "#f4785f" },
+	rouge: { nom: "Rouge", teinte: "#c8202f" },
+	bordeaux: { nom: "Bordeaux", teinte: "#6d1530" },
+	rose: { nom: "Rose", teinte: "#f3a9bd" },
+	fuchsia: { nom: "Fuchsia", teinte: "#d0217c" },
+	violet: { nom: "Violet", teinte: "#6b3fa0" },
+	ciel: { nom: "Bleu ciel", teinte: "#93c6e8" },
+	bleu: { nom: "Bleu roi", teinte: "#1f46b0" },
+	turquoise: { nom: "Turquoise", teinte: "#1fa9a5" },
+	sauge: { nom: "Vert sauge", teinte: "#9caf88" },
+	vert: { nom: "Vert", teinte: "#1f7a45" },
+	marron: { nom: "Marron", teinte: "#6b4228" },
+	noir: { nom: "Noir", teinte: "#161616" },
+};
+export const MAX_COULEURS = 4;
+export const couleursTheme = (e: Evenement) =>
+	e.couleurs.split(",").flatMap((c) => (Object.hasOwn(COULEURS, c) ? [COULEURS[c]] : []));
+
+/** Thèmes à toucher dans le formulaire. Les sobres restent proposés pour un hommage. */
+export const IDEES_THEME: Array<{ nom: string; couleurs: string; sobre?: boolean }> = [
+	{ nom: "Blanc et or", couleurs: "blanc,or" },
+	{ nom: "Tout en blanc", couleurs: "blanc", sobre: true },
+	{ nom: "Noir et blanc", couleurs: "noir,blanc", sobre: true },
+	{ nom: "Wax et couleurs vives", couleurs: "bleu,orange,jaune" },
+	{ nom: "Champêtre", couleurs: "beige,sauge,ivoire" },
+	{ nom: "Tropical chic", couleurs: "vert,corail,jaune" },
+	{ nom: "Bordeaux et rose", couleurs: "bordeaux,rose" },
+	{ nom: "Années 80", couleurs: "fuchsia,violet,turquoise" },
+];
+
 /** Événement fictif, pour les exemples et l'aperçu. */
 export function exemple(champs: Partial<Evenement>): Evenement {
 	return {
@@ -321,6 +363,7 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		lien_carte: "",
 		mot: "",
 		tenue: "",
+		couleurs: "",
 		contact: "",
 		limite_reponse: "",
 		inscription_libre: 0,

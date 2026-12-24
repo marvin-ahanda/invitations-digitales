@@ -77,6 +77,7 @@ const COLONNES = [
 	"lien_carte",
 	"mot",
 	"tenue",
+	"couleurs",
 	"contact",
 	"limite_reponse",
 	"inscription_libre",

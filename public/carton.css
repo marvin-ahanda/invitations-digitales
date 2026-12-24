@@ -131,10 +131,32 @@ main:focus {
 	text-align: right;
 }
 .infos {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-	gap: 40px 24px;
 	overflow-wrap: anywhere;
+	text-wrap: balance;
+}
+.tons {
+	list-style: none;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 14px 10px;
+	margin: 18px 0;
+	padding: 0;
+	font-size: 16px;
+}
+.tons li {
+	display: grid;
+	justify-items: center;
+	gap: 7px;
+	min-width: 72px;
+}
+/* Double contour : la pastille se détache quel que soit le décor. */
+.tons span {
+	width: 54px;
+	height: 54px;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	box-shadow: 0 0 0 1.5px var(--encre);
 }
 #reponse {
 	scroll-margin-top: 24px;

@@ -1,7 +1,7 @@
 /** Lecture et contrôle des formulaires. */
 import { CLES } from "./ouvertures/index.tsx";
 import { MODELES } from "./themes.ts";
-import { exemple, FUSEAUX, sansAccents, TYPES } from "./modele.ts";
+import { COULEURS, exemple, FUSEAUX, MAX_COULEURS, sansAccents, TYPES } from "./modele.ts";
 import type { Etape, Evenement } from "./modele.ts";
 
 export type Erreurs = Record<string, string>;
@@ -100,6 +100,13 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 			"Gardez {lien} dans le message, sinon l'invité ne recevra pas son carton.";
 	}
 	e.inscription_libre = texte(f, "inscription_libre") ? 1 : 0;
+
+	const envoyees = new Set(liste(f, "couleurs[]"));
+	const couleurs = Object.keys(COULEURS).filter((c) => envoyees.has(c));
+	if (couleurs.length > MAX_COULEURS) {
+		erreurs["couleurs"] = `${MAX_COULEURS} couleurs au maximum.`;
+	}
+	e.couleurs = couleurs.join(",");
 
 	const heures = liste(f, "etape_heure[]"),
 		titres = liste(f, "etape_titre[]"),

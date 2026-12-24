@@ -110,6 +110,29 @@ form.elements.type.addEventListener("change", () => {
 	rafraichir();
 });
 
+// Thème : une idée remplit le champ et coche ses couleurs. Au maximum, les autres se bloquent.
+const theme = form.querySelector(".theme"),
+	couleurs = [...theme.querySelectorAll("[type=checkbox]")];
+function limiter() {
+	const plein = couleurs.filter((c) => c.checked).length >= Number(theme.dataset.max);
+	for (const c of couleurs) {
+		c.disabled = plein && !c.checked;
+	}
+}
+theme.addEventListener("change", limiter);
+theme.addEventListener("click", (ev) => {
+	const idee = ev.target.closest("[data-couleurs]");
+	if (idee) {
+		form.elements.tenue.value = idee.textContent.trim();
+		const choisies = idee.dataset.couleurs.split(",");
+		for (const c of couleurs) {
+			c.checked = choisies.includes(c.value);
+		}
+		limiter();
+	}
+});
+limiter();
+
 const ajouter = document.getElementById("ajouter-etape");
 const modele = document.querySelector(".etape").cloneNode(true);
 for (const i of modele.querySelectorAll("input")) {

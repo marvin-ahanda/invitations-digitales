@@ -2,6 +2,7 @@
 import { html } from "hono/html";
 import type { Child } from "hono/jsx";
 import {
+	couleursTheme,
 	dateLongue,
 	FORMULES,
 	FUSEAUX,
@@ -194,7 +195,13 @@ export function FicheEvenement({ e, s: st }: { e: Evenement & Client; s: Stats }
 				</a>
 			),
 		],
-		["Tenue", e.tenue],
+		["Thème", e.tenue],
+		[
+			"Couleurs du thème",
+			couleursTheme(e)
+				.map((x) => x.nom)
+				.join(", "),
+		],
 		["Contact", e.contact],
 		["Mot aux invités", e.mot],
 		["Programme", etapes.join("\n")],

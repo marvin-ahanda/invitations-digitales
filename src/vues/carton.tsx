@@ -1,6 +1,6 @@
 import { raw } from "hono/html";
 import { encode } from "uqr";
-import { dateLongue, debut, heureLongue, programme } from "../modele.ts";
+import { couleursTheme, dateLongue, debut, heureLongue, programme } from "../modele.ts";
 import type { Evenement, Invite } from "../modele.ts";
 import { Ouverture, styleOuverture } from "../ouvertures/index.tsx";
 import type { Erreurs } from "../saisie.ts";
@@ -48,6 +48,7 @@ export function Carton({
 }) {
 	const { theme } = lireModele(e.modele),
 		etapes = programme(e),
+		couleurs = couleursTheme(e),
 		quand = debut(e);
 	const reponse = valeurs["reponse"] ?? (i && i.reponse !== "attente" ? i.reponse : "");
 	const presents = Number(valeurs["presents"] ?? (i?.presents || i?.places || 1));
@@ -152,20 +153,31 @@ export function Carton({
 							</ol>
 						</section>
 					)}
-					{(e.tenue || e.contact) && (
+					{(e.tenue || couleurs.length > 0) && (
 						<section class="infos">
-							{e.tenue && (
-								<div>
-									<h2>Tenue</h2>
-									<p>{e.tenue}</p>
-								</div>
+							<h2>Thème</h2>
+							{e.tenue && <p class="fort">{e.tenue}</p>}
+							{couleurs.length > 0 && (
+								<ul class="tons">
+									{couleurs.map((x) => (
+										<li>
+											<span style={`background:${x.teinte}`} />
+											{x.nom}
+										</li>
+									))}
+								</ul>
 							)}
-							{e.contact && (
-								<div>
-									<h2>Contact</h2>
-									<p>{e.contact}</p>
-								</div>
-							)}
+							<p>
+								{sobre
+									? "Si vous le pouvez, habillez-vous dans cet esprit."
+									: "Habillez-vous dans l'esprit du thème, à votre façon."}
+							</p>
+						</section>
+					)}
+					{e.contact && (
+						<section class="infos">
+							<h2>Contact</h2>
+							<p>{e.contact}</p>
 						</section>
 					)}
 

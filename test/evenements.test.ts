@@ -218,6 +218,38 @@ describe("carton", () => {
 	});
 });
 
+describe("thème de la fête", () => {
+	it("montre le thème et ses couleurs aux invités, sans parler de tenue", async () => {
+		const n = await organisateur("pro");
+		const champs = { tenue: "Blanc et or", "couleurs[]": ["or", "blanc", "inconnue"] };
+		const code = await creer(n, champs);
+		expect((await evenement(code)).couleurs).toBe("blanc,or");
+		const page = (await n.lire(`/i/${code}`)).replaceAll("&#39;", "'");
+		for (const x of ["<h2>Thème</h2>", "Blanc et or", "Doré", "dans l'esprit du thème"]) {
+			expect(page, x).toContain(x);
+		}
+		const formulaire = await n.lire(`/evenements/${code}/modifier`);
+		expect(formulaire.match(/name="couleurs\[\]" value="\w+" checked/g)).toHaveLength(2);
+		for (const x of [page, formulaire, await n.lire("/")]) {
+			expect(x).not.toMatch(/\btenues?\b(?!")/i);
+		}
+		const hommage = await n.lire(`/i/${await creer(n, { ...champs, type: "hommage" })}`);
+		expect(hommage).toContain("Si vous le pouvez");
+		const copie = await n.envoyer(`/evenements/${code}/dupliquer`);
+		const autre = copie.headers.get("Location")!.split("/")[2];
+		expect((await evenement(autre)).couleurs).toBe("blanc,or");
+	});
+	it("n'affiche rien sans thème et refuse plus de quatre couleurs", async () => {
+		const n = await organisateur();
+		expect(await n.lire(`/i/${await creer(n)}`)).not.toContain("<h2>Thème</h2>");
+		const r = await n.envoyer(
+			"/evenements/nouveau",
+			carton({ "couleurs[]": ["blanc", "or", "rose", "vert", "noir"] }),
+		);
+		expect(await r.text()).toContain("4 couleurs au maximum");
+	});
+});
+
 describe("photos et vidéos pour créer le carton", () => {
 	it("mène du formulaire à WhatsApp, avec un message qui désigne l'événement", async () => {
 		const n = await organisateur();

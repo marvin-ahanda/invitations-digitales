@@ -83,7 +83,7 @@ const EXEMPLES: Array<Partial<Evenement>> = [
 		modele: "palmes-aurore",
 		type: "anniversaire",
 		titre: "Les 40 ans de Sarah",
-		phrase: "Tenue légère, bonne humeur obligatoire",
+		phrase: "Thème tropical, bonne humeur obligatoire",
 		lieu: "Plage des Cocotiers",
 		heure: "17:00",
 	},
@@ -173,7 +173,7 @@ export function Accueil({ origine }: { origine: string }) {
 					<li>
 						<h3>Composez</h3>
 						<p>
-							L'aperçu suit chaque mot. Ajoutez le programme, l'itinéraire et la tenue souhaitée,
+							L'aperçu suit chaque mot. Ajoutez le programme, l'itinéraire et le thème de la fête,
 							puis envoyez-nous sur WhatsApp les photos et vidéos qui serviront à créer votre
 							carton.
 						</p>

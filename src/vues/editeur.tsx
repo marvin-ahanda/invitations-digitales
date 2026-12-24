@@ -1,4 +1,4 @@
-import { FUSEAUX, programme, TYPES } from "../modele.ts";
+import { COULEURS, FUSEAUX, IDEES_THEME, MAX_COULEURS, programme, TYPES } from "../modele.ts";
 import type { Etape, Evenement } from "../modele.ts";
 import { CLES, lireOuverture, Ouverture } from "../ouvertures/index.tsx";
 import type { Erreurs } from "../saisie.ts";
@@ -198,6 +198,53 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 						/>
 					</fieldset>
 
+					<fieldset class="theme" data-max={MAX_COULEURS}>
+						<legend>Le thème</legend>
+						<p>
+							Vos invités s'habilleront dans cet esprit, chacun à sa façon. Laissez vide s'il n'y en
+							a pas.
+						</p>
+						<Champ
+							nom="tenue"
+							label="Thème"
+							value={e.tenue}
+							maxlength={120}
+							erreur={erreurs["tenue"]}
+							placeholder="Blanc et or"
+						/>
+						<div class="idees" role="group" aria-label="Idées de thèmes">
+							{IDEES_THEME.map((x) => (
+								<button
+									type="button"
+									class={x.sobre ? undefined : "festif"}
+									data-couleurs={x.couleurs}
+								>
+									{x.nom}
+								</button>
+							))}
+						</div>
+						<div role="group" aria-labelledby="couleurs-titre">
+							<p class="etiquette" id="couleurs-titre">
+								Couleurs ({MAX_COULEURS} au maximum)
+							</p>
+							<div class="palette">
+								{Object.entries(COULEURS).map(([c, x]) => (
+									<label>
+										<input
+											type="checkbox"
+											name="couleurs[]"
+											value={c}
+											checked={e.couleurs.split(",").includes(c)}
+										/>
+										<span style={`background:${x.teinte}`} />
+										{x.nom}
+									</label>
+								))}
+							</div>
+							{erreurs["couleurs"] && <p class="erreur-champ">{erreurs["couleurs"]}</p>}
+						</div>
+					</fieldset>
+
 					<fieldset class="grille">
 						<legend>Les détails, sous le carton</legend>
 						<Champ
@@ -215,14 +262,6 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 							maxlength={500}
 							erreur={erreurs["lien_carte"]}
 							placeholder="https://maps.app.goo.gl/…"
-						/>
-						<Champ
-							nom="tenue"
-							label="Tenue"
-							value={e.tenue}
-							maxlength={120}
-							erreur={erreurs["tenue"]}
-							placeholder="Blanc et or"
 						/>
 						<Champ
 							nom="contact"
