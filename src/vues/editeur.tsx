@@ -6,6 +6,21 @@ import { THEMES } from "../themes.ts";
 import { Carte } from "./carte.tsx";
 import { Champ, Page } from "./page.tsx";
 
+/** Suggestions sous le champ qui nomme un événement « Autre ». */
+const NOMS_TYPES = [
+	"Fiançailles",
+	"Noces d'or",
+	"Première communion",
+	"Confirmation",
+	"Départ à la retraite",
+	"Réunion de famille",
+	"Pendaison de crémaillère",
+	"Kermesse",
+	"Concert",
+	"Inauguration",
+	"Levée de deuil",
+];
+
 const LigneEtape = ({ x }: { x?: Etape }) => (
 	<div class="etape">
 		<input type="time" name="etape_heure[]" value={x?.heure} aria-label="Heure de l'étape" />
@@ -32,6 +47,9 @@ const LigneEtape = ({ x }: { x?: Etape }) => (
 /** Le carton et, repliée à côté, la scène de l'invité : public/js/editeur.js la joue. */
 export function Apercu({ e }: { e: Evenement }) {
 	const x = { ...e, titre: e.titre || "Vos noms", lieu: e.lieu || "Votre lieu" };
+	if (e.type === "autre" && !e.nom_type) {
+		x.nom_type = "Votre événement";
+	}
 	return (
 		<>
 			<Carte e={x} />
@@ -146,11 +164,26 @@ export function Editeur({ e, erreurs = {} }: { e: Evenement; erreurs?: Erreurs }
 							<select id="type" name="type">
 								{Object.entries(TYPES).map(([c, t]) => (
 									<option value={c} selected={e.type === c}>
-										{t.nom}
+										{c === "autre" ? "Autre : je le nomme moi-même" : t.nom}
 									</option>
 								))}
 							</select>
 						</Champ>
+						<Champ
+							nom="nom_type"
+							label="Nom de votre événement"
+							value={e.nom_type}
+							maxlength={40}
+							erreur={erreurs["nom_type"]}
+							required
+							list="noms-types"
+							placeholder="Départ à la retraite"
+						/>
+						<datalist id="noms-types">
+							{NOMS_TYPES.map((x) => (
+								<option value={x} />
+							))}
+						</datalist>
 						<Champ
 							nom="surtitre"
 							label="Qui invite"

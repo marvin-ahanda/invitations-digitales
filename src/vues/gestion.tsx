@@ -1,5 +1,5 @@
 import { html } from "hono/html";
-import { dateLongue, heureLongue, jour, TYPES } from "../modele.ts";
+import { dateLongue, heureLongue, jour, ton, TYPES } from "../modele.ts";
 import type { Evenement, Invite, Ligne, Stats } from "../modele.ts";
 import type { Erreurs, SaisieInvite } from "../saisie.ts";
 import { Carte, styleTheme } from "./carte.tsx";
@@ -304,10 +304,10 @@ export const Fichiers = ({ e, lien }: { e: Evenement; lien: string }) => (
 					d'invitation. Par exemple :
 				</p>
 				<ul
-					class={e.type === "hommage" ? "tirages droits" : "tirages"}
+					class={ton(e) === "hommage" ? "tirages droits" : "tirages"}
 					style={`${styleTheme(e.modele)};--decor:url(/decors/${e.modele}-mini.webp)`}
 				>
-					{TYPES[e.type].idees.map((idee, n) => (
+					{TYPES[ton(e)].idees.map((idee, n) => (
 						<li>
 							<span>
 								<svg viewBox="0 0 24 24" aria-hidden="true">

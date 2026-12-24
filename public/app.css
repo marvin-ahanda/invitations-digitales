@@ -405,7 +405,8 @@ legend {
 .idees button:hover {
 	background: var(--rose);
 }
-#editeur:has(option[value="hommage"]:checked) .festif {
+#editeur:has(.ouvertures .sobre) .festif,
+#editeur:not(:has(option[value="autre"]:checked)) .champ:has(#nom_type) {
 	display: none;
 }
 .palette {

@@ -43,6 +43,7 @@ export async function dessiner(carte) {
 	const textes = [
 		[d.surtitre, 400, d.corps, 38, d.encre, 1.32, 26],
 		[d.titre, 400, d.police, (d.taille * L) / 100, d.accent, d.interligne, 30],
+		[d.occasion, 500, d.corps, 50, d.encre, 1.2, 17],
 		[d.phrase, 400, d.corps, 38, d.encre, 1.32, 35],
 		[d.quand, 500, d.corps, 43, d.encre, 1.32, 9],
 		[d.lieu, 400, d.corps, 38, d.encre, 1.32, d.invite ? 35 : 0],

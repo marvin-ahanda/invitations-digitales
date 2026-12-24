@@ -3,7 +3,7 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { tropDeReponses } from "./comptes.tsx";
-import { debut, jeton, limites, reponsesOuvertes, sansAccents } from "./modele.ts";
+import { debut, jeton, limites, reponsesOuvertes, sansAccents, titreComplet } from "./modele.ts";
 import type { Evenement, Invite } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
@@ -84,7 +84,7 @@ invitations.get("/:code/agenda.ics", async (c) => {
 		`DTSTAMP:${utc(e.modifie_le)}`,
 		`DTSTART:${utc(debut(e))}`,
 		`DTEND:${utc(debut(e) + 4 * 3_600_000)}`,
-		`SUMMARY:${net(e.titre)}`,
+		`SUMMARY:${net(titreComplet(e))}`,
 		`LOCATION:${net([e.lieu, e.adresse].filter(Boolean).join(", "))}`,
 		"END:VEVENT",
 		"END:VCALENDAR",

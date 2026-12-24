@@ -1,6 +1,14 @@
 import { raw } from "hono/html";
 import { encode } from "uqr";
-import { couleursTheme, dateLongue, debut, heureLongue, programme } from "../modele.ts";
+import {
+	couleursTheme,
+	dateLongue,
+	debut,
+	heureLongue,
+	programme,
+	titreComplet,
+	ton,
+} from "../modele.ts";
 import type { Evenement, Invite } from "../modele.ts";
 import { Ouverture, styleOuverture } from "../ouvertures/index.tsx";
 import type { Erreurs } from "../saisie.ts";
@@ -54,12 +62,12 @@ export function Carton({
 	const presents = Number(valeurs["presents"] ?? (i?.presents || i?.places || 1));
 	const ics = `/i/${e.code}/agenda.ics`,
 		places = i?.places ?? 1;
-	const hommage = e.type === "hommage",
+	const hommage = ton(e) === "hommage",
 		sobre = hommage || e.type === "professionnel";
 	const resume = `${dateLongue(e.date)}, ${heureLongue(e.heure)}. ${e.lieu}.`;
 	return (
 		<Html
-			titre={e.titre}
+			titre={titreComplet(e)}
 			corps={{
 				class: "public",
 				style: `${styleTheme(e.modele)};--titre:'${theme.police}';--corps:'${theme.corps}'`,
@@ -69,7 +77,7 @@ export function Carton({
 					<link rel="stylesheet" href="/carton.css" />
 					<meta name="robots" content="noindex" />
 					<meta name="description" content={resume} />
-					<meta property="og:title" content={e.titre} />
+					<meta property="og:title" content={titreComplet(e)} />
 					<meta property="og:description" content={resume} />
 					<meta
 						property="og:image"

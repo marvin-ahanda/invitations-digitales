@@ -14,6 +14,7 @@ import {
 	messageFichiers,
 	numeroWhatsapp,
 	sansAccents,
+	titreComplet,
 } from "./modele.ts";
 import type { Evenement, Invite, Ligne, Stats } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
@@ -64,6 +65,7 @@ const DE_MON_EVENEMENT =
 
 const COLONNES = [
 	"type",
+	"nom_type",
 	"modele",
 	"ouverture",
 	"surtitre",
@@ -559,7 +561,7 @@ evenements.post("/:code/invites/:id{[0-9]+}/envoyer", async (c) => {
 	await db().prepare("UPDATE invites SET envoye_le = ? WHERE id = ?").bind(Date.now(), i.id).run();
 	const valeurs: Record<string, string> = {
 		nom: i.nom,
-		titre: e.titre,
+		titre: titreComplet(e),
 		lien: new URL(`/i/${e.code}/${i.jeton}`, c.req.url).href,
 	};
 	const t = e.message_envoi.replaceAll(/\{(nom|titre|lien)\}/g, (_, k: string) => valeurs[k]);

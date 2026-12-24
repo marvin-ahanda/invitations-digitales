@@ -1,3 +1,4 @@
+import { ton } from "../modele.ts";
 import type { Evenement } from "../modele.ts";
 import type { Theme } from "../themes.ts";
 
@@ -43,7 +44,7 @@ export function Sigle({ e, theme, marque }: { e: Evenement; theme: Theme; marque
 						{lettres}
 					</text>
 				) : (
-					<path d={SYMBOLES[e.type] ?? ECLAT} transform="translate(16 16) scale(.68)" />
+					<path d={SYMBOLES[ton(e)] ?? ECLAT} transform="translate(16 16) scale(.68)" />
 				)}
 			</symbol>
 			{/* Un jour qui vient du haut, posé sur les surfaces unies. */}

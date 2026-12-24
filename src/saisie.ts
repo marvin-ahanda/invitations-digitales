@@ -25,6 +25,7 @@ const estDate = (s: string) =>
 const estHeure = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 
 const LONGUEURS: Partial<Record<keyof Evenement, number>> = {
+	nom_type: 40,
 	surtitre: 90,
 	titre: 60,
 	phrase: 160,
@@ -57,6 +58,13 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 		}
 	};
 	choisir("type", Object.keys(TYPES));
+	if (e.type !== "autre") {
+		e.nom_type = "";
+		delete erreurs["nom_type"];
+	} else if (!e.nom_type && f["nom_type"] !== undefined) {
+		// Absent d'un formulaire ouvert avant l'arrivée de ce champ.
+		erreurs["nom_type"] = "Donnez un nom à votre événement.";
+	}
 	choisir("modele", MODELES);
 	// Un formulaire ouvert avant l'arrivée de ce choix ne l'envoie pas : l'enveloppe reste.
 	if (f["ouverture"] !== undefined) {
@@ -123,7 +131,7 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 		erreurs["programme"] = "Chaque étape a besoin d'une heure et d'un titre.";
 	}
 	e.programme = JSON.stringify(etapes);
-	e.cherche = sansAccents(`${e.titre} ${e.lieu}`);
+	e.cherche = sansAccents(`${e.titre} ${e.lieu} ${e.nom_type}`);
 	return { e, erreurs };
 }
 

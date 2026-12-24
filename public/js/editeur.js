@@ -107,6 +107,9 @@ form.elements.type.addEventListener("change", () => {
 	if (!p.value.trim() || Object.values(phrases).includes(p.value.trim())) {
 		p.value = phrases[form.elements.type.value];
 	}
+	if (form.elements.type.value === "autre") {
+		form.elements.nom_type.focus();
+	}
 	rafraichir();
 });
 

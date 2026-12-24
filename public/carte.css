@@ -91,6 +91,12 @@
 	margin-block: 2.4cqw 2.8cqw;
 	letter-spacing: 0;
 }
+.carte .occasion {
+	font-size: 4.6cqw;
+	font-weight: 500;
+	line-height: 1.2;
+	margin-bottom: 1.6cqw;
+}
 .carte .phrase {
 	margin-bottom: 3.2cqw;
 }

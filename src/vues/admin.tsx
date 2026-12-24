@@ -8,8 +8,8 @@ import {
 	FUSEAUX,
 	heureLongue,
 	limites,
+	nomType,
 	programme,
-	TYPES,
 } from "../modele.ts";
 import type { Evenement, Stats } from "../modele.ts";
 import { lireOuverture } from "../ouvertures/index.tsx";
@@ -178,7 +178,7 @@ export function FicheEvenement({ e, s: st }: { e: Evenement & Client; s: Stats }
 	);
 	const saisie: Array<[string, Child]> = [
 		["Référence", e.code],
-		["Type d'événement", TYPES[e.type].nom],
+		["Type d'événement", nomType(e)],
 		["Décor", `${theme.nom} ${variante.nom}`],
 		["Ouverture", lireOuverture(e.ouverture).nom],
 		["Qui invite", e.surtitre],

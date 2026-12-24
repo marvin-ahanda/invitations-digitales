@@ -218,6 +218,51 @@ describe("carton", () => {
 	});
 });
 
+describe("événement nommé par le client", () => {
+	const autre = { type: "autre", nom_type: "Départ à la retraite", titre: "Rose Mballa" };
+	it("reprend le nom sur le carton, l'aperçu du lien, l'agenda et les messages", async () => {
+		const n = await organisateur("pro"),
+			code = await creer(n, autre);
+		const page = await n.lire(`/i/${code}`);
+		expect(page).toContain('<p class="occasion">Départ à la retraite</p>');
+		expect(page).toContain('property="og:title" content="Départ à la retraite, Rose Mballa"');
+		expect((await n.lire(`/i/${code}/agenda.ics`)).replaceAll("\r\n ", "")).toContain(
+			String.raw`SUMMARY:Départ à la retraite\, Rose Mballa`,
+		);
+		expect(await n.lire(`/evenements/${code}/fichiers`)).toContain(
+			encodeURIComponent("Départ à la retraite"),
+		);
+		const [i] = await inviter(n, code, "Awa;677000000;1");
+		const envoi = await n.envoyer(`/evenements/${code}/invites/${i.id}/envoyer`);
+		expect(decodeURIComponent(envoi.headers.get("Location")!)).toContain(
+			"Départ à la retraite, Rose Mballa",
+		);
+		const copie = await n.envoyer(`/evenements/${code}/dupliquer`);
+		const double = copie.headers.get("Location")!.split("/")[2];
+		expect((await evenement(double)).nom_type).toBe(autre.nom_type);
+		// Le titre le dit déjà : pas de répétition.
+		const titre = "Le départ à la retraite de Rose";
+		expect(await n.lire(`/i/${await creer(n, { ...autre, titre })}`)).not.toContain('occasion"');
+	});
+	it("exige le nom pour « Autre » et l'oublie pour les autres types", async () => {
+		const n = await organisateur("pro");
+		const r = await n.envoyer("/evenements/nouveau", carton({ ...autre, nom_type: " " }));
+		expect(await r.text()).toContain("Donnez un nom à votre événement.");
+		const long = "x".repeat(60);
+		const code = await creer(n, { ...autre, type: "mariage", nom_type: long });
+		expect((await evenement(code)).nom_type).toBe("");
+	});
+	it("garde un ton sobre pour un deuil nommé par le client", async () => {
+		const n = await organisateur("pro");
+		const lire = async (nom_type: string) => n.lire(`/i/${await creer(n, { ...autre, nom_type })}`);
+		const deuil = await lire("Funérailles de Papa Mballa");
+		expect(deuil).toMatch(/class="ouverture [^"]*sobre/);
+		expect(deuil).not.toContain('id="compte"');
+		expect(await lire("Fiançailles")).toMatch(/class="ouverture [^"]*union/);
+		expect(await lire("Kermesse")).not.toMatch(/class="ouverture [^"]*(sobre|union)/);
+	});
+});
+
 describe("thème de la fête", () => {
 	it("montre le thème et ses couleurs aux invités, sans parler de tenue", async () => {
 		const n = await organisateur("pro");

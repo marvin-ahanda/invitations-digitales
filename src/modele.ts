@@ -19,6 +19,8 @@ export interface Evenement {
 	utilisateur_id: number;
 	code: string;
 	type: string;
+	/** Nom donné par le client à son événement quand le type est « autre ». */
+	nom_type: string;
 	modele: string;
 	/** Ce que l'invité touche pour découvrir son carton (src/ouvertures). */
 	ouverture: string;
@@ -255,6 +257,23 @@ export function heureLongue(heure: string): string {
 export const sansAccents = (s: string) =>
 	s.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase();
 
+/** Le type, ou le nom choisi par le client. */
+export const nomType = (e: Evenement) => e.nom_type || TYPES[e.type].nom;
+/** Ligne ajoutée au carton d'un événement nommé par le client, sauf si le titre le dit déjà. */
+export const occasion = (e: Evenement) =>
+	e.nom_type && !sansAccents(e.titre).includes(sansAccents(e.nom_type)) ? e.nom_type : "";
+/** « Départ à la retraite, Rose Mballa » : le titre seul ne dit pas de quelle fête il s'agit. */
+export const titreComplet = (e: Evenement) => [occasion(e), e.titre].filter(Boolean).join(", ");
+
+const DEUIL =
+	/\b(obseques|funerailles|funeraires?|funebres?|deuil|enterrement|inhumation|hommage|requiem|veillee mortuaire|in memoriam)\b/;
+const UNION = /\b(fiancailles|mariage|noces)\b/;
+/** Type dont l'événement prend le ton et le symbole : des « Funérailles » saisies sous « Autre » restent sobres. */
+export function ton(e: Evenement): string {
+	const nom = sansAccents(e.nom_type);
+	return DEUIL.test(nom) ? "hommage" : UNION.test(nom) ? "mariage" : e.type;
+}
+
 export const programme = (e: Evenement) => JSON.parse(e.programme) as Array<Etape>;
 
 // Pays où le 0 initial disparaît au format international (pas la Côte d'Ivoire, ni le Congo).
@@ -298,7 +317,7 @@ export const messageFichiers = (e: Evenement) =>
 		"Bonjour, je vous envoie les photos et les vidéos pour créer mon carton d'invitation :",
 		"",
 		e.titre,
-		TYPES[e.type].nom,
+		nomType(e),
 		`${dateLongue(e.date)}, ${heureLongue(e.heure)}`,
 		e.lieu,
 		`Référence : ${e.code}`,
@@ -350,6 +369,7 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		utilisateur_id: 0,
 		code: "",
 		type: "mariage",
+		nom_type: "",
 		modele: "hibiscus-foret",
 		ouverture: "enveloppe",
 		surtitre: "",

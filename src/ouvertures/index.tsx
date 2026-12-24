@@ -1,6 +1,7 @@
 /** Les ouvertures : ce que l'invité touche pour découvrir son carton. Chacune a son dessin (.tsx) et son style (.css). */
 import { raw } from "hono/html";
 import type { FC } from "hono/jsx";
+import { ton } from "../modele.ts";
 import type { Evenement, Invite } from "../modele.ts";
 import { lireModele } from "../themes.ts";
 import type { Theme } from "../themes.ts";
@@ -169,10 +170,10 @@ export function Ouverture({
 	if (surVelours) {
 		classes.push("sur-velours");
 	}
-	if (UNIONS.has(e.type)) {
+	if (UNIONS.has(ton(e))) {
 		classes.push("union");
 	}
-	if (e.type === "hommage") {
+	if (ton(e) === "hommage") {
 		classes.push("sobre"); // rien ne jaillit
 	}
 	return (

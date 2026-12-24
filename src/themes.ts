@@ -165,11 +165,11 @@ export function lireModele(modele: string): { theme: Theme; variante: Variante }
 	return { theme, variante: theme.variantes[nom] };
 }
 
-/** Corps du titre en % de la largeur du carton : le mot le plus long tient et le bloc reste court. */
-export function tailleTitre(titre: string, t: Theme): number {
+/** Corps du titre en % de la largeur du carton : le mot le plus long tient et le bloc reste court, plus encore quand une ligne le suit. */
+export function tailleTitre(titre: string, t: Theme, suivi = false): number {
 	const texte = titre.trim() || "…";
 	const mot = Math.max(...texte.split(/\s+/).map((m) => m.length));
-	const hauteur = 0.3 * ((t.bas - t.haut) / 100) * (16 / 9) * 100;
+	const hauteur = (suivi ? 0.2 : 0.3) * ((t.bas - t.haut) / 100) * (16 / 9) * 100;
 	const surface = (hauteur * t.largeur) / (t.interligne * t.chasse * texte.length);
 	return (
 		Math.round(Math.min(19, (0.94 * t.largeur) / (t.chasse * mot), Math.sqrt(surface)) * 100) / 100

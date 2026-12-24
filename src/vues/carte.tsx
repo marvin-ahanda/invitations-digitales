@@ -1,4 +1,4 @@
-import { dateLongue, heureLongue } from "../modele.ts";
+import { dateLongue, heureLongue, occasion } from "../modele.ts";
 import type { Evenement } from "../modele.ts";
 import { lireModele, tailleTitre } from "../themes.ts";
 
@@ -10,7 +10,8 @@ export const styleTheme = (modele: string) => {
 /** Le carton. Toutes les tailles suivent sa largeur ; data-image sert à le dessiner en JPEG (public/js/image.js). */
 export function Carte({ e, invite, mini }: { e: Evenement; invite?: string; mini?: boolean }) {
 	const { theme: t, variante: v } = lireModele(e.modele);
-	const taille = tailleTitre(e.titre, t),
+	const fete = occasion(e),
+		taille = tailleTitre(e.titre, t, !!fete),
 		quand = `${dateLongue(e.date)}, ${heureLongue(e.heure)}`;
 	const donnees = {
 		modele: e.modele,
@@ -25,6 +26,7 @@ export function Carte({ e, invite, mini }: { e: Evenement; invite?: string; mini
 		taille,
 		surtitre: e.surtitre,
 		titre: e.titre,
+		occasion: fete,
 		phrase: e.phrase,
 		quand,
 		lieu: e.lieu,
@@ -40,6 +42,7 @@ export function Carte({ e, invite, mini }: { e: Evenement; invite?: string; mini
 			<div class="carte-texte">
 				{e.surtitre && <p class="surtitre">{e.surtitre}</p>}
 				<h2 class="titre">{e.titre}</h2>
+				{fete && <p class="occasion">{fete}</p>}
 				{e.phrase && <p class="phrase">{e.phrase}</p>}
 				<p class="quand">{quand}</p>
 				<p class="lieu">{e.lieu}</p>
