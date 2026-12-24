@@ -7,21 +7,25 @@ import { lireExemple, recreer } from "./exemples.ts";
 import {
 	exemple,
 	format,
+	etatPhoto,
 	heureLongue,
 	jeton,
 	jour,
 	lienWhatsapp,
 	limites,
 	messageFichiers,
+	messagePhoto,
 	numeroWhatsapp,
 	sansAccents,
 	titreComplet,
 } from "./modele.ts";
 import type { Evenement, Invite, Ligne, Stats } from "./modele.ts";
+import { lireReglages } from "./reglages.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { lireEvenement, lireInvite, lireListe, texte } from "./saisie.ts";
 import type { Formulaire } from "./saisie.ts";
+import { cleAffiche, nomModele } from "./themes.ts";
 import { Apercu, Editeur } from "./vues/editeur.tsx";
 import {
 	Confirmer,
@@ -32,6 +36,7 @@ import {
 	Porte,
 	Tableau,
 } from "./vues/gestion.tsx";
+import { PagePhoto } from "./vues/photo.tsx";
 
 const db = () => env.DB;
 
@@ -134,8 +139,19 @@ evenements.get("/", async (c) => {
 });
 
 evenements.post("/apercu", async (c) => {
-	const { e } = lireEvenement((await c.req.parseBody()) as Formulaire);
-	return c.html(<Apercu e={e} />);
+	const f = (await c.req.parseBody()) as Formulaire;
+	const { e } = lireEvenement(f);
+	// La photo déjà posée se voit aussi dans l'aperçu : le formulaire rappelle où elle est.
+	return c.html(
+		<Apercu
+			e={{
+				...e,
+				code: texte(f, "code"),
+				photo_posee_le: Number(texte(f, "photo_posee_le")) || null,
+				photo_modele: texte(f, "photo_modele"),
+			}}
+		/>,
+	);
 });
 
 evenements.get("/nouveau", async (c) => {
@@ -146,20 +162,21 @@ evenements.get("/nouveau", async (c) => {
 	if (n! >= limites(moi(c).formule).evenements) {
 		return refusEvenement(c);
 	}
-	const modele = lireExemple(c.req.query("comme"));
+	const modele = lireExemple(c.req.query("comme")),
+		r = await lireReglages();
 	return afficher(
 		c,
 		modele ? (
-			<Editeur e={recreer(modele)} modele={modele} />
+			<Editeur e={recreer(modele)} r={r} modele={modele} />
 		) : (
-			<Editeur e={exemple({ titre: "", lieu: "" })} />
+			<Editeur e={exemple({ titre: "", lieu: "" })} r={r} />
 		),
 	);
 });
 evenements.post("/nouveau", (c) => enregistrer(c, null));
 evenements.get("/:code/modifier", async (c) => {
 	const e = await monEvenement(c);
-	return e ? afficher(c, <Editeur e={e} />) : c.notFound();
+	return e ? afficher(c, <Editeur e={e} r={await lireReglages()} />) : c.notFound();
 });
 evenements.post("/:code/modifier", async (c) => {
 	const e = await monEvenement(c);
@@ -167,16 +184,25 @@ evenements.post("/:code/modifier", async (c) => {
 });
 
 async function enregistrer(c: C, ancien: Evenement | null) {
-	const { e, erreurs } = lireEvenement((await c.req.parseBody()) as Formulaire);
+	const f = (await c.req.parseBody()) as Formulaire;
+	const { e, erreurs } = lireEvenement(f);
 	if (ancien) {
 		Object.assign(e, {
 			id: ancien.id,
 			code: ancien.code,
 			publie: ancien.publie,
+			photo_demandee_le: ancien.photo_demandee_le,
+			photo_payee_le: ancien.photo_payee_le,
+			photo_posee_le: ancien.photo_posee_le,
+			photo_modele: ancien.photo_modele,
 		});
 	}
 	if (Object.keys(erreurs).length) {
-		return afficher(c, <Editeur e={e} erreurs={erreurs} />, 422);
+		return afficher(
+			c,
+			<Editeur e={e} r={await lireReglages()} erreurs={erreurs} photo={!!texte(f, "photo")} />,
+			422,
+		);
 	}
 	e.modifie_le = Date.now();
 	if (ancien) {
@@ -191,7 +217,7 @@ async function enregistrer(c: C, ancien: Evenement | null) {
 			.run();
 		if (!r.meta.changes) {
 			const date = `Votre formule permet ${max} événement${max > 1 ? "s" : ""} à venir, et la limite est atteinte.`;
-			return afficher(c, <Editeur e={e} erreurs={{ date }} />, 422);
+			return afficher(c, <Editeur e={e} r={await lireReglages()} erreurs={{ date }} />, 422);
 		}
 	} else {
 		const cree = await creer(c, e);
@@ -201,15 +227,43 @@ async function enregistrer(c: C, ancien: Evenement | null) {
 		Object.assign(e, cree);
 	}
 	message(c, "Carton enregistré.");
-	return c.redirect(`/evenements/${e.code}${ancien ? "" : "/fichiers"}`, 303);
+	// Un carton neuf, ou la fenêtre de l'option : la page de la photo vient ensuite.
+	const suite = !ancien || texte(f, "photo") ? "/fichiers" : "";
+	return c.redirect(`/evenements/${e.code}${suite}`, 303);
 }
 
-/** Photos et vidéos pour créer le carton. Aucun fichier de client ne passe par le site : il les envoie sur WhatsApp. */
+/** Ce qui sert à créer le carton. Aucun fichier de client ne passe par le site : il les envoie sur WhatsApp. */
 evenements.get("/:code/fichiers", async (c) => {
 	const e = await monEvenement(c);
-	return e
-		? afficher(c, <Fichiers e={e} lien={lienWhatsapp(env.WHATSAPP, messageFichiers(e))} />)
-		: c.notFound();
+	if (!e) {
+		return c.notFound();
+	}
+	return afficher(
+		c,
+		cleAffiche(e.modele) ? (
+			<PagePhoto e={e} r={await lireReglages()} />
+		) : (
+			<Fichiers e={e} lien={lienWhatsapp(env.WHATSAPP, messageFichiers(e))} />
+		),
+	);
+});
+
+/** L'option photo : la demande est notée pour l'administration, puis WhatsApp s'ouvre avec le message prêt. */
+evenements.post("/:code/photo", async (c) => {
+	const e = await monEvenement(c);
+	if (!e || !cleAffiche(e.modele)) {
+		return c.notFound();
+	}
+	const [r] = await Promise.all([
+		lireReglages(),
+		!etatPhoto(e) &&
+			db()
+				.prepare("UPDATE evenements SET photo_demandee_le = ? WHERE id = ?")
+				.bind(Date.now(), e.id)
+				.run(),
+	]);
+	const texteMessage = messagePhoto(e, nomModele(e.modele), r.prix_photo);
+	return c.redirect(lienWhatsapp(env.WHATSAPP, texteMessage), 303);
 });
 
 export const numeroPage = (c: C) => Math.max(1, Math.trunc(Number(c.req.query("page"))) || 1);
@@ -258,11 +312,14 @@ evenements.get("/:code", async (c) => {
 	const q = recherche(c),
 		filtre = c.req.query("filtre") ?? "";
 	const l = await pageInvites(c, q, FILTRES.get(filtre) ?? "1");
+	// Le prix n'est lu que si la fenêtre de l'option peut s'ouvrir.
+	const offre = l && cleAffiche(l.e.modele) && !etatPhoto(l.e) ? await lireReglages() : null;
 	return l
 		? afficher(
 				c,
 				<PageEvenement
 					{...l}
+					offre={offre}
 					q={q}
 					filtre={filtre}
 					origine={new URL(c.req.url).origin}
@@ -273,9 +330,8 @@ evenements.get("/:code", async (c) => {
 		: c.notFound();
 });
 
-/** Image montrée par WhatsApp : le navigateur la dessine à partir du texte du carton (public/js/image.js). */
-evenements.post("/:code/apercu-lien", async (c) => {
-	const e = await monEvenement(c);
+/** Image montrée par WhatsApp : le navigateur la dessine à partir du carton (public/js/image.js). */
+export async function garderApercu(c: C, e: Pick<Evenement, "id" | "modifie_le"> | null) {
 	if (!e) {
 		return c.notFound();
 	}
@@ -289,7 +345,8 @@ evenements.post("/:code/apercu-lien", async (c) => {
 		.bind(e.id, e.modifie_le, o.toBase64())
 		.run();
 	return c.body(null, 204);
-});
+}
+evenements.post("/:code/apercu-lien", async (c) => garderApercu(c, await monEvenement(c)));
 
 evenements.post("/:code/publier", async (c) => {
 	const e = await monEvenement(c);

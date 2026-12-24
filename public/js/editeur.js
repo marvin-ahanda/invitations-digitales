@@ -39,6 +39,27 @@ const rafraichir = () => {
 };
 form.addEventListener("input", rafraichir);
 
+// Chaque affiche vient avec son ouverture, jusqu'à ce que le client en choisisse une lui-même.
+let ouvertureChoisie = "modifier" in form.dataset;
+const nommer = (nom, texte) => {
+	form.querySelector(`[data-choisi=${nom}]`).textContent = texte;
+};
+const nomOuverture = (cle) => form.querySelector(`[for=ouverture-${cle}]`).textContent;
+form.addEventListener("change", ({ target }) => {
+	if (target.name === "ouverture") {
+		ouvertureChoisie = true;
+		nommer("ouverture", nomOuverture(target.value));
+	} else if (target.name === "modele") {
+		nommer("modele", target.parentElement.querySelector("span").textContent);
+		const { ouverture } = target.dataset;
+		if (ouverture && !ouvertureChoisie) {
+			form.elements.ouverture.value = ouverture;
+			nommer("ouverture", nomOuverture(ouverture));
+			rafraichir();
+		}
+	}
+});
+
 /** Les vignettes prennent les couleurs, les initiales et le ton du carton. */
 function habiller() {
 	const modele = scene();

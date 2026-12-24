@@ -23,8 +23,66 @@ function couper(ctx, texte, largeur) {
 	return lignes;
 }
 
+const adresse = async (url) => {
+	const r = await fetch(url);
+	if (!r.ok) {
+		throw new Error(`Introuvable : ${url}`);
+	}
+	const lecteur = new FileReader();
+	lecteur.readAsDataURL(await r.blob());
+	return new Promise((ok, non) => {
+		lecteur.onload = () => ok(lecteur.result);
+		lecteur.onerror = non;
+	});
+};
+/** Peint un dessin SVG de 1080 × 1920. Seul, il ne peut rien charger : ses images et ses polices y sont d'abord copiées. */
+export async function peindre(dessin) {
+	const svg = dessin.cloneNode(true),
+		polices = new Set(
+			[...svg.querySelectorAll("[font-family]")].map((x) => x.getAttribute("font-family")),
+		);
+	const regles = [];
+	for (const x of [...document.styleSheets].flatMap((f) => [...f.cssRules])) {
+		const police = x.cssText.startsWith("@font-face") && x.style.getPropertyValue("font-family");
+		if (police && polices.has(police.replaceAll(/["']/g, ""))) {
+			const url = /url\(["']?([^"')]+)/.exec(x.cssText)[1];
+			regles.push(
+				adresse(new URL(url, x.parentStyleSheet.href)).then((d) => x.cssText.replace(url, d)),
+			);
+		}
+	}
+	await Promise.all(
+		[...svg.querySelectorAll("image")].map(async (x) => {
+			x.setAttribute("href", await adresse(x.getAttribute("href")));
+		}),
+	);
+	const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+	style.textContent = (await Promise.all(regles)).join("");
+	svg.prepend(style);
+	svg.setAttribute("width", L);
+	svg.setAttribute("height", H);
+	const im = new Image();
+	im.src = `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+	await im.decode();
+	const toile = Object.assign(document.createElement("canvas"), { width: L, height: H }),
+		ctx = toile.getContext("2d");
+	// Safari oublie les polices et les images du premier passage : le second les montre.
+	for (const attente of [0, 150]) {
+		await new Promise((ok) => {
+			setTimeout(ok, attente);
+		});
+		ctx.clearRect(0, 0, L, H);
+		ctx.drawImage(im, 0, 0, L, H);
+	}
+	return toile;
+}
+
 export async function dessiner(carte) {
-	const d = JSON.parse(carte.dataset.image);
+	const d = JSON.parse(carte.dataset.image),
+		affiche = carte.querySelector("svg");
+	if (affiche) {
+		return { toile: await peindre(affiche), carre: d.carre };
+	}
 	const [im] = await Promise.all([
 		decor(d.modele),
 		...[`400 40px ${d.police}`, `400 40px ${d.corps}`, `500 40px ${d.corps}`].map((p) =>
@@ -82,7 +140,7 @@ export async function dessiner(carte) {
 		}
 		y += b.apres;
 	}
-	return { toile, centre: (haut + bas) / 2 };
+	return { toile, carre: Math.min(Math.max((haut + bas - L) / 2, 0), H - L) };
 }
 
 export const enJpeg = (toile, qualite) =>
@@ -90,21 +148,11 @@ export const enJpeg = (toile, qualite) =>
 		toile.toBlob((b) => (b ? ok(b) : non(new Error("Image impossible"))), "image/jpeg", qualite),
 	);
 
-/** Carré centré sur le texte : c'est ce que montre WhatsApp. */
+/** Le carré que montre WhatsApp : centré sur le texte, ou là où l'affiche est la plus belle. */
 export async function carre(carte) {
-	const { toile, centre } = await dessiner(carte);
+	const { toile, carre: haut } = await dessiner(carte);
 	const c = Object.assign(document.createElement("canvas"), { width: 800, height: 800 });
-	c.getContext("2d").drawImage(
-		toile,
-		0,
-		Math.min(Math.max(centre - L / 2, 0), H - L),
-		L,
-		L,
-		0,
-		0,
-		800,
-		800,
-	);
+	c.getContext("2d").drawImage(toile, 0, haut, L, L, 0, 0, 800, 800);
 	return enJpeg(c, 0.82);
 }
 

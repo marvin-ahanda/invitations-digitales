@@ -4,21 +4,22 @@ import { EXEMPLES, montrer } from "../exemples.ts";
 import { COULEURS, limites, MAX_COULEURS } from "../modele.ts";
 import { CLES, lireOuverture, Ouverture } from "../ouvertures/index.tsx";
 import { ContexteInfos } from "../rendu.tsx";
-import { MODELES } from "../themes.ts";
-import { Carte } from "./carte.tsx";
-import { Carrousel, Extraits } from "./carrousel.tsx";
+import { MODELES, nomModele } from "../themes.ts";
+import { styleTheme } from "./carte.tsx";
+import { Carrousel, Extrait, Extraits } from "./carrousel.tsx";
 import { Film } from "./film.tsx";
 import { BoutonMenu, BoutonMode, Charte, Html, Marque, Message } from "./page.tsx";
+import { ImageModele } from "./photo.tsx";
 
 const TITRE = "Une invitation qu'on a envie d'ouvrir";
 const RESUME =
-	"Choisissez un décor et une ouverture, écrivez vos noms, envoyez sur WhatsApp. Chaque invité reçoit son carton et vous répond en un geste.";
+	"Choisissez un modèle et son ouverture, écrivez vos noms, envoyez sur WhatsApp. Chaque invité reçoit son carton et vous répond en un geste.";
 
 /** Sépare les milliers, sans coupure de ligne. */
 const milliers = (n: number) => String(n).replaceAll(/\B(?=(\d{3})+$)/g, "\u00a0");
 /** Garde le signe avec son mot : jamais un « ? » seul en début de ligne. */
 const lier = (texte: string) => texte.replaceAll(/ (?=[?!:;»])|(?<=«) /g, "\u00a0");
-/** Tous les cartons qu'on peut composer : un décor, une ouverture, et jusqu'à quatre couleurs de thème. */
+/** Tous les cartons qu'on peut composer : un modèle, une ouverture, et jusqu'à quatre couleurs de thème. */
 const COMBINAISONS = (() => {
 	const n = Object.keys(COULEURS).length;
 	let palettes = 1,
@@ -51,42 +52,42 @@ const TEMOIGNAGES = [
 		"Sandrine",
 		"Douala",
 		"Mariage",
-		"mariage",
-		"Ma belle-mère a touché l'enveloppe et a poussé un cri en voyant nos noms apparaître. Elle l'a ensuite montrée à tout le quartier.",
+		"ocre",
+		"Ma belle-mère a touché la porte et a poussé un cri en nous voyant apparaître. Elle l'a ensuite montrée à tout le quartier.",
 	],
 	[
 		"Collins",
 		"Bamenda",
 		"Dot",
-		"dot",
-		"Le décor toghu a fait parler les deux familles avant même la cérémonie. Chacun avait son invitation, à son nom.",
+		"drape",
+		"Le rideau rouge s'est ouvert, et les deux familles en ont parlé avant même la cérémonie. Chacun avait son invitation, à son nom.",
 	],
 	[
 		"Estelle",
 		"Yaoundé",
 		"Baptême",
-		"bapteme",
+		"ciel",
 		"J'ai collé ma liste depuis Excel. Les messages WhatsApp étaient déjà écrits, il ne me restait qu'à les envoyer.",
 	],
 	[
-		"Boris",
+		"Arnaud",
 		"Kribi",
 		"Anniversaire",
-		"anniversaire",
+		"boss",
 		"Je savais qui venait et combien de personnes prévoir. Pour le traiteur, ça change tout.",
 	],
 	[
 		"Mireille",
 		"Bafoussam",
 		"Hommage",
-		"hommage",
+		"adieu",
 		"Pour papa, nous voulions quelque chose de digne. Le carton est resté sobre, et la famille à l'étranger a pu répondre aussi.",
 	],
 	[
 		"Aïssatou",
 		"Garoua",
-		"Gala",
-		"gala",
+		"Diplôme",
+		"toque",
 		"À l'entrée, on scannait le QR code et la table s'affichait. Pas de file, pas de liste froissée.",
 	],
 ] as const;
@@ -100,11 +101,11 @@ const QUESTIONS = [
 	],
 	[
 		"Est-ce gratuit ?",
-		`Oui, pour commencer : ${evenements} événement à venir et ${invites} invités, avec tous les décors et toutes les ouvertures. La formule Pro monte à ${pro.evenements} événements et ${milliers(pro.invites)} invités par événement.`,
+		`Oui, pour commencer : ${evenements} événement à venir et ${invites} invités, avec tous les modèles et toutes les ouvertures. Votre photo sur le carton est une option payante. La formule Pro monte à ${pro.evenements} événements et ${milliers(pro.invites)} invités par événement.`,
 	],
 	[
 		"Comment créer mon carton ?",
-		"Touchez « Créer mon carton », ou « Recréer » sous un modèle qui vous plaît. Choisissez le décor et l'ouverture, écrivez vos noms, la date et le lieu. L'aperçu suit chaque mot.",
+		"Touchez « Créer mon carton », ou « Recréer » sous un modèle qui vous plaît. Le modèle est déjà prêt : mettez vos noms, la date, le lieu et votre programme. L'aperçu suit chaque mot.",
 	],
 	[
 		"Comment mes invités le reçoivent-ils ?",
@@ -112,11 +113,11 @@ const QUESTIONS = [
 	],
 	[
 		"Mes invités doivent-ils installer une application ?",
-		"Non. Le lien s'ouvre dans leur téléphone, comme une page web. Ils touchent l'enveloppe, découvrent le carton et répondent, sans créer de compte.",
+		"Non. Le lien s'ouvre dans leur téléphone, comme une page web. Ils ouvrent l'invitation du doigt, découvrent le carton et répondent, sans créer de compte.",
 	],
 	[
-		"Puis-je utiliser mes photos et mes vidéos ?",
-		"Oui. Juste après le formulaire, vous nous les envoyez sur WhatsApp : elles servent à créer votre carton. Rien n'est à déposer sur le site.",
+		"Puis-je mettre ma photo sur le carton ?",
+		"Oui, sur les onze modèles de l'accueil. C'est une option payante : vous nous envoyez votre photo et votre paiement sur WhatsApp, nous la posons sur votre carton, et chaque invité la découvre. Rien n'est à déposer sur le site. Sans photo, le carton s'envoie tel quel, gratuitement.",
 	],
 	[
 		"Comment savoir qui vient ?",
@@ -128,7 +129,7 @@ const QUESTIONS = [
 	],
 	[
 		"Puis-je modifier le carton après l'envoi ?",
-		"Oui. Changez l'heure, le lieu ou le décor quand vous voulez : les liens déjà envoyés montrent aussitôt la nouvelle version.",
+		"Oui. Changez l'heure, le lieu ou le modèle quand vous voulez : les liens déjà envoyés montrent aussitôt la nouvelle version.",
 	],
 	[
 		"Et pour un hommage ou des obsèques ?",
@@ -153,7 +154,8 @@ export function Accueil({ origine }: { origine: string }) {
 		utilisateur ? chemin : `/compte/inscription?suite=${encodeURIComponent(chemin)}`;
 	const creer = vers("/evenements/nouveau"),
 		recreer = (cle: string) => vers(`/evenements/nouveau?comme=${cle}`);
-	const modeles = Object.entries(EXEMPLES);
+	const modeles = Object.entries(EXEMPLES),
+		fetes = modeles.filter(([, m]) => m.fete);
 	return (
 		<Html
 			titre={`Invitations digitales | ${env.NOM_SITE}`}
@@ -230,20 +232,16 @@ export function Accueil({ origine }: { origine: string }) {
 						<small>Gratuit pour commencer, sans application à installer</small>
 					</a>
 					<nav class="fetes" aria-label="Commencer par votre événement">
-						{modeles.map(([cle, { nom, e }], n) => (
+						{fetes.map(([cle, { fete }], n) => (
 							<a href={recreer(cle)}>
 								<span aria-hidden="true">
-									{[
-										e.modele,
-										modeles[(n + 5) % 10][1].e.modele,
-										...(n ? [] : [EXEMPLES["gala"].e.modele]),
-									].map((m) => (
-										<img src={`/decors/${m}-mini.webp`} alt="" width="360" height="640" />
-									))}
+									<Extrait cle={cle} />
+									<Extrait cle={modeles[(n + 4) % modeles.length][0]} />
 								</span>
-								{nom}
+								{fete}
 							</a>
 						))}
+						<a href={creer}>Une autre fête</a>
 					</nav>
 					<dl class="chiffres">
 						<div>
@@ -272,36 +270,71 @@ export function Accueil({ origine }: { origine: string }) {
 				<section class="rayon" id="modeles">
 					<h2>Modèles à recréer</h2>
 					<p>
-						Dix fêtes, dix façons d'ouvrir l'invitation. Touchez un carton pour la revoir. Il vous
-						plaît&nbsp;? <a href={creer}>Faites-en le vôtre</a>
+						Onze cartons complets, onze façons de les ouvrir. Touchez un carton pour revoir son
+						ouverture. Il vous plaît&nbsp;? <a href={creer}>Faites-en le vôtre</a>
 					</p>
-					<ul class="cartons">
-						{modeles.map(([cle, m]) => {
-							const e = montrer(m);
-							return (
-								<li>
-									<div class="vitrine" inert>
-										<Carte e={e} mini />
-										<template>
-											<Ouverture e={e} invite={null} marque={`-${e.ouverture}`} mini />
-										</template>
-									</div>
-									<button
-										type="button"
-										class="rejouer"
-										aria-label={`Rejouer l'ouverture : ${lireOuverture(e.ouverture).nom}`}
-									/>
-									<a
-										class="recreer"
-										href={recreer(cle)}
-										aria-label={`Recréer le modèle ${e.titre}`}
-									>
-										Recréer
-									</a>
-								</li>
-							);
-						})}
-					</ul>
+					<div class="galerie">
+						<ul class="cartons">
+							{modeles.map(([cle, m]) => {
+								const e = montrer(m);
+								return (
+									<li>
+										<div class="vitrine" inert>
+											<div class="carte" style={styleTheme(e.modele)}>
+												<ImageModele cle={cle} />
+											</div>
+											<template>
+												<Ouverture e={e} invite={null} marque={`-${e.ouverture}`} mini />
+											</template>
+										</div>
+										<button
+											type="button"
+											class="rejouer"
+											aria-label={`Rejouer l'ouverture : ${lireOuverture(e.ouverture).nom}`}
+										/>
+										<a
+											class="recreer"
+											href={recreer(cle)}
+											aria-label={`Recréer le modèle ${nomModele(e.modele)}`}
+										>
+											Recréer
+										</a>
+									</li>
+								);
+							})}
+							<li class="libre">
+								<a href={creer}>
+									Une autre fête&nbsp;?
+									<b>Choisir un décor libre</b>
+								</a>
+							</li>
+						</ul>
+						<div class="avec-photo">
+							<div class="avant-apres" aria-hidden="true">
+								<figure>
+									<ImageModele cle="ocre-silhouette" />
+									<figcaption>Vos noms</figcaption>
+								</figure>
+								<figure class="apres">
+									<ImageModele cle="ocre" />
+									<figcaption>Votre photo</figcaption>
+								</figure>
+							</div>
+							<div>
+								<h3>Et avec votre photo&nbsp;?</h3>
+								<p>
+									Mettez vos noms, la date et le lieu, puis envoyez-nous votre photo sur WhatsApp.
+									Nous la posons à sa place, et vos invités vous découvrent en ouvrant le carton.
+								</p>
+								<p>
+									C'est une option payante. Sans photo, le carton est gratuit et s'envoie tel quel.
+								</p>
+								<a class="touche vive" href={creer}>
+									Choisir un modèle
+								</a>
+							</div>
+						</div>
+					</div>
 					<div class="video" id="video">
 						<h2>L’invitation en vidéo</h2>
 						<p>Ce que vivent vos invités, en 24 secondes</p>
@@ -319,13 +352,7 @@ export function Accueil({ origine }: { origine: string }) {
 						{TEMOIGNAGES.map(([prenom, ville, fete, cle, texte]) => (
 							<li>
 								<figure>
-									<img
-										src={`/decors/${EXEMPLES[cle].e.modele}-mini.webp`}
-										alt=""
-										width="360"
-										height="640"
-										loading="lazy"
-									/>
+									<ImageModele cle={cle} />
 									<p>
 										<b>{fete}</b>
 										<small>Exemple</small>
@@ -373,9 +400,9 @@ export function Accueil({ origine }: { origine: string }) {
 						<nav aria-labelledby={`pied-${n}`}>
 							<h2 id={`pied-${n}`}>{titre}</h2>
 							<ul>
-								{modeles.slice(n * 5, n * 5 + 5).map(([cle, { nom }]) => (
+								{fetes.slice(n * 5, n * 5 + 5).map(([cle, { fete }]) => (
 									<li>
-										<a href={recreer(cle)}>{nom}</a>
+										<a href={recreer(cle)}>{fete}</a>
 									</li>
 								))}
 							</ul>

@@ -332,6 +332,12 @@ legend {
 	padding: 0;
 	margin-bottom: 4px;
 }
+fieldset:not(.grille, .theme) legend {
+	margin-bottom: 12px;
+}
+legend + * {
+	clear: both;
+}
 fieldset > p:not(.erreur-champ) {
 	color: var(--gris);
 	font-size: 15.5px;
@@ -374,64 +380,145 @@ fieldset > p:not(.erreur-champ) {
 		0 0 0 1px var(--bord),
 		0 26px 90px -10px rgb(60 228 167 / 0.3);
 }
+/* Une liste de choix, repliée derrière ce qui est choisi */
+.choix {
+	clear: both;
+}
+p + .choix {
+	margin-top: 16px;
+}
+.choix > summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	min-height: 52px;
+	padding: 8px 9px 8px 16px;
+	border: 1px solid var(--bord);
+	border-radius: 14px;
+	background: var(--creux);
+	font-size: 16px;
+	list-style: none;
+	cursor: pointer;
+}
+.choix > summary::-webkit-details-marker {
+	display: none;
+}
+.choix > summary:hover {
+	border-color: var(--bord-fort);
+}
+.choix > summary b {
+	font-weight: 600;
+}
+.choix > summary span {
+	padding: 7px 14px 8px;
+	border-radius: 9px;
+	background: var(--touche);
+	box-shadow: inset 0 0 0 1px var(--bord);
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.3;
+}
+.choix[open] > summary {
+	margin-bottom: 20px;
+}
+.choix[open] > summary span {
+	font-size: 0;
+}
+.choix[open] > summary span::after {
+	content: "Replier";
+	font-size: 14px;
+}
+.libres {
+	margin-top: 24px;
+	padding-top: 14px;
+	border-top: 1px solid var(--filet);
+}
+.libres summary {
+	padding: 6px 0;
+	color: var(--gris);
+	font-size: 15px;
+	cursor: pointer;
+}
+.libres summary:hover {
+	color: var(--craie);
+}
+.libres .modeles {
+	margin-top: 14px;
+}
 .modeles {
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 22px 24px;
-}
-.modeles div {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 8px;
-}
-.modeles p {
-	grid-column: 1/-1;
-	font-size: 15px;
-	font-weight: 500;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 18px 14px;
 }
 .modeles label {
 	position: relative;
+	display: block;
+	font-size: 14px;
+	line-height: 1.3;
 	cursor: pointer;
 }
 .modeles img {
 	display: block;
 	width: 100%;
 	height: auto;
+	aspect-ratio: 9/16;
+	object-fit: cover;
+	object-position: 0 0;
 	border-radius: 9px;
 	box-shadow: 0 0 0 1px var(--filet-fort);
 	transition: transform 0.25s;
+}
+.modeles span {
+	display: block;
+	margin-top: 8px;
 }
 .modeles label:hover img {
 	transform: translateY(-3px);
 }
 .modeles input {
 	position: absolute;
+	z-index: 1;
 	opacity: 0;
 	inset: 0;
 	width: 100%;
 	height: 100%;
+	margin: 0;
 	cursor: pointer;
 }
-.modeles :checked + img {
+.modeles :checked ~ span {
+	color: var(--vert);
+}
+.modeles :checked + img,
+.modeles :checked + picture img {
 	outline: 3px solid var(--trait);
 	outline-offset: 2px;
 }
-.modeles :focus-visible + img {
+.modeles :focus-visible + img,
+.modeles :focus-visible + picture img {
 	outline: 3px solid var(--craie);
 	outline-offset: 4px;
 }
+/* Seules les affiches ont une place pour une photo. */
+#editeur:not(:has(.affiches :checked)) .ajout-photo,
+#editeur:has(.affiches :checked) .suite-decor {
+	display: none;
+}
+.ajout-photo .bouton {
+	margin-top: 16px;
+}
 .ouvertures {
 	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
+	grid-template-columns: repeat(6, minmax(0, 1fr));
 	gap: 20px 16px;
 }
-.ouvertures > :is(p, .essayer) {
-	grid-column: 1/-1;
+.essayer {
+	margin-top: 18px;
 }
 .conseil {
 	display: none;
 }
-.ouvertures:has(.sobre) .conseil {
+fieldset:has(.sobre) .conseil {
 	display: inline;
 }
 .ouvertures > div {
@@ -494,7 +581,9 @@ fieldset > p:not(.erreur-champ) {
 	background: var(--touche-survol);
 }
 #editeur:has(.ouvertures .sobre) .festif,
-#editeur:not(:has(option[value="autre"]:checked)) .champ:has(#nom_type) {
+#editeur:not(:has(option[value="autre"]:checked)) .champ:has(#nom_type),
+#editeur:not(:has(option:is([value="anniversaire"], [value="hommage"], [value="autre"]):checked))
+	.champ:has(#age) {
 	display: none;
 }
 .palette {
@@ -651,6 +740,208 @@ main .cartons div > h2:not(.titre) {
 	border-color: var(--bord-reussite);
 	background: var(--reussite);
 	color: var(--sur-reussite);
+}
+
+/* L'option photo : le bouton posé sur la silhouette, puis la fenêtre de paiement */
+.carton-photo {
+	position: relative;
+}
+.ma-photo {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	padding: 9px 15px 9px 11px;
+	border: 0;
+	border-radius: 99px;
+	background: rgb(255 255 255 / 0.95);
+	box-shadow: 0 8px 26px rgb(0 0 0 / 0.42);
+	color: #121110;
+	font:
+		600 14px/1.2 figtree,
+		sans-serif;
+	white-space: nowrap;
+	cursor: pointer;
+	transform: translate(-50%, -50%);
+	transition: background 0.2s;
+}
+.ma-photo:hover {
+	background: var(--menthe);
+}
+.ma-photo svg {
+	width: 21px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linejoin: round;
+}
+.option {
+	justify-self: start;
+	width: max-content;
+	padding: 5px 13px 6px;
+	border: 1px solid var(--bord-attente);
+	border-radius: 99px;
+	background: var(--attente);
+	color: var(--sur-attente);
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.2;
+}
+.inclus {
+	display: grid;
+	gap: 11px;
+	line-height: 1.4;
+}
+.inclus li {
+	position: relative;
+	padding-left: 32px;
+}
+.inclus li::before {
+	content: "";
+	position: absolute;
+	top: 1px;
+	left: 0;
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: var(--menthe);
+}
+.inclus li::after {
+	content: "";
+	position: absolute;
+	top: 6px;
+	left: 7px;
+	width: 4px;
+	height: 7px;
+	border: solid var(--sur-menthe);
+	border-width: 0 2px 2px 0;
+	rotate: 42deg;
+}
+.tarif {
+	border: 1px solid var(--bord);
+	border-radius: 14px;
+	background: var(--creux);
+}
+.tarif div {
+	display: grid;
+	grid-template-columns: 92px minmax(0, 1fr);
+	align-items: baseline;
+	gap: 12px;
+	padding: 13px 16px;
+}
+.tarif div + div {
+	border-top: 1px solid var(--filet);
+}
+.tarif dt {
+	color: var(--gris);
+	font-size: 15px;
+}
+.tarif dd {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 700;
+	line-height: 1.3;
+}
+.tarif dd :is(span, small) {
+	font-size: 16px;
+	font-weight: 500;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+	color: inherit;
+}
+.offre {
+	width: min(980px, calc(100vw - 32px));
+	max-width: none;
+	max-height: calc(100vh - 32px);
+	max-height: calc(100dvh - 32px);
+	padding: 0;
+	border: 1px solid var(--bord);
+	border-radius: 26px;
+	background: var(--panneau-plein);
+	box-shadow: 0 40px 120px rgb(0 0 0 / 0.55);
+	color: var(--craie);
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+.offre[open] {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+}
+.offre::backdrop {
+	background: rgb(8 9 8 / 0.72);
+	-webkit-backdrop-filter: blur(5px);
+	backdrop-filter: blur(5px);
+}
+html:has(.offre[open]) {
+	overflow: hidden;
+}
+.offre .avant-apres {
+	padding: 40px 30px 54px;
+	background:
+		radial-gradient(80% 62% at 50% 104%, rgb(60 228 167 / 0.36), #0000),
+		radial-gradient(60% 50% at 100% 0, rgb(106 238 251 / 0.14), #0000);
+}
+.offre > :nth-child(2) {
+	display: grid;
+	align-content: center;
+	gap: 18px;
+	padding: 40px 40px 26px 14px;
+}
+.offre h2 {
+	font:
+		900 33px/1.04 titre,
+		sans-serif;
+	letter-spacing: -0.045em;
+	word-spacing: -0.05em;
+	text-transform: uppercase;
+	text-wrap: balance;
+	color: var(--fort);
+}
+.offre > :nth-child(2) .bouton {
+	width: 100%;
+	min-height: 54px;
+}
+.offre [method="dialog"] .lien {
+	display: block;
+	margin: -8px auto 0;
+	color: var(--gris);
+	font-size: 15px;
+}
+.fermer {
+	position: absolute;
+	top: 14px;
+	right: 14px;
+}
+.fermer button {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--touche);
+	color: var(--craie);
+	cursor: pointer;
+}
+.fermer button:hover {
+	background: var(--touche-survol);
+}
+.fermer svg {
+	width: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+.suivi {
+	border-color: var(--bord-reussite);
+	background: var(--reussite);
+	color: var(--sur-reussite);
+}
+.suivi:hover {
+	border-color: var(--bord-reussite);
+	background: var(--reussite-survol);
 }
 
 /* Un événement */
@@ -939,6 +1230,34 @@ h1 + p {
 	color: var(--sur-reussite);
 	font: 500 13px/1 var(--chasse);
 }
+/* La suite du formulaire pour une affiche : la photo et son avancement */
+.envoi.photo {
+	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+}
+.photo .avant-apres {
+	padding-bottom: 34px;
+}
+.photo .avant-apres figure:only-child {
+	grid-column: 1/-1;
+	width: min(100%, 300px);
+	margin: auto;
+	transform: none;
+}
+.photo .carte {
+	margin: 0;
+}
+.photo .option {
+	margin-bottom: -10px;
+}
+.photo ol .fait::before {
+	content: "✓";
+	background: var(--menthe);
+	color: var(--sur-menthe);
+}
+.photo ol [aria-current] {
+	font-weight: 600;
+}
+
 .tirages {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -993,6 +1312,15 @@ h1 + p {
 	.tirages li:nth-child(3) {
 		animation-delay: 0.24s;
 	}
+	.offre[open] {
+		animation: monter 0.42s cubic-bezier(0.2, 0.8, 0.3, 1);
+	}
+}
+@keyframes monter {
+	from {
+		opacity: 0;
+		transform: translateY(46px);
+	}
 }
 @keyframes poser {
 	from {
@@ -1004,14 +1332,15 @@ h1 + p {
 	.bandes p {
 		animation: none;
 	}
-	:is(.bouton, .cartons a, .modeles img) {
+	:is(.bouton, .cartons a, .modeles img, .ma-photo) {
 		transition: none;
 	}
 }
 
 @media (max-width: 1000px) {
-	.modeles {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+	.modeles,
+	.ouvertures {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 	.invites:not(.simple) li {
 		grid-template-columns: minmax(0, 1fr) auto;
@@ -1038,15 +1367,10 @@ h1 + p {
 	#apercu {
 		width: min(250px, 70vw);
 	}
+	.modeles,
 	.ouvertures {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 18px 12px;
-	}
-	/* Dix vignettes par trois : le bouton occupe le reste de la dernière rangée. */
-	.ouvertures > .essayer {
-		grid-column: span 2;
-		align-self: center;
-		justify-self: center;
 	}
 	.evenement aside {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1055,7 +1379,7 @@ h1 + p {
 		padding-inline: 12px;
 		font-size: 15px;
 	}
-	.evenement aside .carte {
+	.evenement aside .carton-photo {
 		grid-column: 1/-1;
 		width: min(230px, 66vw);
 		margin-inline: auto;
@@ -1077,6 +1401,48 @@ h1 + p {
 	}
 	.envoi > div > :not(h1) {
 		grid-column: 1/-1;
+	}
+	.envoi.photo {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.envoi.photo > div {
+		display: grid;
+	}
+	.envoi.photo .avant-apres {
+		gap: 0;
+		width: min(86%, 300px);
+		margin-inline: auto;
+	}
+	.envoi.photo .avant-apres figure:not(:only-child) {
+		grid-column: auto;
+	}
+	.photo .avant-apres figure:only-child {
+		width: 190px;
+	}
+	.photo .carte {
+		border-radius: 12px;
+	}
+	/* Au téléphone, la fenêtre monte du bas de l'écran. */
+	.offre {
+		width: 100%;
+		max-height: 94vh;
+		max-height: 94dvh;
+		margin: auto 0 0;
+		border-width: 1px 0 0;
+		border-radius: 24px 24px 0 0;
+	}
+	.offre[open] {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.offre .avant-apres {
+		padding: 26px calc(50% - 122px) 40px;
+	}
+	.offre > :nth-child(2) {
+		gap: 15px;
+		padding: 6px 20px max(16px, env(safe-area-inset-bottom));
+	}
+	.offre h2 {
+		font-size: 27px;
 	}
 }
 @media (max-width: 520px) {

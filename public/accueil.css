@@ -243,25 +243,23 @@ h1 span + span {
 	overflow: hidden;
 	border-radius: 0 0 12px 12px;
 }
-.fetes img {
-	width: 31px;
-	height: 50px;
+.fetes .extrait {
+	--h: 55px;
+	position: static;
+	flex: none;
 	margin-right: -13px;
 	border-radius: 5px 5px 0 0;
-	object-fit: cover;
-	object-position: 0 0;
-	transform: translateY(5px) rotate(-8deg);
 	box-shadow: 0 2px 7px rgb(var(--ombre) / 0.5);
-	transition: transform 0.25s;
+	transition-duration: 0.25s;
 }
-.fetes img:nth-child(2) {
-	transform: translateY(3px) rotate(3deg);
+.fetes .extrait:nth-child(1) {
+	transform: translateY(5px) rotate(-8deg);
 }
-.fetes img:last-child {
+.fetes .extrait:nth-child(2) {
 	margin-right: 0;
 	transform: translateY(5px) rotate(9deg);
 }
-.fetes a:hover img {
+.fetes a:hover .extrait:nth-child(n) {
 	transform: translateY(1px);
 }
 
@@ -375,6 +373,7 @@ h1 span + span {
 .cartons li {
 	position: relative;
 	border-radius: 14px;
+	box-shadow: 0 0 0 1px rgb(var(--ombre) / 0.12);
 	transition:
 		transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2),
 		box-shadow 0.35s;
@@ -382,6 +381,10 @@ h1 span + span {
 .cartons li:hover {
 	transform: translateY(-6px);
 	box-shadow: 0 26px 50px -12px rgb(var(--ombre) / 0.7);
+}
+/* Un pied prolonge le carton : le bouton s'y pose sans rien cacher. */
+.cartons :is(.vitrine, .carte) {
+	aspect-ratio: 1/2;
 }
 .cartons .vitrine {
 	border-radius: 14px;
@@ -404,16 +407,18 @@ h1 span + span {
 	-webkit-tap-highlight-color: transparent;
 }
 .recreer {
+	--b: clamp(31px, 2.55vw, 37px);
 	position: absolute;
 	right: 16px;
-	bottom: 19px;
+	bottom: calc(5.6% - var(--b) / 2);
 	left: 16px;
 	display: grid;
 	place-items: center;
-	height: 37px;
+	height: var(--b);
 	border-radius: 10px;
 	background: #fff;
 	box-shadow:
+		inset 0 0 0 1px rgb(0 0 0 / 0.07),
 		0 3.5px 0 #d6d5d1,
 		0 10px 22px rgb(var(--ombre) / 0.28);
 	color: #121110;
@@ -436,6 +441,74 @@ h1 span + span {
 .recreer:active {
 	transform: translateY(3px);
 	box-shadow: 0 0.5px 0 #d6d5d1;
+}
+.libre {
+	display: none;
+}
+
+/* L'option photo : avant, après. Elle finit la dernière ligne de la galerie. */
+.avec-photo {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+	align-items: center;
+	gap: 16px;
+	border: 1px solid var(--bord-finale);
+	border-radius: 20px;
+	background:
+		radial-gradient(56% 90% at 24% 108%, rgb(60 228 167 / 0.34), #0000),
+		radial-gradient(40% 70% at 96% 0, rgb(106 238 251 / 0.13), #0000), var(--finale);
+	overflow: hidden;
+}
+.avec-photo > :last-child {
+	padding: 24px clamp(20px, 4vw, 60px) 24px 0;
+}
+.avec-photo h3 {
+	font:
+		900 clamp(26px, 2.7vw, 38px) / 1.02 titre,
+		sans-serif;
+	letter-spacing: -0.045em;
+	word-spacing: -0.05em;
+	text-transform: uppercase;
+	text-wrap: balance;
+	color: var(--fort);
+}
+.avec-photo p {
+	margin-top: 14px;
+	color: var(--gris);
+	font-size: 15.5px;
+	line-height: 1.5;
+	text-wrap: pretty;
+}
+.avec-photo p + p {
+	color: var(--craie);
+}
+.avec-photo .touche {
+	margin-top: 24px;
+}
+@media (min-width: 1024px) {
+	.galerie {
+		container-type: inline-size;
+	}
+	.avec-photo {
+		--l: calc((100cqw - 56px) / 5);
+		height: calc(var(--l) * 2);
+		margin: calc(var(--l) * -2) 0 0 calc(var(--l) + 14px);
+	}
+	.avec-photo .avant-apres {
+		width: calc(var(--l) * 1.62);
+		margin-inline: auto;
+	}
+}
+@media (max-width: 1023px) {
+	.avec-photo {
+		margin-top: 22px;
+		padding-block: 26px;
+	}
+	.avec-photo .avant-apres {
+		max-width: 330px;
+		margin-inline: auto;
+		padding-inline: 14px;
+	}
 }
 
 /* L'espace vidéo, sur toute la largeur */
@@ -1128,7 +1201,7 @@ h1 span + span {
 	overflow: hidden;
 }
 .f-ecran .carte {
-	margin-top: -7.4cqw;
+	margin-top: -1.8cqw;
 }
 .f-reponse,
 .f-merci {
@@ -1270,7 +1343,7 @@ h1 span + span {
 	text-align: center;
 }
 .f-fin span {
-	font: 8.6cqw/1.2 great-vibes;
+	font: 7.7cqw/1.2 great-vibes;
 	color: #f0c987;
 	white-space: nowrap;
 	animation: apparaitre 1s ease-out 18.9s both;
@@ -1308,10 +1381,13 @@ h1 span + span {
 }
 .avis img {
 	position: absolute;
-	top: -26px;
+	top: -8px;
 	right: 20px;
-	width: 66px;
+	width: 58px;
 	height: auto;
+	aspect-ratio: 9/16;
+	object-fit: cover;
+	object-position: 0 0;
 	border-radius: 7px;
 	rotate: 9deg;
 	box-shadow: 0 10px 24px rgb(var(--ombre) / 0.45);
@@ -1602,7 +1678,50 @@ h1 span + span {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
+/* Écran étroit : la galerie tient sur deux rangées, qui se font glisser du doigt. */
 @media (max-width: 1023px) {
+	.cartons {
+		grid-template: auto auto / none;
+		grid-auto-flow: column;
+		grid-auto-columns: clamp(158px, 43vw, 190px);
+		gap: 14px 12px;
+		margin-inline: calc(var(--marge) * -1);
+		padding: 0 var(--marge) 8px;
+		overflow-x: auto;
+		scroll-snap-type: x proximity;
+		scroll-padding-inline: var(--marge);
+		scrollbar-width: none;
+	}
+	.cartons li {
+		scroll-snap-align: start;
+	}
+	.recreer {
+		right: 12px;
+		left: 12px;
+		font-size: 13px;
+	}
+	.cartons .libre {
+		display: block;
+	}
+	.libre a {
+		display: grid;
+		align-content: center;
+		justify-items: center;
+		gap: 12px;
+		height: 100%;
+		padding: 16px;
+		border: 1px dashed var(--bord-fort);
+		border-radius: 14px;
+		color: var(--gris);
+		font-size: 15px;
+		text-align: center;
+		text-decoration: none;
+		text-wrap: balance;
+	}
+	.libre b {
+		color: var(--craie);
+		font-weight: 600;
+	}
 	.colonnes {
 		grid-template-columns: repeat(4, 1fr);
 	}
@@ -1754,28 +1873,16 @@ h1 span + span {
 	:is(.rayon, .video) > h2 {
 		font-size: 24px;
 	}
-	/* Toujours deux rangées de cinq : elles se font glisser du doigt. */
-	.cartons {
-		grid-template: auto auto / none;
-		grid-auto-flow: column;
-		grid-auto-columns: min(42vw, 176px);
-		gap: 14px 12px;
-		margin-inline: calc(var(--marge) * -1);
-		padding: 0 var(--marge) 8px;
-		overflow-x: auto;
-		scroll-snap-type: x proximity;
-		scroll-padding-inline: var(--marge);
-		scrollbar-width: none;
+	.avec-photo {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 34px 20px 26px;
 	}
-	.cartons li {
-		scroll-snap-align: start;
+	.avec-photo > :last-child {
+		padding: 38px 0 0;
 	}
-	.recreer {
-		right: 12px;
-		bottom: 15px;
-		left: 12px;
-		height: 31px;
-		font-size: 13px;
+	.avec-photo .touche {
+		display: flex;
+		justify-content: center;
 	}
 	.video {
 		padding-top: 56px;

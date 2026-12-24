@@ -42,7 +42,11 @@ export const Image = ({ src }: { src: string }) => (
 );
 /** La photo du client ou, tant qu'il ne l'a pas, la silhouette donnée en contenu. */
 export const Personne = ({ photo, children }: { photo?: string; children: Child }) =>
-	photo ? <image href={photo} width={L} height={H} preserveAspectRatio="none" /> : <>{children}</>;
+	photo ? (
+		<image class="personne" href={photo} width={L} height={H} preserveAspectRatio="none" />
+	) : (
+		<g class="personne">{children}</g>
+	);
 
 /** Une ligne de texte. L'espace que le navigateur ajoute après la dernière lettre est repris pour centrer juste. */
 export const Ligne = ({

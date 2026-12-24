@@ -1,10 +1,12 @@
 import { html } from "hono/html";
 import { dateLongue, heureLongue, jour, ton, TYPES } from "../modele.ts";
 import type { Evenement, Invite, Ligne, Stats } from "../modele.ts";
+import type { Reglages } from "../reglages.ts";
 import type { Erreurs, SaisieInvite } from "../saisie.ts";
-import { imageFond } from "../themes.ts";
+import { cleAffiche, imageFond } from "../themes.ts";
 import { Carte, styleTheme } from "./carte.tsx";
 import { Champ, Page } from "./page.tsx";
+import { BoutonPhoto, EnvoiPhoto, FenetrePhoto, SuiviPhoto } from "./photo.tsx";
 
 export const s = (n: number) => (n > 1 ? "s" : "");
 export const statut = (e: Pick<Evenement, "date" | "publie">) =>
@@ -23,10 +25,10 @@ export const Tableau = ({ evenements }: { evenements: Array<Evenement & Stats> }
 			</div>
 			{evenements.length ? (
 				<ul class="cartons">
-					{evenements.map((e) => (
+					{evenements.map((e, n) => (
 						<li>
 							<a href={`/evenements/${e.code}`}>
-								<Carte e={e} mini />
+								<Carte e={e} mini leger={n > 2} />
 								<div>
 									<h2>{e.titre}</h2>
 									<p>{dateLongue(e.date)}</p>
@@ -127,6 +129,7 @@ export function PageEvenement({
 	origine,
 	reste,
 	apercuPerime,
+	offre = null,
 }: {
 	e: Evenement;
 	s: Stats;
@@ -136,6 +139,8 @@ export function PageEvenement({
 	origine: string;
 	reste: number;
 	apercuPerime: boolean;
+	/** De quoi remplir la fenêtre de l'option photo, tant que le client ne l'a pas prise. */
+	offre?: Reglages | null;
 } & Pagination) {
 	const base = `/evenements/${e.code}`;
 	const filtres: Array<[string, string, number]> = [
@@ -146,18 +151,25 @@ export function PageEvenement({
 		["non", "Absents", st.non],
 	];
 	return (
-		<Page titre={e.titre} scripts={["gestion"]}>
+		<Page titre={e.titre} scripts={offre ? ["gestion", "offre"] : ["gestion"]}>
 			<section class="contenu evenement">
 				<aside
 					data-apercu={apercuPerime ? `${base}/apercu-lien?version=${e.modifie_le}` : undefined}
 				>
-					<Carte e={e} />
+					<div class="carton-photo">
+						<Carte e={e} />
+						{offre && <BoutonPhoto e={e} />}
+					</div>
 					<a class="bouton second" href={`${base}/modifier`}>
 						Modifier le carton
 					</a>
-					<a class="bouton second" href={`${base}/fichiers`}>
-						Photos pour le carton
-					</a>
+					{cleAffiche(e.modele) ? (
+						<SuiviPhoto e={e} />
+					) : (
+						<a class="bouton second" href={`${base}/fichiers`}>
+							Photos pour le carton
+						</a>
+					)}
 					<button class="bouton second" type="button" data-telecharger>
 						Télécharger l'image
 					</button>
@@ -289,6 +301,11 @@ export function PageEvenement({
 					</div>
 				</div>
 			</section>
+			{offre && (
+				<FenetrePhoto cle={cleAffiche(e.modele)} r={offre}>
+					<EnvoiPhoto e={e}>Payer et envoyer sur WhatsApp</EnvoiPhoto>
+				</FenetrePhoto>
+			)}
 		</Page>
 	);
 }

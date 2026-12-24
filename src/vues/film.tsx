@@ -1,15 +1,24 @@
 import { raw } from "hono/html";
 import { EXEMPLES, montrer } from "../exemples.ts";
-import { Carte } from "./carte.tsx";
+import { heureLongue } from "../modele.ts";
 import { qrCode } from "./carton.tsx";
+import { ImageModele } from "./photo.tsx";
 
 /** Les chapitres du film. Chacun dure six secondes (public/accueil.css, « Le film »). */
 const CHAPITRES = [
-	["L'enveloppe s'ouvre", "Dix ouvertures au choix, chacune au nom de l'invité."],
-	["Vos noms apparaissent", "Votre décor, vos mots et les couleurs de votre fête."],
+	["L'enveloppe s'ouvre", "Onze ouvertures au choix, chacune au nom de l'invité."],
+	["Vos noms apparaissent", "Votre modèle, vos mots et votre photo si vous le voulez."],
 	["La date et le lieu", "Un toucher les ajoute à l'agenda et ouvre l'itinéraire."],
 	["Chacun répond", "Vous voyez qui vient, et son QR code sert d'entrée."],
 ] as const;
+
+/** Le carton que montre le film, dans src/exemples.ts. */
+const MODELE = "petales";
+const Carton = () => (
+	<div class="carte">
+		<ImageModele cle={MODELE} />
+	</div>
+);
 
 const Petales = () => (
 	<>
@@ -41,13 +50,8 @@ const Confettis = () => (
  * public/js/film.js le joue comme une vidéo. Pour montrer un vrai film à la place, remplacez .scene par une balise <video>.
  */
 export function Film({ origine }: { origine: string }) {
-	const e = {
-			...montrer(EXEMPLES["mariage"]),
-			modele: "roses-grenat",
-			surtitre: "Les familles Ndzana et Fotso",
-			titre: "Carine & Hervé",
-			lieu: "Villa des Roses",
-		},
+	const e = montrer(EXEMPLES[MODELE]),
+		[elle, lui] = e.titre.split(" & "),
 		[annee, , jour] = e.date.split("-"),
 		nomMois = new Date(`${e.date}T12:00Z`).toLocaleDateString("fr", {
 			month: "long",
@@ -63,12 +67,14 @@ export function Film({ origine }: { origine: string }) {
 							<div class="f-dos" />
 							<div class="f-fente">
 								<div class="f-glisse">
-									<Carte e={e} mini />
+									<Carton />
 								</div>
 							</div>
 							<div class="f-poche" />
 							<div class="f-rabat" />
-							<div class="f-cachet">C&amp;H</div>
+							<div class="f-cachet">
+								{elle.slice(0, 1)}&amp;{lui.slice(0, 1)}
+							</div>
 						</div>
 						<p class="f-adresse">
 							<small>Une invitation pour</small>
@@ -79,9 +85,9 @@ export function Film({ origine }: { origine: string }) {
 						<div class="f-bouquet f-haut" />
 						<div class="f-bouquet f-bas" />
 						<Petales />
-						<p class="f-qui">{e.surtitre}</p>
+						<p class="f-qui">Avec leurs parents,</p>
 						<p class="f-noms">
-							<span>Carine</span> <span>&amp;</span> <span>Hervé</span>
+							<span>{elle}</span> <span>&amp;</span> <span>{lui}</span>
 						</p>
 						<p class="f-souhait">ont la joie de vous convier à leur mariage</p>
 					</div>
@@ -93,7 +99,9 @@ export function Film({ origine }: { origine: string }) {
 							<b>{nomMois}</b>
 							<b>{annee}</b>
 						</div>
-						<p class="f-endroit">{e.lieu}, Yaoundé, 15 h</p>
+						<p class="f-endroit">
+							{e.lieu}, {heureLongue(e.heure)}
+						</p>
 						<p class="f-gestes">
 							<span>Ajouter à l'agenda</span>
 							<span>Voir l'itinéraire</span>
@@ -103,7 +111,7 @@ export function Film({ origine }: { origine: string }) {
 						<div class="f-lumiere" />
 						<div class="f-telephone">
 							<div class="f-ecran">
-								<Carte e={e} mini />
+								<Carton />
 								<div class="f-reponse">
 									<b>Serez-vous des nôtres ?</b>
 									<span class="f-oui">Oui, je viens</span>
@@ -121,7 +129,7 @@ export function Film({ origine }: { origine: string }) {
 						</div>
 						<Confettis />
 						<p class="f-fin">
-							<span>Carine &amp; Hervé</span>
+							<span>{e.titre}</span>
 							<small>vous attendent</small>
 						</p>
 					</div>

@@ -63,9 +63,11 @@ export const Nuages = () => (
 			>
 				<svg viewBox="0 0 200 104">
 					<path d="M28 100a16 16 0 0 1 0-32h150a16 16 0 0 1 0 32Z" />
-					{BOULES.map(([cx, cy, r]) => (
-						<circle cx={cx} cy={cy} r={r} />
-					))}
+					<g fill="url(#nuage)">
+						{BOULES.map(([cx, cy, r]) => (
+							<circle cx={cx} cy={cy} r={r} />
+						))}
+					</g>
 				</svg>
 			</span>
 		))}

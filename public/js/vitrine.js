@@ -23,11 +23,18 @@ export function monter(cadre, scene, carte) {
 	return { tableau, scene: tableau.lastElementChild, carte: tableau.firstElementChild };
 }
 
-/** Attend le décor du carton, mais pas plus de deux secondes. */
+/** Attend les images du carton, mais pas plus de deux secondes. */
 export function decor(carte) {
-	const image = new Image();
-	image.src = carte.style.backgroundImage.slice(5, -2); // url("…")
-	return Promise.race([image.decode().catch(() => {}), attendre(2000)]);
+	const images = [...carte.querySelectorAll("img")],
+		adresses = [...carte.querySelectorAll("image")].map((x) => x.getAttribute("href")),
+		fond = carte.style.backgroundImage.slice(5, -2); // url("…")
+	if (fond) {
+		adresses.push(fond);
+	}
+	for (const src of adresses) {
+		images.push(Object.assign(new Image(), { src }));
+	}
+	return Promise.race([Promise.all(images.map((x) => x.decode().catch(() => {}))), attendre(2000)]);
 }
 
 /** Joue une ouverture dans son cadre, puis la referme. Un cadre qui joue déjà va au bout. */

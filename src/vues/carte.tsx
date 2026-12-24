@@ -1,26 +1,50 @@
 import { Affiche } from "../affiches/index.tsx";
 import { dateLongue, etatPhoto, heureLongue, occasion } from "../modele.ts";
 import type { Evenement } from "../modele.ts";
-import { cleAffiche, imageFond, lireDecor, lireModele, tailleTitre } from "../themes.ts";
+import { AFFICHES, cleAffiche, imageFond, lireDecor, lireModele, tailleTitre } from "../themes.ts";
 
 export const styleTheme = (modele: string) => {
 	const { theme: t, variante: v } = lireModele(modele);
 	return `--fond:${v.fond};--encre:${v.encre};--accent:${v.accent};--sur-accent:${v.surAccent};--titre:'${t.police}';--corps:'${t.corps}';--graisse:${t.graisse ?? 400}`;
 };
 
+/** Longueur de chaque mot. */
+const mots = (titre: string) => titre.split(/\s+/).map((m) => m.length);
 /** Le calque de la photo du client, cadré par le propriétaire du site pour ce modèle. L'adresse change avec la photo. */
 const photoDe = (e: Evenement) =>
 	etatPhoto(e) === "posee" ? `/i/${e.code}/photo.webp?v=${e.photo_posee_le}` : undefined;
 
 /** Le carton. Toutes les tailles suivent sa largeur ; data-image sert à le dessiner en JPEG (public/js/image.js). */
-export function Carte({ e, invite, mini }: { e: Evenement; invite?: string; mini?: boolean }) {
+export function Carte({
+	e,
+	invite,
+	mini,
+	leger,
+}: {
+	e: Evenement;
+	invite?: string;
+	mini?: boolean;
+	/** Dans une longue liste, une affiche se réduit à son fond et à son titre : la dessiner prend une milliseconde. */
+	leger?: boolean;
+}) {
 	const cle = cleAffiche(e.modele);
+	if (cle && leger) {
+		const taille = Math.min(17, 82 / (AFFICHES[cle].chasse * Math.max(7, ...mots(e.titre))));
+		return (
+			<article
+				class="carte affiche legere"
+				style={`${styleTheme(e.modele)};--taille:${taille.toFixed(1)}cqw;background-image:url(${imageFond(e.modele)})`}
+			>
+				<h2 class="titre">{e.titre}</h2>
+			</article>
+		);
+	}
 	if (cle) {
 		const photo = photoDe(e);
 		return (
 			<article
 				class="carte affiche"
-				data-image={mini ? undefined : "affiche"}
+				data-image={mini ? undefined : JSON.stringify({ carre: AFFICHES[cle].carre })}
 				style={styleTheme(e.modele)}
 			>
 				<Affiche e={e} cle={cle} {...(invite ? { invite } : {})} {...(photo ? { photo } : {})} />

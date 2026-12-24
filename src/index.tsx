@@ -105,7 +105,7 @@ for (let n = 0; n < 20; n++) {
 		/>,
 		<PageEvenement {...liste} filtre="" origine="" reste={1} apercuPerime={false} />,
 		<Porte {...liste} />,
-		<Editeur e={essai} />,
+		<Editeur e={essai} r={{ prix_photo: "", paiement: "" }} />,
 		<Accueil origine="" />,
 	]) {
 		ecran.toString();

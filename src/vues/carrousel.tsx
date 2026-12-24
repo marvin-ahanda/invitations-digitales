@@ -1,4 +1,4 @@
-import { BANDES, EXTRAITS } from "../bandes.ts";
+import { BANDES, PLACES } from "../bandes.ts";
 
 /** Une ligne de cartons : AVIF, ou une version légère pour les navigateurs qui ne le lisent pas. */
 const Ligne = ({ nom }: { nom: string }) => (
@@ -23,17 +23,25 @@ export const Carrousel = () => (
 	</div>
 );
 
-/** Quatre cartons entiers, découpés dans les lignes du carrousel : rien de plus à télécharger. */
+/** Un carton du catalogue, découpé dans sa ligne du carrousel : rien de plus à télécharger. --h est sa hauteur. */
+export const Extrait = ({ cle }: { cle: string }) => {
+	const { nom, x } = PLACES[cle];
+	return (
+		<i
+			class="extrait"
+			style={`--n:${BANDES.find((b) => b.nom === nom)!.longueur};--x:${x}`}
+			aria-hidden="true"
+		>
+			<Ligne nom={nom} />
+		</i>
+	);
+};
+
+/** Les quatre cartons posés autour de « Créer mon carton ». */
 export const Extraits = () => (
 	<>
-		{EXTRAITS.map(({ nom, x }) => (
-			<i
-				class="extrait"
-				style={`--n:${BANDES.find((b) => b.nom === nom)!.longueur};--x:${x}`}
-				aria-hidden="true"
-			>
-				<Ligne nom={nom} />
-			</i>
+		{["ocre", "boss", "ciel", "coeurs"].map((cle) => (
+			<Extrait cle={cle} />
 		))}
 	</>
 );

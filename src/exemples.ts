@@ -158,7 +158,7 @@ export const EXEMPLES: Record<string, Modele> = {
 		neuf: { phrase: "vous invitent à fêter son diplôme" },
 	},
 	petales: {
-		fete: "Mariage en noir et rouge",
+		fete: "Mariage romantique",
 		e: {
 			type: "mariage",
 			modele: "affiche-petales",

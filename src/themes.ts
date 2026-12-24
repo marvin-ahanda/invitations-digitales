@@ -58,14 +58,25 @@ const v = (
 	ombre: Number.parseInt(fond.slice(3, 5), 16) > 128 ? velours : "#000000",
 });
 
+export interface ModeleAffiche extends Allure {
+	variante: Variante;
+	/** Image dont se servent les ouvertures : public/affiches/<motif>.webp. */
+	motif: string;
+	/** Place de la photo sur un carton de 1080 × 1920 : gauche, haut, largeur, hauteur. */
+	personne: [x: number, y: number, l: number, h: number];
+	/** Haut du carré que montre WhatsApp : le titre, les noms et les visages. */
+	carre: number;
+}
 /** Les affiches : un carton complet avec la place d'une photo. Leur modèle s'écrit « affiche-coeurs ». */
-export const AFFICHES: Record<string, Allure & { variante: Variante; motif: string }> = {
+export const AFFICHES: Record<string, ModeleAffiche> = {
 	coeurs: {
 		nom: "Cœurs rouges",
 		police: "yeseva-one",
 		corps: "outfit",
 		chasse: 0.57,
 		sigle: 37,
+		personne: [0, 0, 1080, 1011],
+		carre: 130,
 		motif: "coeurs-fond",
 		variante: v("", "#0b0809", "#fff5f4", "#ff6167", "#1c0406", "#9c0f1a", "#f6cfa0"),
 	},
@@ -75,6 +86,8 @@ export const AFFICHES: Record<string, Allure & { variante: Variante; motif: stri
 		corps: "gilda-display",
 		chasse: 0.44,
 		sigle: 30,
+		personne: [183, 476, 654, 935],
+		carre: 450,
 		motif: "petales-fond",
 		variante: v("", "#070505", "#fbf4f2", "#ff6a6a", "#1c0304", "#8e0d15", "#f2d3b0"),
 	},
@@ -84,6 +97,8 @@ export const AFFICHES: Record<string, Allure & { variante: Variante; motif: stri
 		corps: "gilda-display",
 		chasse: 0.44,
 		sigle: 30,
+		personne: [85, 528, 837, 1365],
+		carre: 60,
 		motif: "ocre-fond",
 		variante: v("", "#3a1c0c", "#fff6e6", "#f0c584", "#3a1c0c", "#7a4424", "#ecc07c"),
 	},
@@ -93,6 +108,8 @@ export const AFFICHES: Record<string, Allure & { variante: Variante; motif: stri
 		corps: "montserrat",
 		chasse: 0.46,
 		sigle: 37,
+		personne: [191, 28, 726, 1051],
+		carre: 10,
 		motif: "emeraude-fond",
 		variante: v("", "#03281d", "#f2fff9", "#f3d58a", "#03281d", "#0b5a45", "#f3d58a"),
 	},
@@ -102,6 +119,8 @@ export const AFFICHES: Record<string, Allure & { variante: Variante; motif: stri
 		corps: "montserrat",
 		chasse: 0.52,
 		sigle: 34,
+		personne: [340, 533, 289, 802],
+		carre: 60,
 		motif: "drape-fond",
 		variante: v("", "#6d0a13", "#ffffff", "#ffd23a", "#5a0710", "#a3121f", "#ffd98a"),
 	},
@@ -111,6 +130,8 @@ export const AFFICHES: Record<string, Allure & { variante: Variante; motif: stri
 		corps: "montserrat",
 		chasse: 0.59,
 		sigle: 34,
+		personne: [0, 204, 646, 660],
+		carre: 150,
 		motif: "ciel-fond",
 		variante: v("", "#cfe6f7", "#143f5e", "#10568c", "#ffffff", "#1a6bac", "#ffd34d"),
 	},
@@ -121,6 +142,8 @@ export const AFFICHES: Record<string, Allure & { variante: Variante; motif: stri
 		corps: "montserrat",
 		chasse: 0.61,
 		sigle: 33,
+		personne: [383, 533, 263, 716],
+		carre: 190,
 		motif: "confettis-dessus",
 		variante: v("", "#fbfdfd", "#3a0a1c", "#7a1338", "#ffffff", "#7a1338", "#f0c25a"),
 	},
@@ -130,6 +153,8 @@ export const AFFICHES: Record<string, Allure & { variante: Variante; motif: stri
 		corps: "montserrat",
 		chasse: 0.46,
 		sigle: 37,
+		personne: [283, 328, 533, 1022],
+		carre: 345,
 		motif: "boss-fond",
 		variante: v("", "#f4f1ec", "#2a2726", "#c4111b", "#ffffff", "#c4111b", "#ffd9a8"),
 	},
@@ -140,6 +165,8 @@ export const AFFICHES: Record<string, Allure & { variante: Variante; motif: stri
 		corps: "montserrat",
 		chasse: 0.62,
 		sigle: 33,
+		personne: [290, 305, 547, 978],
+		carre: 275,
 		motif: "chiffres-tuile",
 		variante: v("", "#dcdad8", "#3b2118", "#543226", "#ffffff", "#543226", "#e3c9a4"),
 	},
@@ -149,6 +176,8 @@ export const AFFICHES: Record<string, Allure & { variante: Variante; motif: stri
 		corps: "montserrat",
 		chasse: 0.46,
 		sigle: 37,
+		personne: [17, 117, 1063, 1364],
+		carre: 318,
 		motif: "toque-fond",
 		variante: v("", "#170703", "#fff4e6", "#ffc14d", "#2a0d02", "#7a2a08", "#ffcf6b"),
 	},
@@ -158,6 +187,8 @@ export const AFFICHES: Record<string, Allure & { variante: Variante; motif: stri
 		corps: "montserrat",
 		chasse: 0.49,
 		sigle: 40,
+		personne: [235, 72, 639, 853],
+		carre: 105,
 		motif: "adieu-fond",
 		variante: v("", "#141414", "#f4f4f4", "#ecc76c", "#141414", "#2c2c2e", "#e7bd62"),
 	},

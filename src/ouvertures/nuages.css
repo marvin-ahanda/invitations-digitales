@@ -116,9 +116,6 @@
 .o-nuages .nuage path {
 	fill: var(--nuage);
 }
-.o-nuages .nuage circle {
-	fill: url(#nuage);
-}
 /* La lumière vient de l'astre : à droite de lui, les nuages sont retournés. */
 .o-nuages .droite svg {
 	transform: scaleX(-1);

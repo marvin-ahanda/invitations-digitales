@@ -24,6 +24,9 @@ const estDate = (s: string) =>
 	new Date(`${s}T00:00Z`).toISOString().startsWith(s);
 const estHeure = (s: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 
+/** Les événements où l'on dit un âge, ou un nombre d'années. */
+const AVEC_AGE = new Set(["anniversaire", "hommage", "autre"]);
+
 const LONGUEURS: Partial<Record<keyof Evenement, number>> = {
 	nom_type: 40,
 	surtitre: 90,
@@ -77,7 +80,8 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 	if (!e.lieu) {
 		erreurs["lieu"] = "Indiquez le lieu.";
 	}
-	e.age = Number(texte(f, "age") || "0");
+	// Le formulaire ne montre ce champ que pour ces événements.
+	e.age = AVEC_AGE.has(e.type) ? Number(texte(f, "age") || "0") : 0;
 	if (!Number.isInteger(e.age) || e.age < 0 || e.age > 999) {
 		erreurs["age"] = "Un nombre d'années, par exemple 30.";
 		e.age = 0;

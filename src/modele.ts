@@ -348,18 +348,29 @@ export const messageFichiers = (e: Evenement) =>
 		"",
 		...rappel(e),
 	].join("\n");
-/** Message du client qui veut sa photo sur l'affiche. Sans prix affiché sur le site, il le demande. */
-export const messagePhoto = (e: Evenement, modele: string, prix: string) =>
-	[
-		"Bonjour, je veux ma photo sur mon carton d'invitation :",
+/** Message du client au sujet de sa photo, selon où elle en est. Sans prix affiché sur le site, il le demande. */
+export function messagePhoto(e: Evenement, modele: string, prix: string): string {
+	const etat = etatPhoto(e),
+		demande = !etat || etat === "demandee";
+	return [
+		demande
+			? "Bonjour, je veux ma photo sur mon carton d'invitation :"
+			: etat === "a_replacer"
+				? "Bonjour, j'ai changé de modèle. Pouvez-vous replacer ma photo sur mon carton d'invitation ?"
+				: "Bonjour, je vous écris au sujet de la photo de mon carton d'invitation :",
 		"",
 		...rappel(e),
 		`Modèle : ${modele}`,
-		"",
-		prix
-			? `J'envoie ici ma photo et la preuve de mon paiement (${prix}).`
-			: "J'envoie ma photo ici. Quel est le prix, et comment payer ?",
+		...(demande
+			? [
+					"",
+					prix
+						? `J'envoie ici ma photo et la preuve de mon paiement (${prix}).`
+						: "J'envoie ma photo ici. Quel est le prix, et comment payer ?",
+				]
+			: []),
 	].join("\n");
+}
 
 /** Couleurs proposées pour le thème : nom affiché et teinte de la pastille. */
 export const COULEURS: Record<string, { nom: string; teinte: string }> = {
@@ -409,7 +420,7 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		type: "mariage",
 		nom_type: "",
 		modele: "affiche-ocre",
-		ouverture: "enveloppe",
+		ouverture: "porte",
 		surtitre: "",
 		titre: "Vos noms",
 		phrase: TYPES["mariage"].phrase,

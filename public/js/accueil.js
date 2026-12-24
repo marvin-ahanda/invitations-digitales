@@ -40,7 +40,7 @@ const calme =
 /** L'un après l'autre, dans le désordre : la galerie vit sans jamais tout cacher. */
 async function animer() {
 	const visibles = new Set(),
-		ordre = [0, 6, 3, 9, 1, 7, 4, 5, 2, 8];
+		ordre = [0, 6, 3, 9, 1, 7, 4, 10, 5, 2, 8];
 	const observateur = new IntersectionObserver(
 		(vues) => {
 			for (const v of vues) {

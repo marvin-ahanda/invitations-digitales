@@ -1,11 +1,23 @@
+import { EXEMPLES } from "../exemples.ts";
 import type { Modele } from "../exemples.ts";
-import { COULEURS, FUSEAUX, IDEES_THEME, MAX_COULEURS, programme, TYPES } from "../modele.ts";
+import type { Child } from "hono/jsx";
+import {
+	COULEURS,
+	etatPhoto,
+	FUSEAUX,
+	IDEES_THEME,
+	MAX_COULEURS,
+	programme,
+	TYPES,
+} from "../modele.ts";
 import type { Etape, Evenement } from "../modele.ts";
 import { CLES, lireOuverture, Ouverture } from "../ouvertures/index.tsx";
+import type { Reglages } from "../reglages.ts";
 import type { Erreurs } from "../saisie.ts";
-import { THEMES } from "../themes.ts";
+import { AFFICHES, cleAffiche, DECORS, nomModele } from "../themes.ts";
 import { Carte } from "./carte.tsx";
 import { Champ, Page } from "./page.tsx";
+import { BoutonPhoto, FenetrePhoto, ImageModele } from "./photo.tsx";
 
 /** Suggestions sous le champ qui nomme un événement « Autre ». */
 const NOMS_TYPES = [
@@ -45,6 +57,27 @@ const LigneEtape = ({ x }: { x?: Etape }) => (
 	</div>
 );
 
+/** Une liste de choix repliée derrière ce qui est choisi (public/js/editeur.js met le nom à jour). */
+const Choix = ({
+	nom,
+	choisi,
+	ouvert,
+	children,
+}: {
+	nom: "modele" | "ouverture";
+	choisi: string;
+	ouvert: boolean;
+	children: Child;
+}) => (
+	<details class="choix" open={ouvert}>
+		<summary>
+			<b data-choisi={nom}>{choisi}</b>
+			<span>Changer</span>
+		</summary>
+		{children}
+	</details>
+);
+
 /** Le carton et, repliée à côté, la scène de l'invité : public/js/editeur.js la joue. */
 export function Apercu({ e }: { e: Evenement }) {
 	const x = { ...e, titre: e.titre || "Vos noms", lieu: e.lieu || "Votre lieu" };
@@ -54,6 +87,7 @@ export function Apercu({ e }: { e: Evenement }) {
 	return (
 		<>
 			<Carte e={x} />
+			<BoutonPhoto e={x} />
 			<template>
 				<Ouverture e={x} invite={{ nom: "Nom de l'invité", jeton: "" }} />
 			</template>
@@ -63,20 +97,23 @@ export function Apercu({ e }: { e: Evenement }) {
 
 export function Editeur({
 	e,
+	r,
 	erreurs = {},
+	photo = false,
 	modele,
 }: {
 	e: Evenement;
+	r: Reglages;
 	erreurs?: Erreurs;
+	/** Le client a choisi l'option photo : il y va dès que le carton est enregistré. */
+	photo?: boolean;
 	/** Le modèle de l'accueil dont part ce carton : ses textes servent d'exemples dans les champs vides. */
 	modele?: Modele;
 }) {
 	const etapes = programme(e),
-		modifier = !!e.code;
-	// Le décor choisi vient en premier : on le voit sans chercher.
-	const decors = Object.entries(THEMES).toSorted(
-		([a], [b]) => Number(e.modele.startsWith(`${b}-`)) - Number(e.modele.startsWith(`${a}-`)),
-	);
+		modifier = !!e.code,
+		// Un modèle choisi n'attend que les noms, la date et le lieu : le reste se replie.
+		ouvert = !modifier && !modele && !Object.keys(erreurs).length;
 	const zone = (
 		nom: keyof Evenement,
 		label: string,
@@ -93,7 +130,7 @@ export function Editeur({
 	return (
 		<Page
 			titre={modifier ? "Modifier le carton" : "Nouveau carton"}
-			scripts={["editeur"]}
+			scripts={["editeur", "offre"]}
 			tete={<link rel="stylesheet" href="/ouvertures.css" />}
 		>
 			<div class="editeur">
@@ -101,15 +138,24 @@ export function Editeur({
 					method="post"
 					id="editeur"
 					novalidate
+					data-modifier={modifier ? "" : undefined}
 					data-phrases={JSON.stringify(
 						Object.fromEntries(Object.entries(TYPES).map(([c, t]) => [c, t.phrase])),
 					)}
 				>
+					{photo && <input type="hidden" name="photo" value="1" />}
+					{!!e.photo_posee_le && (
+						<>
+							<input type="hidden" name="code" value={e.code} />
+							<input type="hidden" name="photo_posee_le" value={e.photo_posee_le} />
+							<input type="hidden" name="photo_modele" value={e.photo_modele} />
+						</>
+					)}
 					<h1>{modifier ? "Modifier le carton" : "Nouveau carton"}</h1>
 					{modele && (
 						<p class="message">
-							Vous partez du modèle «&nbsp;{modele.e.titre}&nbsp;». Mettez vos noms, votre date et
-							votre lieu. Le décor, l'ouverture et les textes se changent aussi.
+							Le modèle «&nbsp;{nomModele(e.modele)}&nbsp;» est prêt. Mettez vos noms, votre date et
+							votre lieu : l'aperçu suit chaque mot.
 						</p>
 					)}
 					{Object.keys(erreurs).length > 0 && (
@@ -118,64 +164,106 @@ export function Editeur({
 						</p>
 					)}
 
-					<fieldset class="modeles">
-						<legend>Le décor</legend>
-						{decors.map(([cle, t]) => (
-							<div>
-								<p>{t.nom}</p>
-								{Object.entries(t.variantes).map(([c, v]) => (
-									<label title={`${t.nom} ${v.nom}`}>
+					<fieldset>
+						<legend>Le modèle</legend>
+						<Choix nom="modele" choisi={nomModele(e.modele)} ouvert={ouvert || !!erreurs["modele"]}>
+							<div class="modeles affiches">
+								{Object.entries(EXEMPLES).map(([cle, x]) => (
+									<label>
 										<input
 											type="radio"
 											name="modele"
-											value={`${cle}-${c}`}
-											checked={e.modele === `${cle}-${c}`}
+											value={x.e.modele}
+											checked={e.modele === x.e.modele}
+											data-ouverture={x.e.ouverture}
 										/>
-										<img
-											src={`/decors/${cle}-${c}-mini.webp`}
-											alt={v.nom}
-											width="360"
-											height="640"
-											loading="lazy"
-										/>
+										<ImageModele cle={cle} />
+										<span>{AFFICHES[cle].nom}</span>
 									</label>
 								))}
 							</div>
-						))}
-						{erreurs["modele"] && <p class="erreur-champ">{erreurs["modele"]}</p>}
+							<details class="libres" open={DECORS.includes(e.modele)}>
+								<summary>Voir aussi {DECORS.length} décors libres, sans photo</summary>
+								<div class="modeles">
+									{DECORS.map((m) => (
+										<label>
+											<input type="radio" name="modele" value={m} checked={e.modele === m} />
+											<img
+												src={`/decors/${m}-mini.webp`}
+												alt=""
+												width="360"
+												height="640"
+												loading="lazy"
+											/>
+											<span>{nomModele(m)}</span>
+										</label>
+									))}
+								</div>
+							</details>
+							{erreurs["modele"] && <p class="erreur-champ">{erreurs["modele"]}</p>}
+						</Choix>
 					</fieldset>
 
-					<fieldset class="ouvertures">
+					<fieldset>
 						<legend>L'ouverture</legend>
 						<p>
-							Ce que vos invités touchent pour découvrir le carton.
+							Ce que vos invités touchent pour découvrir le carton. Chaque modèle vient avec la
+							sienne, et vous pouvez en changer.
 							<span class="conseil">
 								{" "}
 								Pour un hommage, l'enveloppe, la porte, le livre et la fleur restent les plus
 								sobres.
 							</span>
 						</p>
-						{CLES.map((cle) => (
-							<div>
-								<input
-									type="radio"
-									id={`ouverture-${cle}`}
-									name="ouverture"
-									value={cle}
-									checked={e.ouverture === cle}
-								/>
-								<div class="vitrine" inert>
-									<Ouverture e={{ ...e, ouverture: cle }} invite={null} marque={`-${cle}`} />
-								</div>
-								<label for={`ouverture-${cle}`}>{lireOuverture(cle).nom}</label>
+						<Choix
+							nom="ouverture"
+							choisi={lireOuverture(e.ouverture).nom}
+							ouvert={!!erreurs["ouverture"]}
+						>
+							<div class="ouvertures">
+								{CLES.map((cle) => (
+									<div>
+										<input
+											type="radio"
+											id={`ouverture-${cle}`}
+											name="ouverture"
+											value={cle}
+											checked={e.ouverture === cle}
+										/>
+										<div class="vitrine" inert>
+											<Ouverture e={{ ...e, ouverture: cle }} invite={null} marque={`-${cle}`} />
+										</div>
+										<label for={`ouverture-${cle}`}>{lireOuverture(cle).nom}</label>
+									</div>
+								))}
 							</div>
-						))}
+							{erreurs["ouverture"] && <p class="erreur-champ">{erreurs["ouverture"]}</p>}
+						</Choix>
 						<div class="essayer">
 							<button type="button" class="bouton second" id="essayer">
 								Essayer comme un invité
 							</button>
 						</div>
-						{erreurs["ouverture"] && <p class="erreur-champ">{erreurs["ouverture"]}</p>}
+					</fieldset>
+
+					<fieldset class="ajout-photo">
+						<legend>Votre photo</legend>
+						{etatPhoto(e) ? (
+							<p>
+								Votre photo est déjà demandée. Son suivi est sur la page de votre carton. Si vous
+								changez de modèle, elle devra être replacée.
+							</p>
+						) : (
+							<>
+								<p>
+									Ce modèle est prévu pour une photo. Vous pouvez envoyer le carton tel quel, ou y
+									mettre la vôtre : c'est une option payante.
+								</p>
+								<button type="button" class="bouton second" data-offre>
+									Ajouter ma photo
+								</button>
+							</>
+						)}
 					</fieldset>
 
 					<fieldset class="grille">
@@ -204,6 +292,17 @@ export function Editeur({
 								<option value={x} />
 							))}
 						</datalist>
+						<Champ
+							nom="age"
+							label="Âge ou nombre d'années"
+							type="number"
+							inputmode="numeric"
+							min={1}
+							max={999}
+							value={e.age || ""}
+							erreur={erreurs["age"]}
+							aide="Facultatif. Certains modèles le montrent en grand."
+						/>
 						<Champ
 							nom="surtitre"
 							label="Qui invite"
@@ -388,7 +487,7 @@ export function Editeur({
 
 					<div class="pile">
 						{!modifier && (
-							<p>
+							<p class="suite-decor">
 								Juste après, vous nous enverrez sur WhatsApp les photos et les vidéos qui serviront
 								à créer votre carton.
 							</p>
@@ -405,6 +504,11 @@ export function Editeur({
 					</div>
 				</aside>
 			</div>
+			<FenetrePhoto cle={cleAffiche(e.modele) || "ocre"} r={r}>
+				<button class="bouton" form="editeur" name="photo" value="1">
+					Enregistrer et passer au paiement
+				</button>
+			</FenetrePhoto>
 			<dialog id="essai" aria-label="Essai de l'ouverture">
 				<form method="dialog">
 					<button class="bouton second petit">Fermer</button>

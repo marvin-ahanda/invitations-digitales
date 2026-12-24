@@ -151,11 +151,27 @@
 	color: var(--encre);
 	overflow: hidden;
 }
-/* Une affiche est un seul dessin SVG : textes, photo et décor suivent ensemble sa largeur. */
-.carte > svg {
+/* Une affiche est un seul dessin SVG : textes, photo et décor suivent ensemble sa largeur. L'accueil la montre en image. */
+.carte > svg,
+.carte > picture > img {
 	display: block;
 	width: 100%;
 	height: 100%;
+	object-fit: cover;
+	object-position: 0 0;
+}
+/* Dans une longue liste, elle se réduit à son fond et au titre. */
+.carte.legere {
+	display: grid;
+	place-items: center;
+	text-align: center;
+}
+.carte.legere .titre {
+	margin: 0 6cqw;
+	font-weight: var(--graisse);
+	line-height: 1.12;
+	color: var(--encre);
+	overflow-wrap: anywhere;
 }
 .carte-texte {
 	position: absolute;
