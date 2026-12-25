@@ -1448,6 +1448,17 @@ h1 span + span {
 	font-weight: 600;
 }
 
+/* Tarifs : les cartes viennent de charte.css */
+#tarifs .grille-tarifs {
+	margin-top: 52px;
+}
+.apres-tarifs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	margin-top: 30px;
+}
+
 /* Questions */
 #questions > h2 {
 	color: var(--craie);
@@ -1653,6 +1664,7 @@ h1 span + span {
 		.video > :is(h2, p),
 		.film,
 		.avis li,
+		.grille-tarifs > li,
 		.finale {
 			animation: paraitre linear both;
 			animation-timeline: view();

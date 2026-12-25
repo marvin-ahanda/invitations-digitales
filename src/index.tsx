@@ -45,16 +45,21 @@ app.use(csrf());
 app.use(bodyLimit({ maxSize: 1_000_000, onError: (c) => c.text("Envoi trop volumineux.", 413) }));
 app.use(chargerUtilisateur);
 
-/** Pour qui n'a pas de compte ouvert, l'accueil ne change qu'une fois par jour : la page reste prête. */
+/** Pour qui n'a pas de compte ouvert, l'accueil ne change qu'avec le jour ou les tarifs : la page reste prête. */
 let accueil = { cle: "", html: "" };
-app.get("/", (c) => {
+app.get("/", async (c) => {
 	const { origin } = new URL(c.req.url);
+	// Sans les prix, l'accueil s'affiche quand même.
+	const grille = await lireGrille().catch((error: unknown) => {
+		console.error(error);
+		return [];
+	});
 	if (c.var.utilisateur || c.var.appareil || getCookie(c, "message")) {
-		return afficher(c, <Accueil origine={origin} />);
+		return afficher(c, <Accueil origine={origin} grille={grille} />);
 	}
-	const cle = `${origin} ${jour()}`;
+	const cle = `${origin} ${jour()} ${JSON.stringify(grille)}`;
 	if (accueil.cle !== cle) {
-		accueil = { cle, html: String(<Accueil origine={origin} />) };
+		accueil = { cle, html: String(<Accueil origine={origin} grille={grille} />) };
 	}
 	return c.html(accueil.html);
 });
@@ -137,7 +142,7 @@ for (let n = 0; n < 2 * affiches.length; n++) {
 		<PageEvenement {...liste} filtre="" origine="" reste={1} apercuPerime={false} />,
 		<Porte {...liste} />,
 		<Editeur e={essai} grille={[]} />,
-		<Accueil origine="" />,
+		<Accueil origine="" grille={[]} />,
 	]) {
 		ecran.toString();
 	}

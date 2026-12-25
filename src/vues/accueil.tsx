@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { useContext } from "hono/jsx";
 import { EXEMPLES, montrer } from "../exemples.ts";
+import type { Forfait } from "../forfaits.ts";
 import { COULEURS, MAX_COULEURS } from "../modele.ts";
 import { CLES, lireOuverture, Ouverture } from "../ouvertures/index.tsx";
 import { ContexteInfos } from "../rendu.tsx";
@@ -8,6 +9,7 @@ import { MODELES, nomModele } from "../themes.ts";
 import { styleTheme } from "./carte.tsx";
 import { Carrousel, Extrait, Extraits } from "./carrousel.tsx";
 import { Film } from "./film.tsx";
+import { TarifsAccueil } from "./forfait.tsx";
 import { BoutonMenu, BoutonMode, Charte, Html, Marque, Message } from "./page.tsx";
 import { ImageModele } from "./photo.tsx";
 
@@ -99,7 +101,7 @@ const QUESTIONS = [
 	],
 	[
 		"Est-ce gratuit ?",
-		"Oui, pour un petit comité : le forfait Découverte est gratuit, avec tous les modèles et toutes les ouvertures. Au-delà, vous payez une seule fois par événement, selon le nombre d'invités, sans abonnement. Les prix sont sur la page Tarifs.",
+		"Oui, pour un petit comité : le forfait Découverte est gratuit, avec tous les modèles et toutes les ouvertures. Au-delà, vous payez une seule fois par événement, selon le nombre d'invités, sans abonnement. Les prix sont juste au-dessus, dans la section Tarifs.",
 	],
 	[
 		"Comment créer mon carton ?",
@@ -149,9 +151,10 @@ const Fleche = () => (
 	</svg>
 );
 
-export function Accueil({ origine }: { origine: string }) {
+export function Accueil({ origine, grille }: { origine: string; grille: Array<Forfait> }) {
 	const { utilisateur, auxiliaire } = useContext(ContexteInfos),
-		connecte = !!utilisateur || auxiliaire;
+		connecte = !!utilisateur || auxiliaire,
+		tarifs = grille.length ? "#tarifs" : "/tarifs";
 	/** Sans compte, on en crée un d'abord : la suite est gardée. */
 	const vers = (chemin: string) =>
 		utilisateur ? chemin : `/compte/inscription?suite=${encodeURIComponent(chemin)}`;
@@ -181,8 +184,8 @@ export function Accueil({ origine }: { origine: string }) {
 				<nav class="rubriques" aria-label="Rubriques">
 					<a href="#modeles">Modèles</a>
 					<a href="#video">Vidéo</a>
-					<a href="/tarifs">Tarifs</a>
 					<a href="#temoignages">Témoignages</a>
+					<a href={tarifs}>Tarifs</a>
 					<a href="#questions">Questions</a>
 				</nav>
 				<div class="actions">
@@ -207,8 +210,8 @@ export function Accueil({ origine }: { origine: string }) {
 						<div>
 							<a href="#modeles">Modèles à recréer</a>
 							<a href="#video">Exemple en vidéo</a>
-							<a href="/tarifs">Tarifs</a>
 							<a href="#temoignages">Témoignages</a>
+							<a href={tarifs}>Tarifs</a>
 							<a href="#questions">Questions fréquentes</a>
 							{!!utilisateur?.admin && <a href="/admin">Administration</a>}
 							{connecte ? (
@@ -333,7 +336,7 @@ export function Accueil({ origine }: { origine: string }) {
 								</p>
 								<p>
 									Le montage est compris dans tous les forfaits payants.{" "}
-									<a href="/tarifs">Voir les tarifs</a>
+									<a href={tarifs}>Voir les tarifs</a>
 								</p>
 								<a class="touche vive" href={creer}>
 									Choisir un modèle
@@ -373,6 +376,8 @@ export function Accueil({ origine }: { origine: string }) {
 						))}
 					</ul>
 				</section>
+
+				{!!grille.length && <TarifsAccueil grille={grille} connecte={!!utilisateur} />}
 
 				<section class="rayon" id="questions">
 					<h2>Questions fréquentes</h2>
@@ -421,13 +426,13 @@ export function Accueil({ origine }: { origine: string }) {
 								<a href="#modeles">Modèles</a>
 							</li>
 							<li>
-								<a href="/tarifs">Tarifs</a>
-							</li>
-							<li>
 								<a href="#video">Vidéo</a>
 							</li>
 							<li>
 								<a href="#temoignages">Témoignages</a>
+							</li>
+							<li>
+								<a href={tarifs}>Tarifs</a>
 							</li>
 							<li>
 								<a href="#questions">Questions</a>

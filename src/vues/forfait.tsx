@@ -125,6 +125,68 @@ const vers = (connecte: boolean, f: Forfait) => {
 	return connecte ? adresse : `/compte/inscription?suite=${encodeURIComponent(adresse)}`;
 };
 
+/** Les quatre cartes, sur la page des tarifs et sur l'accueil. */
+export const GrilleTarifs = ({
+	grille,
+	connecte,
+	accueil,
+}: {
+	grille: Array<Forfait>;
+	connecte: boolean;
+	accueil?: boolean;
+}) => (
+	<ul class="grille-tarifs">
+		{grille.map((f) => (
+			<li class={f.code === POPULAIRE ? "populaire" : undefined}>
+				{f.code === POPULAIRE && <p class="prefere">Le plus populaire</p>}
+				{accueil ? <h3>{f.nom}</h3> : <h2>{f.nom}</h2>}
+				<p class="prix">
+					{f.prix ? (
+						<>
+							{nombreLisible(f.prix)} <small>FCFA</small>
+						</>
+					) : (
+						"Gratuit"
+					)}
+				</p>
+				<p class="capacite">Jusqu'à {invites(f.capacite)}</p>
+				<a class={f.code === POPULAIRE ? "bouton" : "bouton second"} href={vers(connecte, f)}>
+					{f.prix ? `Choisir ${f.nom}` : "Commencer gratuitement"}
+				</a>
+				<Points f={f} />
+			</li>
+		))}
+	</ul>
+);
+
+/** Sur l'accueil, entre les témoignages et les questions. */
+export const TarifsAccueil = ({
+	grille,
+	connecte,
+}: {
+	grille: Array<Forfait>;
+	connecte: boolean;
+}) => (
+	<section class="rayon" id="tarifs">
+		<h2>Tarifs</h2>
+		<p>Un prix par événement, selon le nombre d'invités. {UNIQUE}.</p>
+		<GrilleTarifs grille={grille} connecte={connecte} accueil />
+		<div class="apres-tarifs">
+			<a class="bouton second" href="/tarifs/comparer">
+				Comparer les forfaits
+			</a>
+			<a
+				class="bouton second"
+				href={demanderDevis(DEVIS)}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				Plus de {invites(Math.max(...grille.map((f) => f.capacite)))}&nbsp;? Demander un devis
+			</a>
+		</div>
+	</section>
+);
+
 export const PageTarifs = ({ grille, connecte }: { grille: Array<Forfait>; connecte: boolean }) => (
 	<Page titre="Tarifs" scripts={["forfait"]}>
 		<section class="contenu tarifs">
@@ -132,28 +194,7 @@ export const PageTarifs = ({ grille, connecte }: { grille: Array<Forfait>; conne
 				<h1>Un prix par événement. C'est tout.</h1>
 				<p>Le forfait suit le nombre d'invités. {UNIQUE}.</p>
 			</div>
-			<ul class="grille-tarifs">
-				{grille.map((f) => (
-					<li class={f.code === POPULAIRE ? "populaire" : undefined}>
-						{f.code === POPULAIRE && <p class="ruban">Le plus populaire</p>}
-						<h2>{f.nom}</h2>
-						<p class="prix">
-							{f.prix ? (
-								<>
-									{nombreLisible(f.prix)} <small>FCFA</small>
-								</>
-							) : (
-								"Gratuit"
-							)}
-						</p>
-						<p class="capacite">Jusqu'à {invites(f.capacite)}</p>
-						<a class={f.code === POPULAIRE ? "bouton" : "bouton second"} href={vers(connecte, f)}>
-							{f.prix ? `Choisir ${f.nom}` : "Commencer gratuitement"}
-						</a>
-						<Points f={f} />
-					</li>
-				))}
-			</ul>
+			<GrilleTarifs grille={grille} connecte={connecte} />
 			<div class="etat">
 				<p>
 					<strong>Plus de {invites(Math.max(...grille.map((f) => f.capacite)))}&nbsp;?</strong> Nous

@@ -708,7 +708,9 @@ describe("administration des commandes et des tarifs", () => {
 			expect(await etat(code)).toMatchObject({ forfait_nom: "Essentiel", prix: 7000 });
 			expect(await n.lire(base)).toContain(`Payer le solde : ${fcfa(3500)}`);
 			expect(await neuve.n.lire(neuve.base)).toContain(fcfa(9000));
-			expect(await new Navigateur().lire("/tarifs")).toContain("Confort");
+			for (const page of ["/tarifs", "/"]) {
+				expect(await new Navigateur().lire(page)).toContain("Confort");
+			}
 		} finally {
 			await p.envoyer(adresse, saisie());
 		}

@@ -24,7 +24,7 @@ const formulaire = (page: string) => ({
 });
 
 describe("accueil", () => {
-	it("suit l'ordre voulu : cartons, galerie, vidéo, témoignages, questions, pied de page", async () => {
+	it("suit l'ordre voulu : cartons, galerie, vidéo, témoignages, tarifs, questions, pied de page", async () => {
 		const page = await new Navigateur().lire("/");
 		const places = [
 			'class="heros"',
@@ -32,11 +32,30 @@ describe("accueil", () => {
 			'class="cartons"',
 			'id="video"',
 			'id="temoignages"',
+			'id="tarifs"',
 			'id="questions"',
 			'class="pied"',
 		].map((x) => page.indexOf(x));
 		expect(places).not.toContain(-1);
 		expect(places).toEqual(places.toSorted((a, b) => a - b));
+	});
+	it("montre les quatre forfaits, qui mènent au formulaire avec le bon nombre d'invités", async () => {
+		const tarifs = (page: string) => page.split('id="tarifs"')[1].split("</section>")[0];
+		const visiteur = tarifs(await new Navigateur().lire("/"));
+		expect([...visiteur.matchAll(/<h3>(.*?)<\/h3>/g)].map((x) => x[1])).toEqual([
+			"Découverte",
+			"Essentiel",
+			"Premium",
+			"Ultra Premium",
+		]);
+		expect(visiteur).toContain("Gratuit");
+		expect(visiteur).toContain('href="/tarifs/comparer"');
+		expect(visiteur).toContain(
+			'href="/compte/inscription?suite=%2Fevenements%2Fnouveau%3Finvites%3D80"',
+		);
+		expect(tarifs(await (await organisateur()).lire("/"))).toContain(
+			'href="/evenements/nouveau?invites=80"',
+		);
 	});
 	it("classe les cartons du haut de page : mariages, anniversaires, puis les autres fêtes", async () => {
 		const n = new Navigateur();
