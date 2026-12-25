@@ -49,12 +49,14 @@ export interface Evenement {
 	publie: number;
 	modifie_le: number;
 	cherche: string;
-	/** La photo du client sur une affiche, option payante : quand elle a été demandée, payée, puis posée. */
+	/** La photo du client sur une affiche : quand elle a été demandée, puis posée. */
 	photo_demandee_le: number | null;
-	photo_payee_le: number | null;
 	photo_posee_le: number | null;
 	/** Le modèle pour lequel elle a été cadrée. */
 	photo_modele: string;
+	/** Copie de sa commande : personnes permises dans la liste, et droits du forfait (src/forfaits.ts) en JSON. */
+	capacite: number;
+	droits: string;
 }
 
 export interface Invite {
@@ -80,7 +82,10 @@ export interface Invite {
 export type Ligne = Omit<Invite, "evenement_id" | "cherche" | "repondu_le" | "arrive_le">;
 
 export interface Stats {
+	/** Lignes de la liste. */
 	total: number;
+	/** Personnes, accompagnateurs compris : c'est ce que compte le forfait. */
+	inscrits: number;
 	a_envoyer: number;
 	vus: number;
 	oui: number;
@@ -90,80 +95,56 @@ export interface Stats {
 	arrives: number;
 }
 
-/** Limites de chaque formule. */
-export const FORMULES: Record<string, { nom: string; evenements: number; invites: number }> = {
-	decouverte: { nom: "Découverte", evenements: 1, invites: 50 },
-	pro: { nom: "Pro", evenements: 100, invites: 2000 },
+/**
+ * Événements à venir permis à un compte, sans compter ceux qui sont payés. Un compte Pro, accordé par le
+ * propriétaire du site, reçoit d'office le forfait le plus complet pour chacun de ses événements.
+ */
+export const FORMULES: Record<string, { nom: string; evenements: number }> = {
+	decouverte: { nom: "Standard", evenements: 10 },
+	pro: { nom: "Pro", evenements: 100 },
 };
 export const limites = (formule: string) => FORMULES[formule] ?? FORMULES["decouverte"];
 
-const VIDEO = "Une courte vidéo pour inviter vos proches";
-/** idees : deux photos et une vidéo à envoyer pour créer le carton. L'événement n'a pas eu lieu : rien qui date du jour même. */
-export const TYPES: Record<
-	string,
-	{ nom: string; phrase: string; idees: [string, string, string] }
-> = {
+export const TYPES: Record<string, { nom: string; phrase: string }> = {
 	mariage: {
 		nom: "Mariage",
 		phrase: "ont la joie de vous convier à la célébration de leur mariage",
-		idees: ["Une belle photo de vous deux", "Un souvenir de votre histoire", VIDEO],
 	},
 	dot: {
 		nom: "Dot, mariage coutumier",
 		phrase: "vous invitent à partager la cérémonie de leur mariage coutumier",
-		idees: ["Une belle photo de vous deux", "Une photo de vos familles", VIDEO],
 	},
 	anniversaire: {
 		nom: "Anniversaire",
 		phrase: "vous invite à fêter son anniversaire",
-		idees: ["Une belle photo de la personne fêtée", "Une photo d'enfance", VIDEO],
 	},
 	bapteme: {
 		nom: "Baptême",
 		phrase: "Nous serions heureux de vous compter parmi nous pour ce baptême",
-		idees: ["Une belle photo de la personne baptisée", "Une photo de famille", VIDEO],
 	},
 	naissance: {
 		nom: "Naissance",
 		phrase: "Venez fêter avec nous l'arrivée de notre bébé",
-		idees: ["Une photo de bébé ou des parents", "Une photo de famille", VIDEO],
 	},
 	diplome: {
 		nom: "Remise de diplôme",
 		phrase: "vous invite à célébrer la remise de son diplôme",
-		idees: ["Une belle photo de la personne diplômée", "Un souvenir de ses études", VIDEO],
 	},
 	soiree: {
 		nom: "Soirée, gala",
 		phrase: "Une soirée à vivre ensemble",
-		idees: [
-			"Le logo ou l'affiche de la soirée",
-			"Une photo du lieu ou des artistes",
-			"Une courte vidéo d'ambiance",
-		],
 	},
 	professionnel: {
 		nom: "Événement professionnel",
 		phrase: "Nous avons le plaisir de vous convier à cet événement",
-		idees: [
-			"Le logo de votre organisation",
-			"Une photo du lieu ou des intervenants",
-			"Une courte vidéo de présentation",
-		],
 	},
 	hommage: {
 		nom: "Hommage, obsèques",
 		phrase: "La famille vous invite à vous joindre à elle pour cet hommage",
-		idees: [
-			"Une photo de la personne à qui vous rendez hommage",
-			"Un souvenir de famille",
-			"Une courte vidéo souvenir",
-		],
 	},
 	autre: {
 		nom: "Autre",
 		phrase: "Nous serions heureux de vous compter parmi nous",
-		idees: ["Une photo des personnes à l'honneur", "Une photo du lieu", VIDEO],
 	},
 };
 
@@ -317,58 +298,41 @@ export function numeroWhatsapp(telephone: string, indicatif: string): string {
 export const lienWhatsapp = (numero: string, texte: string) =>
 	`https://wa.me/${numero}?text=${encodeURIComponent(texte)}`;
 
-/** Où en est la photo du client : rien, demandée, payée, posée, ou à replacer parce qu'il a changé de modèle. */
-export type EtatPhoto = "" | "demandee" | "payee" | "posee" | "a_replacer";
+/** Où en est la photo du client : rien, demandée, posée, ou à replacer parce qu'il a changé de modèle. */
+export type EtatPhoto = "" | "demandee" | "posee" | "a_replacer";
 export function etatPhoto(
-	e: Pick<
-		Evenement,
-		"modele" | "photo_demandee_le" | "photo_payee_le" | "photo_posee_le" | "photo_modele"
-	>,
+	e: Pick<Evenement, "modele" | "photo_demandee_le" | "photo_posee_le" | "photo_modele">,
 ): EtatPhoto {
 	if (e.photo_posee_le) {
 		return e.photo_modele === e.modele ? "posee" : "a_replacer";
 	}
-	return e.photo_payee_le ? "payee" : e.photo_demandee_le ? "demandee" : "";
+	return e.photo_demandee_le ? "demandee" : "";
 }
 
-/** De quel événement parle un message : le propriétaire du site le retrouve par sa référence. */
-const rappel = (e: Evenement) => [
+/** De quel événement parle un message : le propriétaire du site le retrouve par sa commande ou sa référence. */
+const rappel = (e: Evenement, commande: string) => [
+	`Commande : ${commande}`,
 	e.titre,
 	nomType(e),
 	`${dateLongue(e.date)}, ${heureLongue(e.heure)}`,
 	e.lieu,
 	`Référence : ${e.code}`,
 ];
-/** Message du client qui nous envoie de quoi créer son carton : il dit de quel événement il s'agit. */
-export const messageFichiers = (e: Evenement) =>
+/** Message du client pour le montage de son carton. modele : nom de l'affiche, vide pour un décor libre. */
+export const messagePhoto = (e: Evenement, commande: string, modele: string, photos: number) =>
 	[
-		"Bonjour, je vous envoie les photos et les vidéos pour créer mon carton d'invitation :",
+		etatPhoto(e) === "a_replacer"
+			? "Bonjour, j'ai changé de modèle. Pouvez-vous replacer ma photo sur mon carton d'invitation ?"
+			: e.photo_posee_le
+				? "Bonjour, je vous écris au sujet du montage de mon carton d'invitation :"
+				: `Bonjour, je vous envoie ${photos > 1 ? `mes photos (${photos} au maximum)` : "ma photo"} pour mon carton d'invitation :`,
 		"",
-		...rappel(e),
+		...rappel(e, commande),
+		...(modele ? [`Modèle : ${modele}`] : []),
 	].join("\n");
-/** Message du client au sujet de sa photo, selon où elle en est. Sans prix affiché sur le site, il le demande. */
-export function messagePhoto(e: Evenement, modele: string, prix: string): string {
-	const etat = etatPhoto(e),
-		demande = !etat || etat === "demandee";
-	return [
-		demande
-			? "Bonjour, je veux ma photo sur mon carton d'invitation :"
-			: etat === "a_replacer"
-				? "Bonjour, j'ai changé de modèle. Pouvez-vous replacer ma photo sur mon carton d'invitation ?"
-				: "Bonjour, je vous écris au sujet de la photo de mon carton d'invitation :",
-		"",
-		...rappel(e),
-		`Modèle : ${modele}`,
-		...(demande
-			? [
-					"",
-					prix
-						? `J'envoie ici ma photo et la preuve de mon paiement (${prix}).`
-						: "J'envoie ma photo ici. Quel est le prix, et comment payer ?",
-				]
-			: []),
-	].join("\n");
-}
+/** Message du client au sujet de sa commande : la première ligne change, le rappel reste. */
+export const messageCommande = (e: Evenement, commande: string, debutMessage: string) =>
+	[`Bonjour, ${debutMessage}`, "", ...rappel(e, commande)].join("\n");
 
 /** Couleurs proposées pour le thème : nom affiché et teinte de la pastille. */
 export const COULEURS: Record<string, { nom: string; teinte: string }> = {
@@ -433,9 +397,10 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		couleurs: "",
 		age: 0,
 		photo_demandee_le: null,
-		photo_payee_le: null,
 		photo_posee_le: null,
 		photo_modele: "",
+		capacite: 25,
+		droits: "[]",
 		contact: "",
 		limite_reponse: "",
 		inscription_libre: 0,

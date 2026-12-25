@@ -379,12 +379,12 @@ bouton.addEventListener("click", async () => {
 	try {
 		const base = `/admin/evenements/${code}`,
 			r = await envoyer(`${base}/photo?modele=${modele}`, await calque()),
-			{ version } = await r.json();
+			{ version, commande } = await r.json();
 		// L'image du lien WhatsApp montre la photo elle aussi. Si elle manque, la page du client la refera.
 		await carre(carte)
 			.then((image) => envoyer(`${base}/apercu-lien?version=${version}`, image))
 			.catch(() => {});
-		location.assign(base);
+		location.assign(`/admin/commandes/${commande}`);
 	} catch (error) {
 		etat.textContent = `La photo n'est pas enregistrée. ${error.message}`;
 		bouton.textContent = texte;

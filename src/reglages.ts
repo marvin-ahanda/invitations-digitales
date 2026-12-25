@@ -2,13 +2,13 @@
 import { env } from "cloudflare:workers";
 
 export interface Reglages {
-	/** Prix de la photo tel qu'il s'affiche : « 5 000 F CFA ». Vide, il est donné sur WhatsApp. */
-	prix_photo: string;
-	/** Comment payer : service, numéro, nom du compte. Vide, c'est dit sur WhatsApp. */
+	/** Comment payer hors ligne : service, numéro, nom du compte. Vide, c'est dit sur WhatsApp. */
 	paiement: string;
+	/** Part du prix demandée à la commande, en pourcentage. Le reste se règle après la livraison du montage. */
+	acompte: number;
 }
-/** Longueur permise pour chacun. */
-export const REGLAGES: Record<keyof Reglages, number> = { prix_photo: 40, paiement: 400 };
+export const MAX_PAIEMENT = 400;
+export const ACOMPTE = 50;
 
 export const requeteReglages = () => env.DB.prepare("SELECT cle, valeur FROM reglages");
 /** Les lignes de requeteReglages(), quand la page la joint à ses autres requêtes. */
@@ -16,6 +16,9 @@ export function reglages({ results }: D1Result): Reglages {
 	const lus = new Map(
 		(results as Array<{ cle: string; valeur: string }>).map((x) => [x.cle, x.valeur]),
 	);
-	return { prix_photo: lus.get("prix_photo") ?? "", paiement: lus.get("paiement") ?? "" };
+	return {
+		paiement: lus.get("paiement") ?? "",
+		acompte: Number(lus.get("acompte") ?? ACOMPTE),
+	};
 }
 export const lireReglages = async () => reglages(await requeteReglages().all());

@@ -1,0 +1,219 @@
+/** La grille tarifaire et ses règles : quel forfait pour combien d'invités, et ce qu'il reste à payer. */
+import { env } from "cloudflare:workers";
+
+/** Ce qu'un forfait ouvre sur le site. Le propriétaire du site coche ces droits dans Administration > Tarifs. */
+export const DROITS = {
+	photo: "Photo personnelle sur le carton",
+	sans_filigrane: "Carton sans filigrane",
+	liste: "Liste des invités, avec un lien pour chacun",
+	rsvp: "Réponses des invités",
+	gestion_avancee: "Tables, filtres et relances",
+	import_export: "Import et export de la liste",
+	suivi_rsvp: "Tableau de suivi des réponses",
+	qr_evenement: "QR code de l'événement",
+	accompagnateurs: "Accompagnateurs sur l'invitation d'un invité",
+	qr_invites: "QR code pour chaque invité",
+	entree: "Contrôle des entrées",
+	statistiques: "Tableau de bord avancé et statistiques",
+	priorite: "Traitement et assistance prioritaires",
+} as const;
+export type Droit = keyof typeof DROITS;
+export const TOUS_DROITS = Object.keys(DROITS) as Array<Droit>;
+
+/** Ce carton a-t-il ce droit ? */
+export const peut = (e: { droits: string }, droit: Droit) => e.droits.includes(`"${droit}"`);
+
+export interface Contenu {
+	/** Les lignes montrées au client. */
+	points: Array<string>;
+	droits: Array<Droit>;
+	photos: number;
+	corrections: number;
+}
+/** Un forfait tel qu'il est vendu : copié dans la transaction, puis dans la commande. */
+export interface Offre {
+	id: number | null;
+	code: string;
+	nom: string;
+	capacite: number;
+	prix: number;
+	contenu: Contenu;
+}
+export interface Forfait extends Offre {
+	id: number;
+	min: number;
+	actif: boolean;
+}
+
+export const requeteForfaits = () => env.DB.prepare("SELECT * FROM forfaits ORDER BY ordre");
+type LigneForfait = Omit<Forfait, "contenu" | "actif" | "min" | "capacite"> & {
+	contenu: string;
+	actif: number;
+	min_invites: number;
+	max_invites: number;
+};
+export const forfaits = ({ results }: D1Result): Array<Forfait> =>
+	(results as Array<LigneForfait>).map((f) => ({
+		id: f.id,
+		code: f.code,
+		nom: f.nom,
+		min: f.min_invites,
+		capacite: f.max_invites,
+		prix: f.prix,
+		contenu: JSON.parse(f.contenu) as Contenu,
+		actif: !!f.actif,
+	}));
+/** Ceux que l'on vend aujourd'hui. */
+export const lireGrille = async () =>
+	forfaits(await requeteForfaits().all()).filter((f) => f.actif);
+
+/** Le forfait qui correspond à ce nombre d'invités. Rien au-delà de la grille : c'est un devis. */
+export const forfaitPour = (grille: Array<Forfait>, nombre: number): Forfait | null =>
+	grille.find((f) => f.actif && nombre >= f.min && nombre <= f.capacite) ?? null;
+
+export const NOMBRE_MAX = 100_000;
+/** Un nombre d'invités saisi, ou rien s'il n'est pas valable. */
+export function lireNombre(saisie: string): number | null {
+	const n = Number(saisie.replaceAll(/\s/g, ""));
+	return Number.isInteger(n) && n >= 1 && n <= NOMBRE_MAX ? n : null;
+}
+
+/** 16 000 FCFA, sans retour à la ligne au milieu. */
+export const nombreLisible = (n: number) => String(n).replaceAll(/\B(?=(\d{3})+$)/g, "\u00A0");
+export const fcfa = (n: number) => `${nombreLisible(n)}\u00A0FCFA`;
+export const prixLisible = (n: number) => (n ? fcfa(n) : "Gratuit");
+
+export type Paiement =
+	| "unpaid"
+	| "pending"
+	| "partially_paid"
+	| "paid"
+	| "failed"
+	| "refunded"
+	| "partially_refunded";
+export type Production = "" | "attente" | "recue" | "en_cours" | "termine" | "envoye" | "valide";
+export const PRODUCTION: Record<Production, string> = {
+	"": "Aucun montage demandé",
+	attente: "Photo en attente",
+	recue: "Photo reçue",
+	en_cours: "Montage en cours",
+	termine: "Montage terminé",
+	envoye: "Montage envoyé au client",
+	valide: "Montage validé",
+};
+export const PAIEMENTS: Record<Paiement, string> = {
+	unpaid: "Non payé",
+	pending: "Paiement en attente",
+	partially_paid: "Acompte versé",
+	paid: "Payé",
+	failed: "Paiement échoué",
+	refunded: "Remboursé",
+	partially_refunded: "Remboursé en partie",
+};
+
+export interface Commande {
+	id: number;
+	evenement_id: number | null;
+	utilisateur_id: number | null;
+	titre: string;
+	nombre_invites: number;
+	forfait_id: number | null;
+	forfait_code: string;
+	forfait_nom: string;
+	capacite: number;
+	prix: number;
+	devise: string;
+	contenu: string;
+	paye: number;
+	rembourse: number;
+	paiement: Paiement;
+	production: Production;
+	corrections: number;
+	devis: string | null;
+	cree_le: number;
+	modifie_le: number;
+}
+export type Nature = "acompte" | "total" | "solde" | "complement";
+export const NATURES: Record<Nature, string> = {
+	acompte: "Acompte",
+	total: "Paiement complet",
+	solde: "Solde",
+	complement: "Complément",
+};
+export interface Transaction {
+	id: number;
+	reference: string;
+	commande_id: number;
+	nature: Nature;
+	montant: number;
+	devise: string;
+	statut: "pending" | "paid" | "failed" | "refunded" | "partially_refunded";
+	rembourse: number;
+	prestataire: "saspay" | "manuel";
+	session: string;
+	adresse: string;
+	transaction_externe: string;
+	forfait: string | null;
+	cree_le: number;
+	confirme_le: number | null;
+}
+/** Le numéro que le client cite sur WhatsApp. */
+export const numero = (c: Pick<Commande, "id">) => `CT-${String(c.id).padStart(5, "0")}`;
+export const contenuDe = (c: Pick<Commande, "contenu">) => JSON.parse(c.contenu) as Contenu;
+
+export interface Bilan {
+	/** Le forfait à prendre pour le nombre d'invités annoncé. Rien si celui en vigueur suffit. */
+	cible: Offre | null;
+	/** Au-delà de la grille, et sans proposition encore : le client doit nous écrire. */
+	surDevis: boolean;
+	/** Ce qui reste dû sur le forfait en vigueur. */
+	solde: number;
+	/** Les paiements possibles maintenant, le plus courant en premier. */
+	choix: Array<{ nature: Nature; montant: number }>;
+}
+/**
+ * Tout ce qu'il y a à payer, calculé ici et nulle part ailleurs : le navigateur n'envoie jamais de montant.
+ * Le premier achat se règle par un acompte puis un solde, ou en une fois. Pour changer de forfait, on ne paie
+ * que la différence avec ce qui est déjà versé.
+ */
+export function bilan(c: Commande, grille: Array<Forfait>, acompte: number): Bilan {
+	const devis = c.devis ? (JSON.parse(c.devis) as Offre) : null,
+		solde = Math.max(0, c.prix - c.paye - c.rembourse);
+	if (c.nombre_invites <= c.capacite) {
+		return {
+			cible: null,
+			surDevis: false,
+			solde,
+			choix: solde ? [{ nature: "solde", montant: solde }] : [],
+		};
+	}
+	const cible =
+		devis && devis.capacite >= c.nombre_invites ? devis : forfaitPour(grille, c.nombre_invites);
+	if (!cible) {
+		return {
+			cible,
+			surDevis: true,
+			solde,
+			choix: solde ? [{ nature: "solde", montant: solde }] : [],
+		};
+	}
+	const premier = c.paye === 0 && c.prix === 0,
+		part = Math.ceil((cible.prix * acompte) / 100);
+	return {
+		cible,
+		surDevis: false,
+		solde,
+		choix: !premier
+			? [{ nature: "complement", montant: Math.max(0, cible.prix - c.paye) }]
+			: part < cible.prix
+				? [
+						{ nature: "acompte", montant: part },
+						{ nature: "total", montant: cible.prix },
+					]
+				: [{ nature: "total", montant: cible.prix }],
+	};
+}
+
+/** Le premier forfait en vente qui ouvre ce droit. */
+export const premierAvec = (grille: Array<Forfait>, droit: Droit) =>
+	grille.find((f) => f.actif && f.contenu.droits.includes(droit)) ?? null;

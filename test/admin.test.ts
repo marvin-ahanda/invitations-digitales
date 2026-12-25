@@ -1,10 +1,12 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
-import { jour, messageFichiers } from "../src/modele.ts";
+import { numero } from "../src/forfaits.ts";
+import { jour, messagePhoto } from "../src/modele.ts";
 import {
 	carton,
 	cle,
 	creer,
+	dossier,
 	evenement,
 	inviter,
 	invites,
@@ -128,7 +130,12 @@ describe("événements des clients", () => {
 		const p = await proprietaire(),
 			code = await creer(await organisateur(), { titre: "Aïcha & Samuel, notre grand jour" });
 		// Un champ de recherche retire les retours à la ligne du texte collé.
-		const colle = messageFichiers(await evenement(code)).replaceAll("\n", "");
+		const colle = messagePhoto(
+			await evenement(code),
+			numero((await dossier(code)).commande),
+			"",
+			1,
+		).replaceAll("\n", "");
 		const page = await chercher(p, colle);
 		expect(page).toContain(`/admin/evenements/${code}`);
 		expect(page).toContain("1 événement<");
@@ -299,19 +306,28 @@ describe("clients et formules", () => {
 		const p = await proprietaire(),
 			a = await organisateur(),
 			{ id } = await compte(a);
-		await creer(a, { titre: "Un" });
-		await expect(creer(a, { titre: "Deux" })).rejects.toThrow("Carton refusé");
+		const un = await creer(a, { titre: "Un" }, true, "decouverte");
 
 		const r = await p.envoyer(`/admin/clients/${id}`, { formule: "pro" });
 		expect(r.status).toBe(303);
 		expect(r.headers.get("Location")).toBe(`/admin/clients/${id}`);
 		expect(await p.lire(`/admin/clients/${id}`)).toContain("Test : formule Pro.");
-		const deux = await creer(a, { titre: "Deux" });
+		// Le forfait le plus complet est offert à ses nouveaux événements, pas aux anciens.
+		const deux = await creer(a, { titre: "Deux" }, true, "decouverte");
+		expect((await evenement(un)).capacite).toBe(25);
+		expect((await evenement(deux)).capacite).toBe(1000);
+		expect((await dossier(deux)).commande).toMatchObject({
+			forfait_code: "ultra",
+			prix: 0,
+			paiement: "paid",
+		});
 
 		await p.envoyer(`/admin/clients/${id}`, { formule: "decouverte" });
 		expect((await compte(a)).formule).toBe("decouverte");
 		expect((await a.aller(`/evenements/${deux}`)).status).toBe(200);
-		await expect(creer(a, { titre: "Trois" })).rejects.toThrow("Carton refusé");
+		const trois = await creer(a, { titre: "Trois" }, true, "decouverte");
+		expect((await evenement(trois)).capacite).toBe(25);
+		expect((await evenement(deux)).capacite).toBe(1000);
 	});
 	it("ne change que le compte visé", async () => {
 		const p = await proprietaire(),

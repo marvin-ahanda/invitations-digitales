@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
-import { jour, TYPES } from "../src/modele.ts";
+import { jour } from "../src/modele.ts";
 import {
 	carton,
 	creer,
@@ -85,57 +85,38 @@ describe("cloisonnement entre comptes", () => {
 	});
 });
 
-describe("limites de la formule gratuite", () => {
-	it("accepte un seul événement à venir", async () => {
+describe("limite des événements sans forfait payé", () => {
+	it("en accepte dix à venir, sans compter les passés ni ceux qui sont payés", async () => {
 		const n = await organisateur();
-		const code = await creer(n);
-		const r = await n.envoyer("/evenements/nouveau", carton());
-		expect(r.headers.get("Location")).toBe("/evenements");
-		expect(await n.lire("/evenements")).toContain("Votre formule permet 1 événement à venir");
-		expect((await n.envoyer(`/evenements/${code}/dupliquer`)).headers.get("Location")).toBe(
+		const ancien = await creer(n, { date: jour(-3) }, false, "decouverte");
+		const codes = [];
+		for (let k = 0; k < 10; k++) {
+			codes.push(await creer(n, {}, false, "decouverte"));
+		}
+		const refus = await n.envoyer("/evenements/nouveau", carton());
+		expect(refus.headers.get("Location")).toBe("/evenements");
+		expect(await n.lire("/evenements")).toContain("10 événements à venir sans forfait payé");
+		expect((await n.envoyer(`/evenements/${codes[0]}/dupliquer`)).headers.get("Location")).toBe(
 			"/evenements",
 		);
-	});
-	it("ne compte pas les événements passés, mais refuse de les repousser", async () => {
-		const n = await organisateur();
-		const ancien = await creer(n, { date: jour(-3) }),
-			actuel = await creer(n);
+		// Repousser un événement passé le ferait compter de nouveau.
 		const r = await n.envoyer(`/evenements/${ancien}/modifier`, carton({ date: jour(5) }));
 		expect(r.status).toBe(422);
-		expect(await r.text()).toContain("Limite atteinte : votre formule permet 1 événement à venir.");
 		expect((await evenement(ancien)).date).toBe(jour(-3));
-		// L'événement déjà compté, lui, reste modifiable.
-		const s = await n.envoyer(`/evenements/${actuel}/modifier`, carton({ date: jour(6) }));
-		expect(s.status).toBe(303);
-		expect((await evenement(actuel)).date).toBe(jour(6));
-		// Et l'ancien aussi, tant qu'il reste dans le passé.
-		const t = await n.envoyer(
-			`/evenements/${ancien}/modifier`,
-			carton({ date: jour(-3), titre: "Corrigé" }),
-		);
-		expect(t.status).toBe(303);
+		// Ceux déjà comptés restent modifiables.
+		expect(
+			(await n.envoyer(`/evenements/${codes[0]}/modifier`, carton({ date: jour(6) }))).status,
+		).toBe(303);
+		await env.DB.prepare("UPDATE commandes SET paye = 3500 WHERE evenement_id = ?")
+			.bind((await evenement(codes[1])).id)
+			.run();
+		expect(await creer(n, {}, false, "decouverte")).toMatch(/^[a-z0-9]{10}$/);
 	});
 	it("ouvre plus d'événements avec la formule Pro", async () => {
 		const n = await organisateur("pro");
 		await creer(n);
 		await creer(n);
 		expect((await n.lire("/evenements")).match(/class="carte"/g)).toHaveLength(2);
-	});
-	it("accepte exactement 50 invités", async () => {
-		const n = await organisateur(),
-			code = await creer(n);
-		const liste = (k: number) => Array.from({ length: k }, (_, x) => `Invité ${x + 1}`).join("\n");
-		const trop = await n.envoyer(`/evenements/${code}/invites/importer`, { liste: liste(51) });
-		expect(trop.status).toBe(422);
-		expect(await trop.text()).toContain("plus que 50");
-		expect(await invites(code)).toHaveLength(0);
-		expect(await inviter(n, code, liste(50))).toHaveLength(50);
-		const unDePlus = await n.envoyer(`/evenements/${code}/invites/ajouter`, {
-			nom: "Paul",
-			places: "1",
-		});
-		expect(unDePlus.status).toBe(422);
-		expect(await invites(code)).toHaveLength(50);
 	});
 });
 
@@ -229,9 +210,8 @@ describe("événement nommé par le client", () => {
 		expect((await n.lire(`/i/${code}/agenda.ics`)).replaceAll("\r\n ", "")).toContain(
 			String.raw`SUMMARY:Départ à la retraite\, Rose Mballa`,
 		);
-		expect(await n.lire(`/evenements/${code}/fichiers`)).toContain(
-			encodeURIComponent("Départ à la retraite"),
-		);
+		const demande = await n.envoyer(`/evenements/${code}/photo`);
+		expect(demande.headers.get("Location")).toContain(encodeURIComponent("Départ à la retraite"));
 		const [i] = await inviter(n, code, "Awa;677000000;1");
 		const envoi = await n.envoyer(`/evenements/${code}/invites/${i.id}/envoyer`);
 		expect(decodeURIComponent(envoi.headers.get("Location")!)).toContain(
@@ -295,44 +275,7 @@ describe("thème de la fête", () => {
 	});
 });
 
-describe("photos et vidéos pour créer le carton", () => {
-	it("mène du formulaire à WhatsApp, avec un message qui désigne l'événement", async () => {
-		const n = await organisateur();
-		const r = await n.envoyer(
-			"/evenements/nouveau",
-			carton({ type: "dot", date: "2030-06-15", heure: "14:30" }),
-		);
-		const suite = r.headers.get("Location")!,
-			code = suite.split("/")[2];
-		expect(suite).toBe(`/evenements/${code}/fichiers`);
-		const lien = /href="(https:\/\/wa\.me\/[^"]+)"/.exec(await n.lire(suite))![1];
-		const url = new URL(lien.replaceAll("&amp;", "&").replaceAll("&#39;", "'"));
-		expect(url.pathname).toBe("/237600000000"); // le numéro fictif de cloudflare.config.ts
-		expect(url.searchParams.get("text")!.split("\n")).toEqual([
-			"Bonjour, je vous envoie les photos et les vidéos pour créer mon carton d'invitation :",
-			"",
-			"Aïcha & Samuel",
-			"Dot, mariage coutumier",
-			"samedi 15 juin 2030, 14 h 30",
-			"Domaine des Manguiers",
-			`Référence : ${code}`,
-		]);
-		// Une simple modification ne repasse pas par cette étape.
-		expect(await n.lire(`/evenements/${code}/modifier`)).not.toContain("vous nous enverrez");
-		const s = await n.envoyer(`/evenements/${code}/modifier`, carton());
-		expect(s.headers.get("Location")).toBe(`/evenements/${code}`);
-	});
-	it("demande de quoi créer le carton d'un événement à venir, avec des exemples selon son type", async () => {
-		const n = await organisateur("pro");
-		expect(await n.lire("/evenements/nouveau")).toContain("vous nous enverrez");
-		for (const [type, { idees }] of Object.entries(TYPES)) {
-			const page = await n.lire(`/evenements/${await creer(n, { type })}/fichiers`);
-			expect(page.replaceAll(/\s+/g, " "), type).toContain("serviront à créer votre carton");
-			for (const idee of idees) {
-				expect(page.replaceAll("&#39;", "'"), type).toContain(idee);
-			}
-		}
-	});
+describe("fichiers du client", () => {
 	it("n'offre aucun champ de fichier et ignore ceux qu'on enverrait quand même", async () => {
 		const n = await organisateur();
 		expect(await n.lire("/evenements/nouveau")).not.toContain('type="file"');

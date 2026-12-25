@@ -79,15 +79,17 @@ describe("import d'une liste", () => {
 			places: 2,
 			numero_table: "T1",
 			cherche: "awa diallo 677000000 t1",
+			cle_nom: "awa diallo",
+			cle_tel: "237677000000",
 		};
 		for (const sep of ["\t", ";", ","]) {
-			expect(lireListe(["Awa Diallo", "677000000", "2", "T1"].join(sep)).invites).toEqual([
+			expect(lireListe(["Awa Diallo", "677000000", "2", "T1"].join(sep), "237").invites).toEqual([
 				attendu,
 			]);
 		}
 	});
 	it("saute l'en-tête et les lignes vides", () => {
-		const { invites, erreurs } = lireListe("Nom;Téléphone\r\n\r\nAwa\r\n;;;\r\nPaul;;3\r\n");
+		const { invites, erreurs } = lireListe("Nom;Téléphone\r\n\r\nAwa\r\n;;;\r\nPaul;;3\r\n", "237");
 		expect(invites.map((i) => [i.nom, i.places])).toEqual([
 			["Awa", 1],
 			["Paul", 3],
@@ -95,13 +97,13 @@ describe("import d'une liste", () => {
 		expect(erreurs).toEqual([]);
 	});
 	it("désigne la ligne fautive", () => {
-		const { erreurs } = lireListe("Awa;12\nPaul;;0\n;677000000\nJean;;2,5");
+		const { erreurs } = lireListe("Awa;12\nPaul;;0\n;677000000\nJean;;2,5", "237");
 		expect(erreurs).toHaveLength(4);
 		expect(erreurs[0]).toMatch(/^Ligne 1 : /);
 		expect(erreurs[3]).toMatch(/^Ligne 4 : /);
 	});
 	it("refuse une liste vide", () => {
-		expect(lireListe(" \n ").erreurs).toHaveLength(1);
+		expect(lireListe(" \n ", "237").erreurs).toHaveLength(1);
 	});
 });
 

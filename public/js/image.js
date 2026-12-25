@@ -143,6 +143,18 @@ export async function dessiner(carte) {
 		}
 		y += b.apres;
 	}
+	if (d.filigrane) {
+		ctx.font = "600 31px system-ui, sans-serif";
+		const l = ctx.measureText(d.filigrane).width + 56,
+			h = 57,
+			y0 = H - 26 - h;
+		ctx.fillStyle = "rgb(16 32 27 / 0.72)";
+		ctx.beginPath();
+		ctx.roundRect((L - l) / 2, y0, l, h, h / 2);
+		ctx.fill();
+		ctx.fillStyle = "#fff";
+		ctx.fillText(d.filigrane, L / 2, y0 + h / 2 + 2);
+	}
 	return { toile, carre: Math.min(Math.max((haut + bas - L) / 2, 0), H - L) };
 }
 

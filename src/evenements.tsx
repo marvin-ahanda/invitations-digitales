@@ -4,10 +4,10 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import {
 	accesPerdu,
+	acteur,
 	cles,
 	DE_CE_CARTON,
 	JE_GERE,
-	laFormule,
 	lireGere,
 	modifiePar,
 	monCarton,
@@ -16,8 +16,23 @@ import {
 } from "./acces.ts";
 import type { Gere } from "./acces.ts";
 import { auxiliaires } from "./auxiliaires.tsx";
+import { changerProduction, lireDossier, recopierDroits, requeteCommande } from "./commandes.ts";
 import { exigerAcces, exigerCompte } from "./comptes.tsx";
 import { lireExemple, recreer } from "./exemples.ts";
+import { forfait } from "./forfait.tsx";
+import {
+	bilan,
+	contenuDe,
+	DROITS,
+	forfaits,
+	lireGrille,
+	lireNombre,
+	numero,
+	peut,
+	premierAvec,
+	requeteForfaits,
+} from "./forfaits.ts";
+import type { Droit } from "./forfaits.ts";
 import {
 	exemple,
 	format,
@@ -27,37 +42,37 @@ import {
 	jour,
 	lienWhatsapp,
 	limites,
-	messageFichiers,
 	messagePhoto,
 	numeroWhatsapp,
 	sansAccents,
 	titreComplet,
 } from "./modele.ts";
 import type { Evenement, Invite, Ligne, Stats } from "./modele.ts";
-import { lireReglages, reglages, requeteReglages } from "./reglages.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
-import { lireEvenement, lireInvite, lireListe, texte } from "./saisie.ts";
-import type { Formulaire } from "./saisie.ts";
+import { lireEvenement, lireInvite, lireListe, Presents, texte } from "./saisie.ts";
+import type { Formulaire, SaisieInvite } from "./saisie.ts";
 import { cleAffiche, nomModele } from "./themes.ts";
 import { Apercu, Editeur } from "./vues/editeur.tsx";
 import {
 	Confirmer,
 	FicheInvite,
-	Fichiers,
 	Importer,
 	PageEvenement,
+	tauxDe,
 	Porte,
 	Tableau,
 } from "./vues/gestion.tsx";
 import type { Confie } from "./vues/gestion.tsx";
+import type { Depasse } from "./vues/forfait.tsx";
 import { PagePhoto } from "./vues/photo.tsx";
+import { qrCode } from "./vues/carton.tsx";
 
 const db = () => env.DB;
 
 // Rien à envoyer à qui a déjà ouvert son carton ou s'est inscrit lui-même.
 const A_ENVOYER = "envoye_le IS NULL AND vu_le IS NULL AND reponse = 'attente'";
-export const STATS = `COUNT(i.id) total, COALESCE(SUM(${A_ENVOYER}), 0) a_envoyer, COUNT(vu_le) vus,
+export const STATS = `COUNT(i.id) total, COALESCE(SUM(places), 0) inscrits, COALESCE(SUM(${A_ENVOYER}), 0) a_envoyer, COUNT(vu_le) vus,
 	COALESCE(SUM(reponse = 'oui'), 0) oui, COALESCE(SUM(reponse = 'non'), 0) non, COALESCE(SUM(reponse = 'attente'), 0) attente,
 	COALESCE(SUM(presents), 0) personnes, COALESCE(SUM(arrives), 0) arrives`;
 
@@ -97,29 +112,37 @@ const COLONNES = [
 	"cherche",
 ] as const;
 
-/** Crée l'événement si la formule le permet encore (contrôle et insertion en une requête). Un événement passé ne compte plus. */
-async function creer(c: C, e: Evenement): Promise<{ id: number; code: string } | null> {
-	return db()
-		.prepare(
-			`INSERT INTO evenements (utilisateur_id, code, ${COLONNES.join(", ")})
-		SELECT ?, ?, ${COLONNES.map(() => "?").join(", ")}
-		WHERE (SELECT COUNT(*) FROM evenements WHERE utilisateur_id = ? AND date >= ?) < ? RETURNING id, code`,
-		)
-		.bind(
-			moi(c).id,
-			jeton(10),
-			...COLONNES.map((k) => e[k]),
-			moi(c).id,
-			jour(),
-			limites(moi(c).formule).evenements,
-		)
-		.first<{ id: number; code: string }>();
+/** Ceux qui comptent dans la limite du compte : à venir, et sans paiement. */
+const COMPTES = `SELECT COUNT(*) FROM evenements WHERE utilisateur_id = ? AND date >= ?
+	AND NOT EXISTS (SELECT 1 FROM commandes WHERE evenement_id = evenements.id AND paye > 0)`;
+/** Crée l'événement et sa commande, si le compte n'en a pas déjà trop (contrôle et insertion en une requête). */
+async function creer(c: C, e: Evenement, nombre: number): Promise<string | null> {
+	const code = jeton(10),
+		pro = moi(c).formule === "pro";
+	const [r] = await db().batch([
+		db()
+			.prepare(
+				`INSERT INTO evenements (utilisateur_id, code, ${COLONNES.join(", ")})
+				SELECT ?, ?, ${COLONNES.map(() => "?").join(", ")} WHERE (${COMPTES}) < ?`,
+			)
+			.bind(
+				moi(c).id,
+				code,
+				...COLONNES.map((k) => e[k]),
+				moi(c).id,
+				jour(),
+				limites(moi(c).formule).evenements,
+			),
+		requeteCommande(code, nombre, pro),
+		...(pro ? [recopierDroits(code)] : []),
+	]);
+	return r.meta.changes ? code : null;
 }
 const refusEvenement = (c: C) => {
 	const n = limites(moi(c).formule).evenements;
 	message(
 		c,
-		`Votre formule permet ${n} événement${n > 1 ? "s" : ""} à venir. Supprimez-en un pour en créer un autre.`,
+		`Vous avez déjà ${n} événements à venir sans forfait payé. Supprimez-en un pour en créer un autre.`,
 		true,
 	);
 	return c.redirect("/evenements", 303);
@@ -128,6 +151,16 @@ const refusEvenement = (c: C) => {
 export const evenements = new Hono<Env>();
 evenements.use(exigerAcces);
 evenements.route("/:code/auxiliaires", auxiliaires);
+evenements.route("/:code/forfait", forfait);
+
+/** Une page que le forfait n'ouvre pas : on dit laquelle, et on mène aux forfaits. */
+function reserve(c: C, e: Gere, droit: Droit): Response | null {
+	if (peut(e, droit)) {
+		return null;
+	}
+	message(c, `« ${DROITS[droit]} » n'est pas compris dans votre forfait actuel.`, true);
+	return c.redirect(`/evenements/${e.code}/forfait`, 303);
+}
 
 /** Les cartons de ce compte, et ceux qu'on a confiés à cet appareil. */
 evenements.get("/", async (c) => {
@@ -155,6 +188,7 @@ evenements.post("/apercu", async (c) => {
 				code: texte(f, "code"),
 				photo_posee_le: Number(texte(f, "photo_posee_le")) || null,
 				photo_modele: texte(f, "photo_modele"),
+				droits: texte(f, "droits"),
 			}}
 		/>,
 	);
@@ -162,22 +196,33 @@ evenements.post("/apercu", async (c) => {
 
 evenements.get("/nouveau", exigerCompte, async (c) => {
 	const [aVenir, regles] = await db().batch([
-		db()
-			.prepare("SELECT COUNT(*) n FROM evenements WHERE utilisateur_id = ? AND date >= ?")
-			.bind(moi(c).id, jour()),
-		requeteReglages(),
+		db().prepare(`SELECT (${COMPTES}) n`).bind(moi(c).id, jour()),
+		requeteForfaits(),
 	]);
 	if ((aVenir.results[0] as { n: number }).n >= limites(moi(c).formule).evenements) {
 		return refusEvenement(c);
 	}
 	const modele = lireExemple(c.req.query("comme")),
-		r = reglages(regles);
+		grille = forfaits(regles),
+		nombre = lireNombre(c.req.query("invites") ?? "") ?? undefined,
+		offert = moi(c).formule === "pro";
 	return afficher(
 		c,
 		modele ? (
-			<Editeur e={recreer(modele)} r={r} modele={modele} />
+			<Editeur
+				e={recreer(modele)}
+				grille={grille}
+				nombre={nombre}
+				offert={offert}
+				modele={modele}
+			/>
 		) : (
-			<Editeur e={exemple({ titre: "", lieu: "" })} r={r} />
+			<Editeur
+				e={exemple({ titre: "", lieu: "" })}
+				grille={grille}
+				nombre={nombre}
+				offert={offert}
+			/>
 		),
 	);
 });
@@ -186,8 +231,8 @@ evenements.get("/:code/modifier", async (c) => {
 	const {
 		e,
 		autres: [regles],
-	} = await lireGere(c, requeteReglages());
-	return e ? afficher(c, <Editeur e={e} r={reglages(regles)} />) : c.notFound();
+	} = await lireGere(c, requeteForfaits());
+	return e ? afficher(c, <Editeur e={e} grille={forfaits(regles)} />) : c.notFound();
 });
 evenements.post("/:code/modifier", async (c) => {
 	const e = await monEvenement(c);
@@ -203,16 +248,29 @@ async function enregistrer(c: C, ancien: Gere | null) {
 			code: ancien.code,
 			publie: ancien.publie,
 			photo_demandee_le: ancien.photo_demandee_le,
-			photo_payee_le: ancien.photo_payee_le,
 			photo_posee_le: ancien.photo_posee_le,
 			photo_modele: ancien.photo_modele,
+			capacite: ancien.capacite,
+			droits: ancien.droits,
 			modifie_le: Number(texte(f, "version")) || ancien.modifie_le,
 		});
+	}
+	const offert = !ancien && moi(c).formule === "pro",
+		nombre = ancien || offert ? 1 : lireNombre(texte(f, "nombre"));
+	if (!nombre) {
+		erreurs["nombre"] = "Indiquez combien de personnes vous invitez, vous pourrez le changer.";
 	}
 	if (Object.keys(erreurs).length) {
 		return afficher(
 			c,
-			<Editeur e={e} r={await lireReglages()} erreurs={erreurs} photo={!!texte(f, "photo")} />,
+			<Editeur
+				e={e}
+				grille={await lireGrille()}
+				nombre={nombre ?? undefined}
+				offert={offert}
+				erreurs={erreurs}
+				photo={!!texte(f, "photo")}
+			/>,
 			422,
 		);
 	}
@@ -222,18 +280,18 @@ async function enregistrer(c: C, ancien: Gere | null) {
 		e.modifie_le = ancien.modifie_le;
 		return afficher(
 			c,
-			<Editeur e={e} r={await lireReglages()} autre={autre || ancien.createur} />,
+			<Editeur e={e} grille={await lireGrille()} autre={autre || ancien.createur} />,
 			409,
 		);
 	}
 	e.modifie_le = Date.now();
 	if (ancien) {
-		// Repousser un événement passé le fait compter de nouveau dans la formule.
+		// Repousser un événement passé le fait compter de nouveau dans la limite du compte.
 		const max = limites(ancien.formule).evenements;
 		const r = await db()
 			.prepare(
 				`UPDATE evenements SET ${COLONNES.map((k) => `${k} = ?`).join(", ")} WHERE id = ? AND (date >= ? OR ? < ?
-				OR (SELECT COUNT(*) FROM evenements WHERE utilisateur_id = ? AND date >= ?) < ?)`,
+				OR (${COMPTES}) < ?)`,
 			)
 			.bind(
 				...COLONNES.map((k) => e[k]),
@@ -247,21 +305,26 @@ async function enregistrer(c: C, ancien: Gere | null) {
 			)
 			.run();
 		if (!r.meta.changes) {
-			const date = `Limite atteinte : ${laFormule(ancien)} permet ${max} événement${max > 1 ? "s" : ""} à venir.`;
-			return afficher(c, <Editeur e={e} r={await lireReglages()} erreurs={{ date }} />, 422);
+			const date = `Limite atteinte : ${max} événements à venir sans forfait payé.`;
+			return afficher(c, <Editeur e={e} grille={await lireGrille()} erreurs={{ date }} />, 422);
 		}
 		await noter(ancien, "carton", { le: e.modifie_le });
 	} else {
-		const cree = await creer(c, e);
-		if (!cree) {
+		// La photo demande un forfait payant : le nombre d'invités monte au minimum du premier qui la comprend.
+		const premier = texte(f, "photo") ? premierAvec(await lireGrille(), "photo") : null,
+			code = await creer(c, e, Math.max(nombre!, premier && !offert ? premier.min : 1));
+		if (!code) {
 			return refusEvenement(c);
 		}
-		Object.assign(e, cree);
+		e.code = code;
 	}
 	message(c, "Carton enregistré.");
-	// Un carton neuf, ou la fenêtre de l'option : la page de la photo vient ensuite.
-	const suite = !ancien || texte(f, "photo") ? "/fichiers" : "";
-	return c.redirect(`/evenements/${e.code}${suite}`, 303);
+	if (!ancien && !offert) {
+		// La commande vient avant tout le reste, sauf si le forfait gratuit suffit.
+		const gratuit = nombre! <= e.capacite && !texte(f, "photo");
+		return c.redirect(`/evenements/${e.code}${gratuit ? "" : "/forfait"}`, 303);
+	}
+	return c.redirect(`/evenements/${e.code}${texte(f, "photo") ? "/fichiers" : ""}`, 303);
 }
 
 /** Ce qui sert à créer le carton. Aucun fichier de client ne passe par le site : il les envoie sur WhatsApp. */
@@ -270,31 +333,37 @@ evenements.get("/:code/fichiers", async (c) => {
 	if (!e) {
 		return c.notFound();
 	}
-	return afficher(
-		c,
-		cleAffiche(e.modele) ? (
-			<PagePhoto e={e} r={await lireReglages()} />
-		) : (
-			<Fichiers e={e} lien={lienWhatsapp(env.WHATSAPP, messageFichiers(e))} />
-		),
-	);
+	return reserve(c, e, "photo") ?? afficher(c, <PagePhoto e={e} d={await lireDossier(e.id)} />);
 });
 
-/** L'option photo : la demande est notée pour l'administration, puis WhatsApp s'ouvre avec le message prêt. */
+/** La photo du client : sa demande est notée pour l'administration, puis WhatsApp s'ouvre avec le message prêt. */
 evenements.post("/:code/photo", async (c) => {
 	const e = await monEvenement(c);
-	if (!e || !cleAffiche(e.modele)) {
+	if (!e) {
 		return c.notFound();
 	}
-	const r = await lireReglages();
-	if (!etatPhoto(e)) {
-		await db()
-			.prepare("UPDATE evenements SET photo_demandee_le = ? WHERE id = ?")
-			.bind(Date.now(), e.id)
-			.run();
+	const refus = reserve(c, e, "photo");
+	if (refus) {
+		return refus;
+	}
+	const { commande } = await lireDossier(e.id);
+	if (!etatPhoto(e) || !commande.production) {
+		await db().batch([
+			db()
+				.prepare(
+					"UPDATE evenements SET photo_demandee_le = COALESCE(photo_demandee_le, ?) WHERE id = ?",
+				)
+				.bind(Date.now(), e.id),
+			...(commande.production ? [] : changerProduction(commande.id, "attente", acteur(e))),
+		]);
 		await noter(e, "photo");
 	}
-	const texteMessage = messagePhoto(e, nomModele(e.modele), r.prix_photo);
+	const texteMessage = messagePhoto(
+		e,
+		numero(commande),
+		cleAffiche(e.modele) ? nomModele(e.modele) : "",
+		contenuDe(commande).photos,
+	);
 	return c.redirect(lienWhatsapp(env.WHATSAPP, texteMessage), 303);
 });
 
@@ -345,8 +414,8 @@ evenements.get("/:code", async (c) => {
 	const q = recherche(c),
 		filtre = c.req.query("filtre") ?? "";
 	const l = await pageInvites(c, q, FILTRES.get(filtre) ?? "1");
-	// Le prix n'est lu que si la fenêtre de l'option peut s'ouvrir.
-	const offre = l && cleAffiche(l.e.modele) && !etatPhoto(l.e) ? await lireReglages() : null;
+	// Les forfaits ne sont lus que si la fenêtre qui les présente peut s'ouvrir.
+	const offre = l && cleAffiche(l.e.modele) && !peut(l.e, "photo") ? await lireGrille() : null;
 	return l
 		? afficher(
 				c,
@@ -356,7 +425,7 @@ evenements.get("/:code", async (c) => {
 					q={q}
 					filtre={filtre}
 					origine={new URL(c.req.url).origin}
-					reste={limites(l.e.formule).invites - l.s.total}
+					reste={l.e.capacite - l.s.inscrits}
 					apercuPerime={l.e.version_apercu !== l.e.modifie_le}
 				/>,
 			)
@@ -403,21 +472,29 @@ evenements.post("/:code/dupliquer", async (c) => {
 	if (!e) {
 		return c.notFound();
 	}
-	const copie = await creer(c, {
-		...e,
-		titre: `${e.titre.slice(0, 51)} (copie)`,
-		modifie_le: Date.now(),
-	});
+	const { commande } = await lireDossier(e.id);
+	const copie = await creer(
+		c,
+		{ ...e, titre: `${e.titre.slice(0, 51)} (copie)`, modifie_le: Date.now() },
+		commande.nombre_invites,
+	);
 	if (!copie) {
 		return refusEvenement(c);
 	}
-	message(c, "Copie créée, sans les invités.");
-	return c.redirect(`/evenements/${copie.code}/modifier`, 303);
+	message(c, "Copie créée, sans les invités ni le forfait payé.");
+	return c.redirect(`/evenements/${copie}/modifier`, 303);
 });
 
 evenements.get("/:code/supprimer", async (c) => {
 	const e = await monEvenement(c);
-	return e ? afficher(c, <Confirmer e={e} invites={await nombreInvites(e.id)} />) : c.notFound();
+	if (!e) {
+		return c.notFound();
+	}
+	const { commande } = await lireDossier(e.id);
+	return afficher(
+		c,
+		<Confirmer e={e} invites={await nombreInvites(e.id)} paye={commande.paye > 0} />,
+	);
 });
 evenements.post("/:code/supprimer", async (c) => {
 	const e = await monEvenement(c);
@@ -434,11 +511,14 @@ evenements.post("/:code/supprimer", async (c) => {
 		message(c, `« ${e.titre} » est supprimé. ${e.createur} peut encore le restaurer.`);
 		return c.redirect("/", 303);
 	}
-	await db().batch(
-		["apercus", "photos", "invites", "auxiliaires", "journal"]
-			.map((t) => db().prepare(`DELETE FROM ${t} WHERE evenement_id = ?`).bind(e.id))
-			.concat(db().prepare("DELETE FROM evenements WHERE id = ?").bind(e.id)),
-	);
+	await db().batch([
+		// La commande reste, avec ses paiements : c'est la trace comptable. Elle garde le titre.
+		db().prepare("UPDATE commandes SET titre = ? WHERE evenement_id = ?").bind(e.titre, e.id),
+		...["apercus", "photos", "invites", "auxiliaires", "journal"].map((t) =>
+			db().prepare(`DELETE FROM ${t} WHERE evenement_id = ?`).bind(e.id),
+		),
+		db().prepare("DELETE FROM evenements WHERE id = ?").bind(e.id),
+	]);
 	message(c, "Événement supprimé.");
 	return c.redirect("/evenements", 303);
 });
@@ -454,7 +534,31 @@ evenements.post("/:code/restaurer", async (c) => {
 
 // ---------- Invités ----------
 
-const CHAMPS_INVITE = "evenement_id, jeton, nom, telephone, places, numero_table, cherche";
+const CHAMPS_INVITE =
+	"evenement_id, jeton, nom, telephone, places, numero_table, cherche, cle_nom, cle_tel";
+
+/** Le nom de qui, dans la liste, est la même personne : même numéro, ou même nom quand l'un des deux n'a pas de numéro. */
+export const doublon = (id: number, i: Pick<SaisieInvite, "cle_nom" | "cle_tel">, sauf = 0) =>
+	db()
+		.prepare(
+			`SELECT nom FROM invites WHERE evenement_id = ?1 AND id <> ?4 AND ((?3 <> '' AND cle_tel = ?3)
+			OR (cle_nom = ?2 AND (cle_tel = '' OR ?3 = ''))) LIMIT 1`,
+		)
+		.bind(id, i.cle_nom, i.cle_tel, sauf)
+		.first<string>("nom");
+
+/** Ce qu'il faudrait pour accueillir ce nombre de personnes : le forfait suivant et son complément. */
+async function depassement(e: Gere, personnes: number): Promise<Depasse> {
+	const d = await lireDossier(e.id);
+	return {
+		commande: d.commande,
+		personnes,
+		bilan: bilan({ ...d.commande, nombre_invites: personnes }, d.grille, d.r.acompte),
+	};
+}
+/** Les accompagnateurs sur une même invitation sont réservés au forfait qui les gère. */
+const SEUL =
+	"Votre forfait prévoit une personne par invitation : ajoutez chaque accompagnateur à part.";
 /** L'événement et l'invité de l'adresse, désigné par son numéro ou par le jeton de son lien. */
 async function monInvite(c: C, par: "id" | "jeton"): Promise<{ e: Gere; i: Invite } | null> {
 	const {
@@ -472,12 +576,16 @@ async function monInvite(c: C, par: "id" | "jeton"): Promise<{ e: Gere; i: Invit
 
 evenements.get("/:code/invites/ajouter", async (c) => {
 	const e = await monEvenement(c);
-	return e ? afficher(c, <FicheInvite e={e} />) : c.notFound();
+	return e ? (reserve(c, e, "liste") ?? afficher(c, <FicheInvite e={e} />)) : c.notFound();
 });
 evenements.post("/:code/invites/ajouter", async (c) => {
 	const e = await monEvenement(c);
 	if (!e) {
 		return c.notFound();
+	}
+	const refus = reserve(c, e, "liste");
+	if (refus) {
+		return refus;
 	}
 	const f = (await c.req.parseBody()) as Formulaire;
 	const { i, erreurs } = lireInvite(
@@ -485,11 +593,24 @@ evenements.post("/:code/invites/ajouter", async (c) => {
 		texte(f, "telephone"),
 		texte(f, "places"),
 		texte(f, "numero_table"),
+		e.indicatif,
 	);
+	let trop: Depasse | undefined;
+	if (i.places > 1 && !peut(e, "accompagnateurs")) {
+		erreurs["places"] = SEUL;
+	}
+	if (!Object.keys(erreurs).length) {
+		const deja = await doublon(e.id, i);
+		if (deja) {
+			erreurs["nom"] = `Cette personne est déjà dans la liste : ${deja}.`;
+		}
+	}
 	if (!Object.keys(erreurs).length) {
 		const r = await db()
 			.prepare(
-				`INSERT INTO invites (${CHAMPS_INVITE}) SELECT ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM invites WHERE evenement_id = ?) < ?`,
+				`INSERT INTO invites (${CHAMPS_INVITE}) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+				WHERE (SELECT COALESCE(SUM(places), 0) FROM invites WHERE evenement_id = ?1) + ?5
+					<= (SELECT capacite FROM evenements WHERE id = ?1)`,
 			)
 			.bind(
 				e.id,
@@ -499,8 +620,8 @@ evenements.post("/:code/invites/ajouter", async (c) => {
 				i.places,
 				i.numero_table,
 				i.cherche,
-				e.id,
-				limites(e.formule).invites,
+				i.cle_nom,
+				i.cle_tel,
 			)
 			.run();
 		if (r.meta.changes) {
@@ -511,48 +632,82 @@ evenements.post("/:code/invites/ajouter", async (c) => {
 				303,
 			);
 		}
-		erreurs["nom"] = `La limite d'invités de ${laFormule(e)} est atteinte.`;
+		trop = await depassement(e, (await stats(e.id).first<number>("inscrits"))! + i.places);
 	}
-	return afficher(c, <FicheInvite e={e} valeurs={i} erreurs={erreurs} />, 422);
+	return afficher(
+		c,
+		<FicheInvite e={e} valeurs={i} erreurs={erreurs} {...(trop ? { trop } : {})} />,
+		422,
+	);
 });
 
 evenements.get("/:code/invites/importer", async (c) => {
 	const e = await monEvenement(c);
-	return e ? afficher(c, <Importer e={e} />) : c.notFound();
+	return e ? (reserve(c, e, "import_export") ?? afficher(c, <Importer e={e} />)) : c.notFound();
 });
 evenements.post("/:code/invites/importer", async (c) => {
 	const e = await monEvenement(c);
 	if (!e) {
 		return c.notFound();
 	}
+	const refus = reserve(c, e, "import_export");
+	if (refus) {
+		return refus;
+	}
 	const brut = String((await c.req.parseBody())["liste"] ?? "").slice(0, 200_000);
-	const { invites, erreurs } = lireListe(brut);
-	const max = limites(e.formule).invites;
+	const { invites: lus, erreurs } = lireListe(brut, e.indicatif);
+	if (!peut(e, "accompagnateurs") && lus.some((i) => i.places > 1)) {
+		erreurs.push(SEUL);
+	}
+	let trop: Depasse | undefined;
 	if (!erreurs.length) {
+		// Une personne déjà dans la liste, ou écrite deux fois, n'est ajoutée qu'une fois.
+		const presents = new Presents();
+		const { results: deja } = await db()
+			.prepare("SELECT cle_nom, cle_tel FROM invites WHERE evenement_id = ?")
+			.bind(e.id)
+			.all<Pick<SaisieInvite, "cle_nom" | "cle_tel">>();
+		for (const i of deja) {
+			presents.ajouter(i);
+		}
+		const invites = lus.filter((i) => {
+				const nouveau = !presents.connait(i);
+				presents.ajouter(i);
+				return nouveau;
+			}),
+			personnes = invites.reduce((n, i) => n + i.places, 0),
+			doubles = lus.length - invites.length,
+			ecartes = doubles
+				? ` ${doubles} doublon${doubles > 1 ? "s" : ""} laissé${doubles > 1 ? "s" : ""} de côté.`
+				: "";
+		if (!invites.length) {
+			message(c, `Tous ces invités sont déjà dans la liste.`);
+			return c.redirect(`/evenements/${e.code}`, 303);
+		}
 		// Un seul paramètre JSON : D1 limite une requête à 100 paramètres.
 		const r = await db()
 			.prepare(
-				`INSERT INTO invites (${CHAMPS_INVITE}) SELECT ?1, value->>'jeton', value->>'nom', value->>'telephone', value->>'places', value->>'numero_table', value->>'cherche'
-				FROM json_each(?2) WHERE (SELECT COUNT(*) FROM invites WHERE evenement_id = ?1) + ?3 <= ?4`,
+				`INSERT INTO invites (${CHAMPS_INVITE}) SELECT ?1, value->>'jeton', value->>'nom', value->>'telephone', value->>'places', value->>'numero_table', value->>'cherche', value->>'cle_nom', value->>'cle_tel'
+				FROM json_each(?2) WHERE (SELECT COALESCE(SUM(places), 0) FROM invites WHERE evenement_id = ?1) + ?3
+					<= (SELECT capacite FROM evenements WHERE id = ?1)`,
 			)
-			.bind(
-				e.id,
-				JSON.stringify(invites.map((i) => ({ ...i, jeton: jeton(16) }))),
-				invites.length,
-				max,
-			)
+			.bind(e.id, JSON.stringify(invites.map((i) => ({ ...i, jeton: jeton(16) }))), personnes)
 			.run();
 		if (r.meta.changes) {
 			await noter(e, "ajout", { nombre: invites.length });
-			message(c, `${invites.length} invité${invites.length > 1 ? "s ajoutés" : " ajouté"}.`);
+			message(
+				c,
+				`${invites.length} invité${invites.length > 1 ? "s ajoutés" : " ajouté"}.${ecartes}`,
+			);
 			return c.redirect(`/evenements/${e.code}`, 303);
 		}
-		const reste = Math.max(0, max - (await nombreInvites(e.id)));
-		erreurs.push(
-			`Cette liste compte ${invites.length} invité${invites.length > 1 ? "s" : ""}, et ${laFormule(e)} n'en accepte plus${reste ? ` que ${reste}` : ""}.`,
-		);
+		trop = await depassement(e, (await stats(e.id).first<number>("inscrits"))! + personnes);
 	}
-	return afficher(c, <Importer e={e} brut={brut} erreurs={erreurs.slice(0, 10)} />, 422);
+	return afficher(
+		c,
+		<Importer e={e} brut={brut} erreurs={erreurs.slice(0, 10)} {...(trop ? { trop } : {})} />,
+		422,
+	);
 });
 
 /** Empêche Excel d'exécuter un texte saisi par un invité. */
@@ -576,6 +731,10 @@ evenements.get("/:code/invites/export.csv", async (c) => {
 	const e = await monEvenement(c);
 	if (!e) {
 		return c.notFound();
+	}
+	const refus = reserve(c, e, "import_export");
+	if (refus) {
+		return refus;
 	}
 	const lignes = await db()
 		.prepare(
@@ -612,6 +771,47 @@ evenements.get("/:code/invites/export.csv", async (c) => {
 	});
 });
 
+evenements.get("/:code/statistiques.csv", async (c) => {
+	const { e, autres } = await lireGere(
+		c,
+		db()
+			.prepare(`SELECT ${STATS} FROM invites i WHERE ${DE_CE_CARTON}`)
+			.bind(...cles(c)),
+	);
+	if (!e) {
+		return c.notFound();
+	}
+	const refus = reserve(c, e, "statistiques");
+	if (refus) {
+		return refus;
+	}
+	const lignes = tauxDe(autres[0].results[0] as Stats).map(
+		([nom, n, sur]) => `${nom};${n};${sur};${sur ? Math.round((n / sur) * 100) : 0}`,
+	);
+	return c.body(`\uFEFFMesure;Nombre;Sur;Pourcentage\r\n${lignes.join("\r\n")}\r\n`, 200, {
+		"Content-Type": "text/csv; charset=utf-8",
+		"Content-Disposition": `attachment; filename="statistiques-${e.code}.csv"`,
+	});
+});
+
+/** Le QR code de l'événement, à imprimer ou à afficher : il ouvre le carton commun. */
+evenements.get("/:code/qr.svg", async (c) => {
+	const e = await monEvenement(c);
+	if (!e) {
+		return c.notFound();
+	}
+	return (
+		reserve(c, e, "qr_evenement") ??
+		c.body(qrCode(new URL(`/i/${e.code}`, c.req.url).href), 200, {
+			"Content-Type": "image/svg+xml",
+			"Cache-Control": "private, max-age=3600",
+			...(c.req.query("telecharger") === undefined
+				? null
+				: { "Content-Disposition": `attachment; filename="qr-${e.code}.svg"` }),
+		})
+	);
+});
+
 evenements.get("/:code/invites/:id{[0-9]+}", async (c) => {
 	const m = await monInvite(c, "id");
 	return m ? afficher(c, <FicheInvite e={m.e} valeurs={m.i} id={m.i.id} />) : c.notFound();
@@ -628,7 +828,18 @@ evenements.post("/:code/invites/:id{[0-9]+}", async (c) => {
 		texte(f, "telephone"),
 		texte(f, "places"),
 		texte(f, "numero_table"),
+		e.indicatif,
 	);
+	let trop: Depasse | undefined;
+	if (i.places > Math.max(1, ancien.places) && !peut(e, "accompagnateurs")) {
+		erreurs["places"] = SEUL;
+	}
+	if (i.nom !== ancien.nom || i.telephone !== ancien.telephone) {
+		const deja = await doublon(e.id, i, ancien.id);
+		if (deja) {
+			erreurs["nom"] ??= `Cette personne est déjà dans la liste : ${deja}.`;
+		}
+	}
 	// « attente », « non » ou le nombre de personnes présentes. Laissée telle quelle dans le formulaire, la réponse
 	// reste celle de la base : l'invité a pu répondre entre-temps.
 	const actuelle = String(ancien.presents || ancien.reponse),
@@ -636,8 +847,8 @@ evenements.post("/:code/invites/:id{[0-9]+}", async (c) => {
 		choix = !saisie || saisie === texte(f, "reponse_vue") ? actuelle : saisie,
 		presents = Math.max(0, Math.min(Math.trunc(Number(choix)) || 0, i.places)),
 		reponse = presents ? "oui" : choix === "non" ? "non" : "attente";
-	if (Object.keys(erreurs).length) {
-		return afficher(
+	const refuser = () =>
+		afficher(
 			c,
 			<FicheInvite
 				e={e}
@@ -645,14 +856,19 @@ evenements.post("/:code/invites/:id{[0-9]+}", async (c) => {
 				reponseVue={actuelle}
 				id={ancien.id}
 				erreurs={erreurs}
+				{...(trop ? { trop } : {})}
 			/>,
 			422,
 		);
+	if (Object.keys(erreurs).length) {
+		return refuser();
 	}
-	await db()
+	const r = await db()
 		.prepare(
 			`UPDATE invites SET nom = ?1, telephone = ?2, places = ?3, numero_table = ?4, cherche = ?9, arrives = MIN(arrives, ?3),
-			repondu_le = CASE WHEN reponse = ?5 AND presents = ?6 THEN repondu_le ELSE ?7 END, reponse = ?5, presents = ?6 WHERE id = ?8`,
+			repondu_le = CASE WHEN reponse = ?5 AND presents = ?6 THEN repondu_le ELSE ?7 END, reponse = ?5, presents = ?6,
+			cle_nom = ?10, cle_tel = ?11 WHERE id = ?8 AND (?3 <= places OR ?3 +
+			(SELECT COALESCE(SUM(places), 0) FROM invites WHERE evenement_id = ?12 AND id <> ?8) <= (SELECT capacite FROM evenements WHERE id = ?12))`,
 		)
 		.bind(
 			i.nom,
@@ -664,8 +880,16 @@ evenements.post("/:code/invites/:id{[0-9]+}", async (c) => {
 			reponse === "attente" ? null : Date.now(),
 			ancien.id,
 			i.cherche,
+			i.cle_nom,
+			i.cle_tel,
+			e.id,
 		)
 		.run();
+	if (!r.meta.changes) {
+		const inscrits = (await stats(e.id).first<number>("inscrits"))!;
+		trop = await depassement(e, inscrits - ancien.places + i.places);
+		return refuser();
+	}
 	await noter(e, "modif", { noms: i.nom });
 	message(c, `${i.nom} : enregistré.`);
 	return c.redirect(`/evenements/${e.code}`, 303);
@@ -709,7 +933,7 @@ evenements.post("/:code/invites/:id{[0-9]+}/envoyer", async (c) => {
 evenements.get("/:code/entree", async (c) => {
 	const q = recherche(c),
 		l = await pageInvites(c, q, q ? "1" : "(reponse = 'oui' OR arrives > 0)");
-	return l ? afficher(c, <Porte {...l} q={q} />) : c.notFound();
+	return l ? (reserve(c, l.e, "entree") ?? afficher(c, <Porte {...l} q={q} />)) : c.notFound();
 });
 
 /** Ouverte par le QR code de l'invité, scanné avec l'appareil photo de l'organisateur. */
@@ -719,6 +943,10 @@ entree.get("/:code/:jeton", async (c) => {
 	const m = await monInvite(c, "jeton");
 	if (!m) {
 		return c.notFound();
+	}
+	const refus = reserve(c, m.e, "entree");
+	if (refus) {
+		return refus;
 	}
 	const { e, i } = m;
 	const heure = i.arrive_le
@@ -734,6 +962,10 @@ entree.post("/:code/:jeton", async (c) => {
 	const m = await monInvite(c, "jeton");
 	if (!m) {
 		return c.notFound();
+	}
+	const refus = reserve(c, m.e, "entree");
+	if (refus) {
+		return refus;
 	}
 	const { e, i } = m;
 	const n = Number(texte((await c.req.parseBody()) as Formulaire, "arrives") || Number.NaN);

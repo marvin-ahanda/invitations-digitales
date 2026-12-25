@@ -216,3 +216,17 @@
 	color: var(--accent);
 	margin-top: 3.2cqw;
 }
+/* Le nom du site, sur les cartons gratuits. Mêmes mesures que public/js/image.js. */
+.carte .filigrane {
+	position: absolute;
+	bottom: 2.4cqw;
+	left: 50%;
+	padding: 0.9cqw 2.6cqw;
+	border-radius: 99px;
+	background: rgb(16 32 27 / 0.72);
+	color: #fff;
+	font:
+		600 2.9cqw/1.2 system-ui,
+		sans-serif;
+	transform: translateX(-50%);
+}

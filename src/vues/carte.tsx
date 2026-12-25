@@ -1,4 +1,7 @@
+import { env } from "cloudflare:workers";
 import { Affiche } from "../affiches/index.tsx";
+import { ContexteMarque } from "../affiches/pieces.tsx";
+import { peut } from "../forfaits.ts";
 import { dateLongue, etatPhoto, heureLongue, occasion } from "../modele.ts";
 import type { Evenement } from "../modele.ts";
 import { AFFICHES, cleAffiche, imageFond, lireDecor, lireModele, tailleTitre } from "../themes.ts";
@@ -47,7 +50,9 @@ export function Carte({
 				data-image={mini ? undefined : JSON.stringify({ carre: AFFICHES[cle].carre })}
 				style={styleTheme(e.modele)}
 			>
-				<Affiche e={e} cle={cle} {...(invite ? { invite } : {})} {...(photo ? { photo } : {})} />
+				<ContexteMarque.Provider value={!peut(e, "sans_filigrane")}>
+					<Affiche e={e} cle={cle} {...(invite ? { invite } : {})} {...(photo ? { photo } : {})} />
+				</ContexteMarque.Provider>
 			</article>
 		);
 	}
@@ -74,6 +79,7 @@ export function Carte({
 		lieu: e.lieu,
 		code: e.code,
 		invite: invite ?? "",
+		filigrane: peut(e, "sans_filigrane") ? "" : env.NOM_SITE,
 	};
 	return (
 		<article
@@ -90,6 +96,7 @@ export function Carte({
 				<p class="lieu">{e.lieu}</p>
 				{invite && <p class="pour">Pour {invite}</p>}
 			</div>
+			{donnees.filigrane && <p class="filigrane">{donnees.filigrane}</p>}
 		</article>
 	);
 }

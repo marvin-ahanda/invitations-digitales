@@ -1,4 +1,5 @@
 /** Pièces communes aux affiches. Toutes les mesures sont dans le repère du carton : 1080 × 1920. */
+import { createContext, useContext } from "hono/jsx";
 import type { Child, FC } from "hono/jsx";
 import { CHASSES } from "./chasses.ts";
 import type { Donnees } from "./donnees.ts";
@@ -554,6 +555,8 @@ export const NOM_TRACE = {
 	trace:
 		"M47 2Q38 2 30 -2Q22 -5 17 -10Q11 -16 7 -24Q4 -31 4 -40Q4 -49 7 -56Q11 -64 17 -70Q22 -75 30 -78Q38 -82 47 -82Q54 -82 61 -79Q68 -77 74 -73L68 -50Q64 -55 59 -58Q54 -61 48 -61Q43 -61 40 -60Q36 -58 33 -55Q30 -52 28 -48Q27 -44 27 -40Q27 -36 28 -32Q30 -28 33 -25Q36 -22 40 -20Q43 -19 48 -19Q54 -19 59 -22Q64 -25 68 -30L74 -7Q68 -3 61 -1Q54 2 47 2ZM101 1Q95 1 91 -1Q86 -3 82 -7Q78 -11 76 -16Q74 -21 74 -27Q74 -33 76 -38Q78 -44 82 -48Q86 -52 91 -54Q95 -56 101 -56Q106 -56 110 -54Q114 -53 117 -50V-55H133V0H117V-5Q114 -2 110 0Q106 1 101 1ZM103 -16Q107 -16 109 -17Q112 -19 113 -22Q115 -24 115 -27Q115 -31 113 -33Q112 -36 109 -37Q107 -39 103 -39Q100 -39 98 -37Q95 -36 94 -33Q92 -31 92 -27Q92 -24 94 -22Q95 -19 98 -17Q100 -16 103 -16ZM138 0V-55H155V-47Q158 -51 162 -53Q165 -55 170 -55L175 -38Q174 -38 173 -39Q171 -39 170 -39Q167 -39 164 -37Q161 -35 159 -32Q158 -29 158 -24V0ZM181 0V-39H172V-55H181V-72H200V-55H209V-39H200V0ZM238 2Q232 2 227 0Q221 -3 217 -7Q213 -11 211 -16Q209 -21 209 -27Q209 -33 211 -39Q213 -44 217 -48Q221 -52 227 -54Q232 -56 238 -56Q245 -56 250 -54Q256 -52 260 -48Q264 -44 266 -39Q268 -33 268 -27Q268 -21 266 -16Q264 -11 260 -7Q256 -3 250 0Q245 2 238 2ZM238 -16Q242 -16 244 -17Q247 -19 248 -22Q250 -24 250 -27Q250 -31 248 -33Q247 -36 244 -37Q242 -39 238 -39Q235 -39 233 -37Q230 -36 229 -33Q227 -31 227 -27Q227 -24 229 -22Q230 -19 233 -17Q235 -16 238 -16ZM271 0V-55H288V-49Q291 -53 295 -55Q299 -56 304 -56Q310 -56 315 -54Q320 -51 323 -46Q326 -41 326 -33V0H307V-31Q307 -34 305 -37Q302 -39 299 -39Q297 -39 295 -38Q293 -37 292 -35Q291 -34 291 -31V0Z",
 };
+/** La signature de la plateforme est le filigrane des cartons gratuits : un forfait payé la retire. */
+export const ContexteMarque = createContext(true);
 /** La signature de la plateforme, centrée sur x. */
 export const Marque = ({
 	x,
@@ -569,6 +572,9 @@ export const Marque = ({
 	/** Vrai sur un fond clair. */
 	sombre?: boolean;
 }) => {
+	if (!useContext(ContexteMarque)) {
+		return null;
+	}
 	const k = h / 24,
 		lettres = (h * 1.36) / 100,
 		large = 34 * k + h * 0.42 + NOM_TRACE.large * lettres;

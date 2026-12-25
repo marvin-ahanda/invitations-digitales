@@ -229,17 +229,20 @@ describe("un auxiliaire gère le carton", () => {
 		]);
 	});
 
-	it("dans la formule du créateur, pas dans la sienne", async () => {
+	it("dans le forfait du carton, pas dans le sien", async () => {
 		const n = await organisateur(),
-			code = await creer(n),
+			code = await creer(n, {}, true, "essentiel"),
 			lien = await confier(n, code),
 			pro = await organisateur("pro");
 		await pro.envoyer(lien);
-		const liste = Array.from({ length: 51 }, (_, k) => `Invité ${k}`).join("\n");
-		const r = await pro.envoyer(`/evenements/${code}/invites/importer`, { liste });
-		expect(r.status).toBe(422);
-		expect(await r.text()).toContain("51 invités, et la formule n&#39;en accepte plus que 50.");
-		expect(await invites(code)).toHaveLength(0);
+		const liste = Array.from({ length: 80 }, (_, k) => `Invité ${k}`).join("\n");
+		const base = `/evenements/${code}`;
+		const r = await pro.envoyer(`${base}/invites/importer`, { liste });
+		expect(r.headers.get("Location")).toBe(`${base}/forfait`);
+		await pro.envoyer(`${base}/invites/ajouter`, { nom: "Awa", places: "1" });
+		expect(await invites(code)).toHaveLength(1);
+		// Il peut aussi suivre et régler la commande.
+		expect(await pro.lire(`${base}/forfait`)).toContain("Forfait Essentiel");
 	});
 
 	it("retrouve ses propres cartons et ceux qu'on lui confie", async () => {
@@ -510,14 +513,16 @@ describe("à plusieurs", () => {
 		expect((await invites(code))[0]).toMatchObject({ reponse: "non", presents: 0 });
 	});
 
-	it("la date repoussée reste dans la formule du créateur", async () => {
+	it("la date repoussée reste dans la limite du compte du créateur", async () => {
 		const n = await organisateur(),
 			passe = await creer(n, { date: jour(-3) }),
 			a = await auxiliaire(n, passe);
-		await creer(n);
+		for (let k = 0; k < 10; k++) {
+			await creer(n, {}, false, "decouverte");
+		}
 		const r = await a.envoyer(`/evenements/${passe}/modifier`, carton({ date: jour(9) }));
 		expect(r.status).toBe(422);
-		expect(await r.text()).toContain("Limite atteinte : la formule permet 1 événement à venir.");
+		expect(await r.text()).toContain("Limite atteinte : 10 événements à venir");
 	});
 
 	it("supprimer le carton efface aussi l'équipe et son journal", async () => {

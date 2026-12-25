@@ -1,0 +1,572 @@
+/** Les forfaits : page des tarifs, comparaison, calcul selon le nombre d'invités, et commande d'un carton. */
+import { env } from "cloudflare:workers";
+import type { Gere } from "../acces.ts";
+import type { Dossier, Entree } from "../commandes.ts";
+import {
+	bilan,
+	contenuDe,
+	DROITS,
+	fcfa,
+	NATURES,
+	nombreLisible,
+	numero,
+	PAIEMENTS,
+	peut,
+	premierAvec,
+	prixLisible,
+	TOUS_DROITS,
+} from "../forfaits.ts";
+import type { Bilan, Commande, Forfait, Nature, Offre, Transaction } from "../forfaits.ts";
+import { dateLongue, jour, lienWhatsapp, messageCommande } from "../modele.ts";
+import { Champ, Page } from "./page.tsx";
+
+const invites = (n: number) => `${nombreLisible(n)}\u00A0invité${n > 1 ? "s" : ""}`;
+const UNIQUE = "Paiement unique, sans abonnement";
+const demanderDevis = (texte: string) => lienWhatsapp(env.WHATSAPP, texte);
+const DEVIS = "Bonjour, j'organise un événement de plus de 1 000 invités et je souhaite un devis.";
+
+const Points = ({ f }: { f: Pick<Offre, "contenu"> }) => (
+	<ul class="inclus">
+		{f.contenu.points.map((p) => (
+			<li>{p}</li>
+		))}
+	</ul>
+);
+
+/**
+ * Le récapitulatif de chaque forfait, écrit d'avance : public/js/forfait.js montre celui qui correspond au nombre
+ * saisi. Le serveur refait le calcul à l'enregistrement et avant tout paiement.
+ */
+export function Recapitulatifs({ grille, nombre }: { grille: Array<Forfait>; nombre?: number }) {
+	const actifs = grille.filter((f) => f.actif),
+		bon = (f: Forfait) => !!nombre && nombre >= f.min && nombre <= f.capacite;
+	return (
+		<div class="recaps" aria-live="polite">
+			{actifs.map((f) => (
+				<div class="recap" data-min={f.min} data-max={f.capacite} hidden={!bon(f)}>
+					<p class="recap-nom">
+						Forfait {f.nom} <b>{prixLisible(f.prix)}</b>
+					</p>
+					<Points f={f} />
+					<dl>
+						<div>
+							<dt>Nombre d'invités</dt>
+							<dd data-nombre>{nombre ? nombreLisible(nombre) : ""}</dd>
+						</div>
+						<div>
+							<dt>Invités autorisés</dt>
+							<dd>jusqu'à {nombreLisible(f.capacite)}</dd>
+						</div>
+						<div>
+							<dt>Prix du forfait</dt>
+							<dd>{prixLisible(f.prix)}</dd>
+						</div>
+						<div class="total">
+							<dt>Total à payer</dt>
+							<dd>{fcfa(f.prix)}</dd>
+						</div>
+					</dl>
+					<small>{f.prix ? `${UNIQUE}.` : "Rien à payer."}</small>
+				</div>
+			))}
+			<div class="recap" data-devis hidden={!nombre || actifs.some(bon)}>
+				<p class="recap-nom">Devis personnalisé</p>
+				<p>Pour ce nombre d'invités, nous préparons une offre sur mesure.</p>
+				<a
+					class="bouton second"
+					href={demanderDevis(DEVIS)}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					Demander un devis personnalisé
+				</a>
+			</div>
+		</div>
+	);
+}
+
+const ChampNombre = ({ nombre, erreur }: { nombre?: number; erreur?: string }) => (
+	<Champ
+		nom="nombre"
+		label="Nombre d'invités"
+		type="number"
+		inputmode="numeric"
+		min={1}
+		max={100_000}
+		value={nombre}
+		erreur={erreur}
+		required
+		data-calcul=""
+		aide="Comptez chaque personne, accompagnateurs compris."
+	/>
+);
+
+/** Dans le formulaire d'un nouveau carton. */
+export const ChoixForfait = ({
+	grille,
+	nombre,
+	erreur,
+}: {
+	grille: Array<Forfait>;
+	nombre?: number;
+	erreur?: string;
+}) => (
+	<fieldset class="forfait-choix">
+		<legend>Vos invités et votre forfait</legend>
+		<ChampNombre {...(nombre ? { nombre } : {})} {...(erreur ? { erreur } : {})} />
+		<Recapitulatifs grille={grille} {...(nombre ? { nombre } : {})} />
+	</fieldset>
+);
+
+/** Mis en avant dans la page des tarifs. */
+const POPULAIRE = "premium";
+const vers = (connecte: boolean, f: Forfait) => {
+	const adresse = `/evenements/nouveau?invites=${f.capacite}`;
+	return connecte ? adresse : `/compte/inscription?suite=${encodeURIComponent(adresse)}`;
+};
+
+export const PageTarifs = ({ grille, connecte }: { grille: Array<Forfait>; connecte: boolean }) => (
+	<Page titre="Tarifs" scripts={["forfait"]}>
+		<section class="contenu tarifs">
+			<div class="tarifs-tete">
+				<h1>Un prix par événement. C'est tout.</h1>
+				<p>Le forfait suit le nombre d'invités. {UNIQUE}.</p>
+			</div>
+			<ul class="grille-tarifs">
+				{grille.map((f) => (
+					<li class={f.code === POPULAIRE ? "populaire" : undefined}>
+						{f.code === POPULAIRE && <p class="ruban">Le plus populaire</p>}
+						<h2>{f.nom}</h2>
+						<p class="prix">
+							{f.prix ? (
+								<>
+									{nombreLisible(f.prix)} <small>FCFA</small>
+								</>
+							) : (
+								"Gratuit"
+							)}
+						</p>
+						<p class="capacite">Jusqu'à {invites(f.capacite)}</p>
+						<a class={f.code === POPULAIRE ? "bouton" : "bouton second"} href={vers(connecte, f)}>
+							{f.prix ? `Choisir ${f.nom}` : "Commencer gratuitement"}
+						</a>
+						<Points f={f} />
+					</li>
+				))}
+			</ul>
+			<div class="etat">
+				<p>
+					<strong>Plus de {invites(Math.max(...grille.map((f) => f.capacite)))}&nbsp;?</strong> Nous
+					préparons une offre sur mesure.
+				</p>
+				<a href={demanderDevis(DEVIS)} target="_blank" rel="noopener noreferrer">
+					Demander un devis personnalisé
+				</a>
+			</div>
+			<div class="calcul">
+				<div>
+					<h2>Quel forfait pour vous&nbsp;?</h2>
+					<ChampNombre nombre={100} />
+					<a class="bouton second" href="/tarifs/comparer">
+						Comparer les forfaits en détail
+					</a>
+				</div>
+				<Recapitulatifs grille={grille} nombre={100} />
+			</div>
+		</section>
+	</Page>
+);
+
+export const PageComparer = ({
+	grille,
+	connecte,
+}: {
+	grille: Array<Forfait>;
+	connecte: boolean;
+}) => {
+	const lignes: Array<[string, (f: Forfait) => string | boolean]> = [
+		["Prix par événement", (f) => prixLisible(f.prix)],
+		["Invités", (f) => `${nombreLisible(f.min)} à ${nombreLisible(f.capacite)}`],
+		["Modèles, textes et ouvertures", () => true],
+		["Partage par lien et WhatsApp", () => true],
+		["Photos sur le carton", (f) => (f.contenu.photos ? String(f.contenu.photos) : false)],
+		[
+			"Corrections du montage",
+			(f) => (f.contenu.corrections ? String(f.contenu.corrections) : false),
+		],
+		...TOUS_DROITS.filter((d) => d !== "photo").map((d): [string, (f: Forfait) => boolean] => [
+			DROITS[d],
+			(f) => f.contenu.droits.includes(d),
+		]),
+	];
+	return (
+		<Page titre="Comparer les forfaits">
+			<section class="contenu tarifs">
+				<div class="tarifs-tete">
+					<p class="retour">
+						<a href="/tarifs">Tarifs</a>
+					</p>
+					<h1>Comparer les forfaits</h1>
+				</div>
+				<div class="comparer" tabindex={0} role="region" aria-label="Comparaison des forfaits">
+					<table>
+						<thead>
+							<tr>
+								<td />
+								{grille.map((f) => (
+									<th scope="col" class={f.code === POPULAIRE ? "populaire" : undefined}>
+										{f.nom}
+									</th>
+								))}
+							</tr>
+						</thead>
+						<tbody>
+							{lignes.map(([nom, valeur]) => (
+								<tr>
+									<th scope="row">{nom}</th>
+									{grille.map((f) => {
+										const v = valeur(f);
+										return (
+											<td class={f.code === POPULAIRE ? "populaire" : undefined}>
+												{typeof v === "string" ? (
+													v
+												) : (
+													<span class={v ? "oui" : "non"}>{v ? "Oui" : "Non"}</span>
+												)}
+											</td>
+										);
+									})}
+								</tr>
+							))}
+							<tr>
+								<td />
+								{grille.map((f) => (
+									<td class={f.code === POPULAIRE ? "populaire" : undefined}>
+										<a href={vers(connecte, f)}>Choisir</a>
+									</td>
+								))}
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</Page>
+	);
+};
+
+export interface Depasse {
+	commande: Commande;
+	personnes: number;
+	bilan: Bilan;
+}
+/** La liste dépasserait le forfait : le suivant, son prix et ce qu'il reste à payer. Rien n'est débité sans accord. */
+export function Depassement({ e, trop }: { e: Gere; trop: Depasse }) {
+	const { commande: c, personnes, bilan: b } = trop,
+		complement = b.choix.find((x) => x.nature === "complement");
+	return (
+		<div class="message erreur depasse" role="alert">
+			<p>
+				<strong>
+					Votre forfait {c.forfait_nom} s'arrête à {invites(c.capacite)}.
+				</strong>{" "}
+				Avec cet ajout, votre liste compterait {nombreLisible(personnes)} personnes. Rien n'est
+				encore ajouté.
+			</p>
+			{b.cible ? (
+				<>
+					<p>
+						Le forfait <strong>{b.cible.nom}</strong> en accueille {nombreLisible(b.cible.capacite)}
+						, pour {fcfa(b.cible.prix)}.
+						{complement &&
+							` Vous avez déjà versé ${fcfa(c.paye)} : le complément est de ${fcfa(complement.montant)}.`}
+					</p>
+					<form method="post" action={`/evenements/${e.code}/forfait/nombre`}>
+						<input type="hidden" name="nombre" value={personnes} />
+						<button class="bouton petit">Voir le forfait {b.cible.nom}</button>
+					</form>
+				</>
+			) : (
+				<p>
+					<a href={`/evenements/${e.code}/forfait`}>Demandez un devis personnalisé</a> pour ce
+					nombre d'invités.
+				</p>
+			)}
+		</div>
+	);
+}
+
+const quand = (ms: number) => dateLongue(new Date(ms + 3_600_000).toISOString().slice(0, 10));
+const STATUTS: Record<Transaction["statut"], string> = {
+	pending: "En attente",
+	paid: "Reçu",
+	failed: "Échoué",
+	refunded: "Remboursé",
+	partially_refunded: "Remboursé en partie",
+};
+export const nomStatut = (t: Transaction) => STATUTS[t.statut];
+export const classePaiement = (c: Pick<Commande, "paiement">) =>
+	c.paiement === "paid" ? "etiquette-etat oui" : "etiquette-etat";
+/** Un forfait gratuit n'attend aucun paiement. */
+export const nomPaiement = (c: Pick<Commande, "paiement" | "prix">) =>
+	c.paiement === "unpaid" && !c.prix ? "Rien à payer" : PAIEMENTS[c.paiement];
+
+const VERBES: Record<Nature, string> = {
+	acompte: "Payer l'acompte",
+	total: "Tout payer",
+	solde: "Payer le solde",
+	complement: "Payer le complément",
+};
+
+export function PageForfait({
+	e,
+	d,
+	retour,
+	enLigne,
+}: {
+	e: Gere;
+	d: Dossier;
+	/** Le paiement dont le client revient. */
+	retour?: Transaction;
+	enLigne: boolean;
+}) {
+	const { commande: c, grille, r } = d,
+		b = bilan(c, grille, r.acompte),
+		base = `/evenements/${e.code}`,
+		attente = d.transactions.filter((t) => t.statut === "pending"),
+		photo = premierAvec(grille, "photo"),
+		changements = d.historique.filter((h) => h.action !== "Note"),
+		reste = c.capacite - d.inscrits;
+	return (
+		<Page titre="Forfait et paiement" scripts={["forfait"]}>
+			<section class="contenu commande chez-client">
+				<div>
+					<p class="retour">
+						<a href={base}>{e.titre}</a>
+					</p>
+					<h1>Forfait et paiement</h1>
+					<p>
+						Commande {numero(c)}{" "}
+						<span class={classePaiement(c)}>
+							{b.cible && c.paiement === "unpaid" ? PAIEMENTS.unpaid : nomPaiement(c)}
+						</span>
+					</p>
+					{retour && retour.statut !== "paid" && (
+						<p class={retour.statut === "failed" ? "message erreur" : "message"} role="status">
+							{retour.statut === "failed"
+								? "Le paiement n'a pas abouti. Votre forfait n'a pas changé : vous pouvez réessayer."
+								: "Nous attendons la confirmation de votre paiement. Rechargez cette page dans une minute."}
+						</p>
+					)}
+					{retour?.statut === "paid" && (
+						<p class="message" role="status">
+							Paiement de {fcfa(retour.montant)} reçu, merci !
+						</p>
+					)}
+					<dl class="chiffres">
+						<div>
+							<dt>Personnes dans la liste</dt>
+							<dd>
+								{nombreLisible(d.inscrits)}
+								<small> / {nombreLisible(c.capacite)}</small>
+							</dd>
+						</div>
+						<div>
+							<dt>Déjà versé, en FCFA</dt>
+							<dd>{nombreLisible(c.paye)}</dd>
+						</div>
+						<div>
+							<dt>Reste à payer, en FCFA</dt>
+							<dd>{nombreLisible(b.cible ? Math.max(0, b.cible.prix - c.paye) : b.solde)}</dd>
+						</div>
+					</dl>
+					<div class="panneau">
+						<h2>Forfait {c.forfait_nom}, en cours</h2>
+						<Points f={{ contenu: contenuDe(c) }} />
+						{reste < 0 && (
+							<p>Votre liste dépasse ce forfait : aucun ajout n'est possible pour l'instant.</p>
+						)}
+						{peut(e, "photo") && (
+							<a class="bouton second" href={`${base}/fichiers`}>
+								{c.production ? "Suivre le montage de ma photo" : "Envoyer ma photo"}
+							</a>
+						)}
+						<a href="/tarifs/comparer">Comparer les forfaits</a>
+					</div>
+					<form class="panneau" method="post" action={`${base}/forfait/nombre`}>
+						<h2>Combien d'invités&nbsp;?</h2>
+						<ChampNombre nombre={c.nombre_invites} />
+						<button class="bouton second">Mettre à jour</button>
+						<small>
+							Diminuer ce nombre ne change pas un forfait déjà payé et ne donne pas lieu à un
+							remboursement.
+						</small>
+					</form>
+				</div>
+				<aside class="panneau paiement">
+					{b.cible && (
+						<>
+							<p class="option">Votre commande</p>
+							<h2>Forfait {b.cible.nom}</h2>
+							<Points f={b.cible} />
+							<dl class="somme">
+								<div>
+									<dt>Nombre d'invités</dt>
+									<dd>{nombreLisible(c.nombre_invites)}</dd>
+								</div>
+								<div>
+									<dt>Invités autorisés</dt>
+									<dd>jusqu'à {nombreLisible(b.cible.capacite)}</dd>
+								</div>
+								<div>
+									<dt>Prix du forfait</dt>
+									<dd>{fcfa(b.cible.prix)}</dd>
+								</div>
+								{c.paye > 0 && (
+									<div>
+										<dt>Déjà versé</dt>
+										<dd>− {fcfa(c.paye)}</dd>
+									</div>
+								)}
+								<div class="total">
+									<dt>{c.paye > 0 ? "Complément à payer" : "Total à payer"}</dt>
+									<dd>{fcfa(Math.max(0, b.cible.prix - c.paye))}</dd>
+								</div>
+							</dl>
+						</>
+					)}
+					{b.surDevis && (
+						<>
+							<h2>Devis personnalisé</h2>
+							<p>
+								Pour {invites(c.nombre_invites)}, nous préparons une offre sur mesure. Elle
+								s'affichera ici.
+							</p>
+							<a
+								class="bouton"
+								href={demanderDevis(
+									messageCommande(
+										e,
+										numero(c),
+										`je souhaite un devis pour ${nombreLisible(c.nombre_invites)} invités.`,
+									),
+								)}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								Demander un devis personnalisé
+							</a>
+						</>
+					)}
+					{!b.cible && b.solde > 0 && (
+						<>
+							<h2>Le solde de votre forfait</h2>
+							<p>
+								Il se règle après la livraison du montage. Le nom {env.NOM_SITE} quitte votre carton
+								dès qu'il est payé.
+							</p>
+						</>
+					)}
+					{b.choix.map((x, n) => (
+						<form method="post" action={`${base}/forfait/payer`}>
+							<input type="hidden" name="nature" value={x.nature} />
+							<input type="hidden" name="vu" value={x.montant} />
+							<button class={n ? "bouton second" : "bouton"}>
+								{x.montant ? `${VERBES[x.nature]} : ${fcfa(x.montant)}` : "Activer ce forfait"}
+							</button>
+						</form>
+					))}
+					{b.choix.some((x) => x.nature === "acompte") && (
+						<p>
+							L'acompte de {r.acompte}&nbsp;% ouvre votre forfait tout de suite. Le solde se règle
+							après la livraison du montage.
+						</p>
+					)}
+					{b.choix.length > 0 && (
+						<small>
+							{UNIQUE}.{" "}
+							{enLigne
+								? "Vous payez par mobile money ou par carte sur la page sécurisée de SasPay."
+								: "WhatsApp s'ouvre pour convenir du paiement avec nous. Votre forfait s'active dès que nous l'avons reçu."}
+						</small>
+					)}
+					{b.choix.length > 0 && !enLigne && r.paiement && <p class="moyens">{r.paiement}</p>}
+					{!b.cible && !b.surDevis && !b.solde && (
+						<>
+							<h2>Rien à payer</h2>
+							<p>Votre forfait couvre {invites(c.nombre_invites)}.</p>
+							{photo && !peut(e, "photo") && c.nombre_invites < photo.min && (
+								<form method="post" action={`${base}/forfait/nombre`}>
+									<p>
+										Pour mettre votre photo sur le carton, il faut un forfait payant, à partir de{" "}
+										{fcfa(photo.prix)}.
+									</p>
+									<input type="hidden" name="nombre" value={photo.min} />
+									<button class="bouton">Voir le forfait {photo.nom}</button>
+								</form>
+							)}
+						</>
+					)}
+					{attente.map((t) => (
+						<p class="attente">
+							{NATURES[t.nature]} de {fcfa(t.montant)} : en attente de confirmation.
+							{t.adresse && enLigne && (
+								<>
+									{" "}
+									<a href={t.adresse}>Reprendre le paiement</a>
+								</>
+							)}
+						</p>
+					))}
+				</aside>
+				{(d.transactions.length > 0 || changements.length > 0) && (
+					<div class="panneau suivi-commande">
+						{d.transactions.length > 0 && (
+							<>
+								<h2>Paiements</h2>
+								<ul class="lignes">
+									{d.transactions.map((t) => (
+										<li>
+											<b>
+												{NATURES[t.nature]}, {fcfa(t.montant)}
+											</b>
+											<span>{nomStatut(t)}</span>
+											<small>{quand(t.confirme_le ?? t.cree_le)}</small>
+										</li>
+									))}
+								</ul>
+							</>
+						)}
+						{changements.length > 0 && <Historique lignes={changements} />}
+					</div>
+				)}
+			</section>
+		</Page>
+	);
+}
+
+export const Historique = ({
+	lignes,
+	avecNotes = false,
+}: {
+	lignes: Array<Entree>;
+	/** Les notes internes ne sont que pour l'administration. */
+	avecNotes?: boolean;
+}) => (
+	<>
+		<h2>Historique</h2>
+		{!lignes.length && <p>Rien pour l'instant.</p>}
+		<ul class="lignes">
+			{lignes.map((h) => (
+				<li>
+					<b>{h.action}</b>
+					<span>{h.auteur}</span>
+					<small>
+						{quand(h.le) === dateLongue(jour()) ? "aujourd'hui" : quand(h.le)}
+						{h.detail && ` · ${h.detail}`}
+					</small>
+					{avecNotes && h.note && <small class="note">Note interne : {h.note}</small>}
+				</li>
+			))}
+		</ul>
+	</>
+);

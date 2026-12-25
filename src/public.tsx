@@ -4,11 +4,20 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { cles, JE_GERE, jeGere } from "./acces.ts";
 import { tropDeReponses } from "./comptes.tsx";
-import { debut, jeton, limites, reponsesOuvertes, sansAccents, titreComplet } from "./modele.ts";
+import { doublon } from "./evenements.tsx";
+import { peut } from "./forfaits.ts";
+import {
+	debut,
+	jeton,
+	numeroWhatsapp,
+	reponsesOuvertes,
+	sansAccents,
+	titreComplet,
+} from "./modele.ts";
 import type { Evenement, Invite } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
-import { texte } from "./saisie.ts";
+import { cleNom, texte } from "./saisie.ts";
 import { imageFond } from "./themes.ts";
 import type { Erreurs, Formulaire } from "./saisie.ts";
 import { Carton } from "./vues/carton.tsx";
@@ -184,7 +193,7 @@ async function repondre(c: Context<Env>, avecJeton: boolean) {
 	}
 	const { e } = l;
 	let i: Invite | null = l.i;
-	if (!reponsesOuvertes(e) || (!i && !e.inscription_libre)) {
+	if (!reponsesOuvertes(e) || !peut(e, "rsvp") || (!i && !e.inscription_libre)) {
 		message(c, "Les réponses sont closes.", true);
 		return c.redirect(`${c.req.path}?vu#reponse`, 303);
 	}
@@ -218,16 +227,19 @@ async function repondre(c: Context<Env>, avecJeton: boolean) {
 	if (await tropDeReponses(c, e.code, i?.jeton)) {
 		erreurs["reponse"] = "Trop d'envois. Patientez une minute.";
 	}
+	const identite = { cle_nom: cleNom(v.nom), cle_tel: numeroWhatsapp(v.telephone, e.indicatif) };
+	if (!i && !Object.keys(erreurs).length && (await doublon(e.id, identite))) {
+		erreurs["nom"] =
+			"Vous êtes déjà sur la liste. Rouvrez votre lien personnel, ou contactez l'organisateur.";
+	}
 	if (Object.keys(erreurs).length) {
 		return page(c, e, i, { erreurs, valeurs: v });
 	}
 	if (!i) {
-		const u = await env.DB.prepare("SELECT formule FROM utilisateurs WHERE id = ?")
-			.bind(e.utilisateur_id)
-			.first<string>("formule");
 		i = await env.DB.prepare(
-			`INSERT INTO invites (evenement_id, jeton, nom, telephone, vu_le, cherche) SELECT ?1, ?2, ?3, ?4, ?5, ?7
-			WHERE (SELECT COUNT(*) FROM invites WHERE evenement_id = ?1) < ?6 RETURNING *`,
+			`INSERT INTO invites (evenement_id, jeton, nom, telephone, vu_le, cherche, cle_nom, cle_tel) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
+			WHERE (SELECT COALESCE(SUM(places), 0) FROM invites WHERE evenement_id = ?1) < (SELECT capacite FROM evenements WHERE id = ?1)
+			RETURNING *`,
 		)
 			.bind(
 				e.id,
@@ -235,8 +247,9 @@ async function repondre(c: Context<Env>, avecJeton: boolean) {
 				v.nom,
 				v.telephone,
 				Date.now(),
-				limites(u!).invites,
 				sansAccents(`${v.nom} ${v.telephone}`),
+				identite.cle_nom,
+				identite.cle_tel,
 			)
 			.first<Invite>();
 		if (!i) {

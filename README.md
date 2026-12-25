@@ -2,7 +2,7 @@
 
 L'organisateur compose un carton, importe ses invités, envoie à chacun son lien personnel par WhatsApp, suit les réponses et valide les entrées avec un QR code.
 
-Il part d'un des onze cartons complets de l'accueil et n'a que ses informations à écrire. Mettre sa propre photo dessus est une option payante, demandée et réglée sur WhatsApp.
+Il part d'un des onze cartons complets de l'accueil et n'a que ses informations à écrire. Le forfait suit le nombre d'invités : gratuit jusqu'à 25, puis payé une seule fois par événement. Les forfaits payants comprennent la photo du client, montée à la main.
 
 Il peut confier son carton à des auxiliaires : chacun reçoit un lien personnel et gère le carton comme lui, sans compte ni mot de passe.
 
@@ -112,8 +112,9 @@ Tant qu'ils ne sont pas réglés, la page indique que l'envoi n'est pas activé.
 ## Régler et administrer
 
 - **Nom du site :** `NOM_SITE` dans `cloudflare.config.ts`.
-- **Limites des formules :** `FORMULES` dans `src/modele.ts`.
-- **Prix de l'option photo et moyen de paiement :** dans **Administration > Réglages**. Tant qu'ils sont vides, le client lit que le prix lui sera donné sur WhatsApp.
+- **Forfaits, prix et contenu :** dans **Administration > Tarifs**. Les commandes déjà payées gardent leur prix et leur contenu.
+- **Part de l'acompte et moyen de paiement hors ligne :** dans **Administration > Réglages**.
+- **Nombre d'événements à venir sans forfait payé :** `FORMULES` dans `src/modele.ts`.
 
 ### Écran d'administration
 
@@ -121,10 +122,11 @@ Tant qu'ils ne sont pas réglés, la page indique que l'envoi n'est pas activé.
 
 **La photo d'un client**, étape par étape :
 
-1. Dans la fenêtre de paiement, le client touche « Payer et envoyer sur WhatsApp ». Sa demande apparaît dans **Administration > Photos**, et WhatsApp s'ouvre avec un message qui donne la référence et le modèle.
-2. Le paiement reçu, ouvrez l'événement et touchez « Paiement reçu ». Le site n'encaisse rien et ne vérifie rien lui-même.
+1. Le client dont le forfait comprend la photo touche « Envoyer ma photo sur WhatsApp ». Sa demande apparaît dans **Administration > Photos**, et WhatsApp s'ouvre avec son numéro de commande.
+2. Ouvrez sa commande et choisissez l'étape : photo reçue, montage en cours, terminé, envoyé, validé. Chaque étape accepte une note interne, que le client ne voit jamais.
 3. Retirez le fond de la photo avec l'outil de votre choix et enregistrez-la en PNG transparent.
 4. Touchez « Poser la photo », choisissez le fichier, placez-le du doigt ou à la souris, puis enregistrez. Le carton est à jour pour tous les invités.
+5. Passez à « Montage envoyé au client » : il valide, ou demande une correction dans la limite de son forfait.
 
 Si le client change ensuite de modèle, sa photo repasse dans la liste « à recadrer ». S'il revient au premier, elle réapparaît d'elle-même.
 
@@ -136,7 +138,32 @@ npx cf d1 raw UUID --sql "UPDATE utilisateurs SET admin = 1 WHERE email = 'vous@
 
 Le lien « Administration » apparaît alors en haut du site. Avec `admin = 0`, la même commande retire le droit.
 
-Il n'y a pas encore de paiement : un compte passé en Pro le reste jusqu'à ce que vous le changiez.
+Un compte passé en Pro le reste jusqu'à ce que vous le changiez : le forfait le plus complet est offert à ses nouveaux événements.
+
+## Forfaits et paiement
+
+Une commande par événement, créée avec lui (`migrations/0008_forfaits.sql`) :
+
+| Table          | Contenu                                                                             |
+| -------------- | ----------------------------------------------------------------------------------- |
+| `forfaits`     | La grille : bornes, prix, contenu, actif ou non                                     |
+| `commandes`    | Nombre d'invités, copie du forfait acheté, état du paiement et, à part, du montage  |
+| `transactions` | Chaque acompte, solde ou complément, en XAF                                         |
+| `historique`   | Paiements, changements de nombre ou de forfait, étapes du montage et notes internes |
+
+- **Calcul :** `forfaitPour` (`src/forfaits.ts`) prend le forfait actif dont les bornes contiennent le nombre d'invités. Sans forfait pour ce nombre, c'est un devis. Le serveur recalcule tout montant ; celui du navigateur sert seulement à vérifier que le client a vu le bon.
+- **Droits :** `reserve(c, e, droit)` ferme une page au forfait qui ne la comprend pas. Le nombre de personnes est contrôlé dans la requête d'ajout elle-même.
+- **Complément :** prix du nouveau forfait moins ce qui est déjà versé. Rien n'est remboursé d'office quand le nombre baisse.
+- **Acompte :** il ouvre le forfait. Le filigrane part avec le solde.
+
+### Paiement en ligne SasPay
+
+Sans clé, le client règle avec vous sur WhatsApp, et vous touchez « Paiement reçu » dans **Administration > Commandes**. Pour encaisser en ligne :
+
+1. dans Cloudflare, **Settings > Variables and Secrets > Add**, ajouter deux variables de type **Secret** : `SASPAY_SECRET_KEY` et `SASPAY_WEBHOOK_SECRET` ;
+2. chez SasPay, déclarer l'adresse de notification `https://VOTRE-SITE/paiements/saspay`, que **Administration > Réglages** permet de copier.
+
+Une commande n'est payée qu'après vérification auprès de l'API de SasPay : ni le retour du navigateur, ni le contenu de la notification ne suffisent. Un remboursement se fait chez SasPay, puis se note sur la commande.
 
 ## Auxiliaires
 
@@ -147,30 +174,35 @@ Sur la page de son carton, le créateur touche « Ajouter un auxiliaire », écr
 - **Le créateur garde deux choses :** le choix de ses auxiliaires et la duplication, qui crée un événement dans son compte. Un événement supprimé par un auxiliaire n'est pas effacé : son créateur le restaure ou le supprime pour de bon.
 - **« Qui a fait quoi »** compte les actions de chacun, jour par jour, dès le premier auxiliaire.
 - **À plusieurs en même temps :** si quelqu'un d'autre a enregistré le carton entre-temps, le formulaire prévient avant d'écraser son travail. La réponse qu'un invité donne pendant qu'on corrige sa fiche est conservée.
-- **Les limites** sont celles de la formule du créateur. Dix auxiliaires au plus par carton (`MAX_AUXILIAIRES`, dans `src/auxiliaires.tsx`).
+- **Les limites** sont celles du forfait de l'événement. Dix auxiliaires au plus par carton (`MAX_AUXILIAIRES`, dans `src/auxiliaires.tsx`).
 
 Toute page de gestion lit l'événement par `lireGere` ou `monCarton` (`src/acces.ts`), qui vérifient les droits. Une nouvelle page doit faire de même, et une nouvelle action se noter avec `noter`.
 
 ## Organisation du code
 
-| Fichier               | Contenu                                                      |
-| --------------------- | ------------------------------------------------------------ |
-| `src/index.tsx`       | Point d'entrée, en-têtes de sécurité, pages d'erreur         |
-| `src/comptes.tsx`     | Inscription, connexion, mot de passe oublié                  |
-| `src/evenements.tsx`  | Espace de l'organisateur : cartons, invités, envois, entrée  |
-| `src/acces.ts`        | Qui gère un carton, et le suivi de ce que chacun a fait      |
-| `src/auxiliaires.tsx` | Les auxiliaires d'un carton et leur lien personnel           |
-| `src/public.tsx`      | Pages vues par les invités : carton, réponse, agenda         |
-| `src/admin.tsx`       | Administration : événements, photos, comptes et réglages     |
-| `src/modele.ts`       | Règles métier : formules, dates, fuseaux, numéros WhatsApp   |
-| `src/saisie.ts`       | Lecture et contrôle des formulaires et des listes importées  |
-| `src/themes.ts`       | Les 11 affiches et les 10 décors libres, avec leurs couleurs |
-| `src/affiches/`       | Le dessin des 11 affiches, qui sont des cartons complets     |
-| `src/exemples.ts`     | Les 11 modèles de l'accueil, à recréer                       |
-| `src/ouvertures/`     | Les 11 ouvertures : ce que l'invité touche                   |
-| `src/vues/`           | Écrans                                                       |
-| `public/`             | Styles, polices, décors et scripts du navigateur             |
-| `migrations/`         | Structure de la base                                         |
+| Fichier                   | Contenu                                                      |
+| ------------------------- | ------------------------------------------------------------ |
+| `src/index.tsx`           | Point d'entrée, en-têtes de sécurité, pages d'erreur         |
+| `src/comptes.tsx`         | Inscription, connexion, mot de passe oublié                  |
+| `src/evenements.tsx`      | Espace de l'organisateur : cartons, invités, envois, entrée  |
+| `src/acces.ts`            | Qui gère un carton, et le suivi de ce que chacun a fait      |
+| `src/auxiliaires.tsx`     | Les auxiliaires d'un carton et leur lien personnel           |
+| `src/public.tsx`          | Pages vues par les invités : carton, réponse, agenda         |
+| `src/admin.tsx`           | Administration : événements, photos, comptes et réglages     |
+| `src/forfait.tsx`         | Forfait et paiement, côté client                             |
+| `src/forfaits.ts`         | Grille, droits et calcul du forfait                          |
+| `src/commandes.ts`        | Commandes, transactions, remboursements et historique        |
+| `src/saspay.ts`           | Paiement en ligne et notifications SasPay                    |
+| `src/admin-commandes.tsx` | Administration : commandes et tarifs                         |
+| `src/modele.ts`           | Règles métier : formules, dates, fuseaux, numéros WhatsApp   |
+| `src/saisie.ts`           | Lecture et contrôle des formulaires et des listes importées  |
+| `src/themes.ts`           | Les 11 affiches et les 10 décors libres, avec leurs couleurs |
+| `src/affiches/`           | Le dessin des 11 affiches, qui sont des cartons complets     |
+| `src/exemples.ts`         | Les 11 modèles de l'accueil, à recréer                       |
+| `src/ouvertures/`         | Les 11 ouvertures : ce que l'invité touche                   |
+| `src/vues/`               | Écrans                                                       |
+| `public/`                 | Styles, polices, décors et scripts du navigateur             |
+| `migrations/`             | Structure de la base                                         |
 
 ## Ouvertures
 

@@ -97,6 +97,9 @@ function Entete() {
 				<Marque />
 				<div class="actions">
 					<BoutonMode />
+					<a class="touche discrete ordinateur" href="/tarifs">
+						Tarifs
+					</a>
 					<a class="touche discrete ordinateur" href="/compte/inscription">
 						Créer un compte
 					</a>
@@ -116,6 +119,9 @@ function Entete() {
 				Nouveau carton
 			</a>
 			<a href="/#modeles">Modèles à recréer</a>
+			<a href="/tarifs" aria-current={ici("/tarifs")}>
+				Tarifs
+			</a>
 			{!!utilisateur?.admin && (
 				<a href="/admin" aria-current={chemin.startsWith("/admin") ? "page" : undefined}>
 					Administration

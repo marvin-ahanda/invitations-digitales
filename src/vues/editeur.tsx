@@ -15,10 +15,12 @@ import {
 } from "../modele.ts";
 import type { Etape, Evenement } from "../modele.ts";
 import { CLES, lireOuverture, Ouverture } from "../ouvertures/index.tsx";
-import type { Reglages } from "../reglages.ts";
+import type { Forfait } from "../forfaits.ts";
+import { peut } from "../forfaits.ts";
 import type { Erreurs } from "../saisie.ts";
 import { AFFICHES, cleAffiche, DECORS, nomModele } from "../themes.ts";
 import { Carte } from "./carte.tsx";
+import { ChoixForfait } from "./forfait.tsx";
 import { Champ, Page } from "./page.tsx";
 import { BoutonPhoto, FenetrePhoto, ImageModele } from "./photo.tsx";
 
@@ -203,16 +205,22 @@ export function Apercu({ e }: { e: Evenement }) {
 
 export function Editeur({
 	e,
-	r,
+	grille,
+	nombre,
+	offert = false,
 	erreurs = {},
 	photo = false,
 	modele,
 	autre,
 }: {
 	e: Evenement;
-	r: Reglages;
+	grille: Array<Forfait>;
+	/** Nombre d'invités annoncé, pour un nouveau carton. */
+	nombre?: number | undefined;
+	/** Un compte Pro ne choisit pas de forfait. */
+	offert?: boolean;
 	erreurs?: Erreurs;
-	/** Le client a choisi l'option photo : il y va dès que le carton est enregistré. */
+	/** Le client veut sa photo : il passe au forfait qui la comprend dès que le carton est enregistré. */
 	photo?: boolean;
 	/** Le modèle de l'accueil dont part ce carton : ses textes servent d'exemples dans les champs vides. */
 	modele?: Modele;
@@ -239,7 +247,7 @@ export function Editeur({
 	return (
 		<Page
 			titre={modifier ? "Modifier le carton" : "Nouveau carton"}
-			scripts={["editeur", "offre"]}
+			scripts={["editeur", "offre", "forfait"]}
 			tete={<link rel="stylesheet" href="/ouvertures.css" />}
 		>
 			<div class="editeur">
@@ -251,6 +259,7 @@ export function Editeur({
 					data-phrases={PHRASES}
 				>
 					{photo && <input type="hidden" name="photo" value="1" />}
+					<input type="hidden" name="droits" value={e.droits} />
 					{modifier && (
 						<input type="hidden" name="version" value={e.modifie_le} autocomplete="off" />
 					)}
@@ -326,11 +335,16 @@ export function Editeur({
 								Votre photo est déjà demandée. Son suivi est sur la page de votre carton. Si vous
 								changez de modèle, elle devra être replacée.
 							</p>
+						) : offert || peut(e, "photo") ? (
+							<p>
+								Votre forfait comprend le montage de votre photo. Vous nous l'enverrez sur WhatsApp
+								depuis la page de votre carton.
+							</p>
 						) : (
 							<>
 								<p>
 									Ce modèle est prévu pour une photo. Vous pouvez envoyer le carton tel quel, ou y
-									mettre la vôtre : c'est une option payante.
+									mettre la vôtre : c'est réservé aux forfaits payants.
 								</p>
 								<button type="button" class="bouton second" data-offre>
 									Ajouter ma photo
@@ -480,6 +494,14 @@ export function Editeur({
 						</div>
 					</fieldset>
 
+					{!modifier && !offert && (
+						<ChoixForfait
+							grille={grille}
+							{...(nombre ? { nombre } : {})}
+							{...(erreurs["nombre"] ? { erreur: erreurs["nombre"] } : {})}
+						/>
+					)}
+
 					<fieldset class="grille">
 						<legend>Les réponses et l'envoi</legend>
 						<Champ
@@ -504,7 +526,10 @@ export function Editeur({
 							/>
 							<span>
 								Inscription libre
-								<small>Toute personne qui a le lien général peut s'inscrire elle-même.</small>
+								<small>
+									Toute personne qui a le lien général peut s'inscrire elle-même. Compris dans les
+									forfaits payants.
+								</small>
 							</span>
 						</label>
 						<Champ
@@ -526,12 +551,6 @@ export function Editeur({
 					</fieldset>
 
 					<div class="pile">
-						{!modifier && (
-							<p class="suite-decor">
-								Juste après, vous nous enverrez sur WhatsApp les photos et les vidéos qui serviront
-								à créer votre carton.
-							</p>
-						)}
 						<div class="actions">
 							<button class="bouton">Enregistrer</button>
 							<a href={modifier ? `/evenements/${e.code}` : "/evenements"}>Annuler</a>
@@ -544,9 +563,9 @@ export function Editeur({
 					</div>
 				</aside>
 			</div>
-			<FenetrePhoto cle={cleAffiche(e.modele) || "ocre"} r={r}>
+			<FenetrePhoto cle={cleAffiche(e.modele) || "ocre"} grille={grille}>
 				<button class="bouton" form="editeur" name="photo" value="1">
-					Enregistrer et passer au paiement
+					Enregistrer et voir le forfait
 				</button>
 			</FenetrePhoto>
 			<dialog id="essai" aria-label="Essai de l'ouverture">

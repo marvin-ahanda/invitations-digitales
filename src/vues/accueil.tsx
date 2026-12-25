@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { useContext } from "hono/jsx";
 import { EXEMPLES, montrer } from "../exemples.ts";
-import { COULEURS, limites, MAX_COULEURS } from "../modele.ts";
+import { COULEURS, MAX_COULEURS } from "../modele.ts";
 import { CLES, lireOuverture, Ouverture } from "../ouvertures/index.tsx";
 import { ContexteInfos } from "../rendu.tsx";
 import { MODELES, nomModele } from "../themes.ts";
@@ -92,8 +92,6 @@ const TEMOIGNAGES = [
 	],
 ] as const;
 
-const { evenements, invites } = limites("decouverte"),
-	pro = limites("pro");
 const QUESTIONS = [
 	[
 		`C'est quoi, ${env.NOM_SITE} ?`,
@@ -101,7 +99,7 @@ const QUESTIONS = [
 	],
 	[
 		"Est-ce gratuit ?",
-		`Oui, pour commencer : ${evenements} événement à venir et ${invites} invités, avec tous les modèles et toutes les ouvertures. Votre photo sur le carton est une option payante. La formule Pro monte à ${pro.evenements} événements et ${milliers(pro.invites)} invités par événement.`,
+		"Oui, pour un petit comité : le forfait Découverte est gratuit, avec tous les modèles et toutes les ouvertures. Au-delà, vous payez une seule fois par événement, selon le nombre d'invités, sans abonnement. Les prix sont sur la page Tarifs.",
 	],
 	[
 		"Comment créer mon carton ?",
@@ -117,7 +115,7 @@ const QUESTIONS = [
 	],
 	[
 		"Puis-je mettre ma photo sur le carton ?",
-		"Oui, sur les onze modèles de l'accueil. C'est une option payante : vous nous envoyez votre photo et votre paiement sur WhatsApp, nous la posons sur votre carton, et chaque invité la découvre. Rien n'est à déposer sur le site. Sans photo, le carton s'envoie tel quel, gratuitement.",
+		"Oui, sur les onze modèles de l'accueil. Le montage est compris dans les forfaits payants : vous nous envoyez votre photo sur WhatsApp, nous la posons sur votre carton, et chaque invité la découvre. Rien n'est à déposer sur le site. Sans photo, le carton s'envoie tel quel, gratuitement.",
 	],
 	[
 		"Comment savoir qui vient ?",
@@ -183,6 +181,7 @@ export function Accueil({ origine }: { origine: string }) {
 				<nav class="rubriques" aria-label="Rubriques">
 					<a href="#modeles">Modèles</a>
 					<a href="#video">Vidéo</a>
+					<a href="/tarifs">Tarifs</a>
 					<a href="#temoignages">Témoignages</a>
 					<a href="#questions">Questions</a>
 				</nav>
@@ -208,6 +207,7 @@ export function Accueil({ origine }: { origine: string }) {
 						<div>
 							<a href="#modeles">Modèles à recréer</a>
 							<a href="#video">Exemple en vidéo</a>
+							<a href="/tarifs">Tarifs</a>
 							<a href="#temoignages">Témoignages</a>
 							<a href="#questions">Questions fréquentes</a>
 							{!!utilisateur?.admin && <a href="/admin">Administration</a>}
@@ -332,7 +332,8 @@ export function Accueil({ origine }: { origine: string }) {
 									Nous la posons à sa place, et vos invités vous découvrent en ouvrant le carton.
 								</p>
 								<p>
-									C'est une option payante. Sans photo, le carton est gratuit et s'envoie tel quel.
+									Le montage est compris dans tous les forfaits payants.{" "}
+									<a href="/tarifs">Voir les tarifs</a>
 								</p>
 								<a class="touche vive" href={creer}>
 									Choisir un modèle
@@ -418,6 +419,9 @@ export function Accueil({ origine }: { origine: string }) {
 						<ul>
 							<li>
 								<a href="#modeles">Modèles</a>
+							</li>
+							<li>
+								<a href="/tarifs">Tarifs</a>
 							</li>
 							<li>
 								<a href="#video">Vidéo</a>

@@ -1,11 +1,13 @@
-/** La photo du client sur son affiche : une option payante. Il paie et l'envoie sur WhatsApp, le propriétaire du site la pose. */
+/** La photo du client sur son affiche, comprise dans les forfaits payants. Il l'envoie sur WhatsApp, le propriétaire du site la pose. */
 import type { Child } from "hono/jsx";
+import type { Dossier } from "../commandes.ts";
+import { contenuDe, fcfa, numero, peut, premierAvec, PRODUCTION } from "../forfaits.ts";
+import type { Forfait, Production } from "../forfaits.ts";
 import { etatPhoto } from "../modele.ts";
-import type { EtatPhoto, Evenement } from "../modele.ts";
-import type { Reglages } from "../reglages.ts";
+import type { Evenement } from "../modele.ts";
 import { AFFICHES, cleAffiche } from "../themes.ts";
 import { Carte } from "./carte.tsx";
-import { Page } from "./page.tsx";
+import { Champ, Page } from "./page.tsx";
 
 const Appareil = () => (
 	<svg viewBox="0 0 24 24" aria-hidden="true">
@@ -29,10 +31,10 @@ export const ImageModele = ({ cle, differee = true }: { cle: string; differee?: 
 	</picture>
 );
 
-/** Posé sur la silhouette du carton : il ouvre la fenêtre de l'option. Rien quand la photo y est déjà. */
+/** Posé sur la silhouette du carton : il ouvre la fenêtre des forfaits. Rien quand la photo est déjà comprise ou posée. */
 export function BoutonPhoto({ e }: { e: Evenement }) {
 	const cle = cleAffiche(e.modele);
-	if (!cle || etatPhoto(e)) {
+	if (!cle || etatPhoto(e) || peut(e, "photo")) {
 		return null;
 	}
 	const [x, y, l, h] = AFFICHES[cle].personne;
@@ -49,180 +51,241 @@ export function BoutonPhoto({ e }: { e: Evenement }) {
 	);
 }
 
-export const Tarif = ({ r }: { r: Reglages }) => (
-	<dl class="tarif">
-		<div>
-			<dt>Prix</dt>
-			<dd>{r.prix_photo || <small>Communiqué sur WhatsApp</small>}</dd>
-		</div>
-		<div>
-			<dt>Paiement</dt>
-			<dd>
-				{r.paiement ? (
-					<span>{r.paiement}</span>
-				) : (
-					<small>Indiqué sur WhatsApp, avant de payer</small>
-				)}
-			</dd>
-		</div>
-	</dl>
-);
-/** Le contenu de l'option, le même dans la fenêtre et sur la page qui suit le formulaire. */
-const Offre = ({ r }: { r: Reglages }) => (
-	<>
-		<ul class="inclus">
-			<li>Nous la posons à sa place sur le carton, dans l'harmonie du modèle.</li>
-			<li>Chaque invité la découvre en ouvrant son carton, et dans l'aperçu WhatsApp.</li>
-			<li>Vous téléchargez l'image finale pour vos statuts et vos groupes.</li>
-		</ul>
-		<Tarif r={r} />
-	</>
+/** Le contenu du montage, le même dans la fenêtre et sur la page de la photo. */
+const Promesses = ({ photos = 1 }: { photos?: number }) => (
+	<ul class="inclus">
+		<li>
+			Un graphiste {photos > 1 ? `pose jusqu'à ${photos} photos` : "la pose"} à sa place sur le
+			carton, dans l'harmonie du modèle.
+		</li>
+		<li>Chaque invité la découvre en ouvrant son carton, et dans l'aperçu WhatsApp.</li>
+		<li>Vous téléchargez l'image finale pour vos statuts et vos groupes.</li>
+	</ul>
 );
 
 /** Marque la demande et ouvre WhatsApp dans un nouvel onglet, message prêt. */
-export const EnvoiPhoto = ({ e, children }: { e: Evenement; children: Child }) => (
+const EnvoiPhoto = ({ e, children }: { e: Evenement; children: Child }) => (
 	<form method="post" action={`/evenements/${e.code}/photo`} target="_blank">
 		<button class="bouton">{children}</button>
 	</form>
 );
 
-/** La fenêtre de paiement. Dans le formulaire, children enregistre d'abord le carton ; ailleurs, il ouvre WhatsApp. */
+/** La fenêtre qui réserve la photo aux forfaits payants. children mène au choix du forfait. */
 export const FenetrePhoto = ({
 	cle,
-	r,
+	grille,
 	children,
 }: {
 	cle: string;
-	r: Reglages;
+	grille: Array<Forfait>;
 	children: Child;
-}) => (
-	<dialog id="offre" class="offre" aria-labelledby="offre-titre">
-		<div class="avant-apres" aria-hidden="true">
-			<figure class="avant">
-				<div />
-				<figcaption>Sans photo</figcaption>
-			</figure>
-			<figure class="apres">
-				<ImageModele cle={cle} />
-				<figcaption>Avec une photo</figcaption>
-			</figure>
-		</div>
-		<div>
-			<p class="option">Option payante</p>
-			<h2 id="offre-titre">Votre photo sur ce carton</h2>
-			<Offre r={r} />
-			{children}
-			<form method="dialog">
-				<button class="lien">Continuer sans photo</button>
+}) => {
+	const f = premierAvec(grille, "photo");
+	return (
+		<dialog id="offre" class="offre" aria-labelledby="offre-titre">
+			<div class="avant-apres" aria-hidden="true">
+				<figure class="avant">
+					<div />
+					<figcaption>Sans photo</figcaption>
+				</figure>
+				<figure class="apres">
+					<ImageModele cle={cle} />
+					<figcaption>Avec une photo</figcaption>
+				</figure>
+			</div>
+			<div>
+				<p class="option">Réservé aux forfaits payants</p>
+				<h2 id="offre-titre">Votre photo sur ce carton</h2>
+				<Promesses />
+				{f && (
+					<dl class="tarif">
+						<div>
+							<dt>À partir de</dt>
+							<dd>
+								{fcfa(f.prix)}{" "}
+								<small>
+									forfait {f.nom}, jusqu'à {f.capacite} invités
+								</small>
+							</dd>
+						</div>
+					</dl>
+				)}
+				{children}
+				<form method="dialog">
+					<button class="lien">Continuer sans photo</button>
+				</form>
+			</div>
+			<form method="dialog" class="fermer">
+				<button aria-label="Fermer">
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M6 6l12 12M18 6L6 18" />
+					</svg>
+				</button>
 			</form>
-		</div>
-		<form method="dialog" class="fermer">
-			<button aria-label="Fermer">
-				<svg viewBox="0 0 24 24" aria-hidden="true">
-					<path d="M6 6l12 12M18 6L6 18" />
-				</svg>
-			</button>
-		</form>
-	</dialog>
-);
+		</dialog>
+	);
+};
 
-/** Ce que le client lit selon l'avancement : titre, explication, et le bouton qui ouvre WhatsApp. */
-const SUIVI: Record<EtatPhoto, [titre: string, texte: string, bouton: string]> = {
+/** Ce que le client lit selon l'avancement du montage : titre, explication, et le bouton qui ouvre WhatsApp. */
+const SUIVI: Record<Production, [titre: string, texte: string, bouton: string]> = {
 	"": [
-		"Votre photo sur ce carton",
-		"Votre carton est enregistré, et vous pouvez l'envoyer tel quel. Avec cette option payante, votre photo y prend sa place.",
-		"Payer et envoyer sur WhatsApp",
+		"Envoyez-nous votre photo",
+		"Votre forfait comprend le montage. Votre photo ne passe pas par ce site : vous l'envoyez sur WhatsApp.",
+		"Envoyer ma photo sur WhatsApp",
 	],
-	demandee: [
-		"Votre photo est demandée",
-		"Envoyez-la sur WhatsApp avec votre paiement, si ce n'est pas déjà fait. Envoyée comme «\u00A0Document\u00A0», elle garde toute sa qualité.",
+	attente: [
+		"Nous attendons votre photo",
+		"Envoyez-la sur WhatsApp, si ce n'est pas déjà fait.",
 		"Ouvrir WhatsApp",
 	],
-	payee: [
-		"Paiement reçu, merci",
-		"Nous posons votre photo sur le carton. Vous la verrez ici dès que c'est fait.",
+	recue: [
+		"Votre photo est bien reçue",
+		"Le montage commence bientôt. Vous suivez son avancement ici.",
 		"Nous écrire sur WhatsApp",
 	],
-	posee: [
-		"Votre photo est sur le carton",
-		"Vos invités la découvrent en ouvrant leur invitation. Pour en changer, écrivez-nous.",
+	en_cours: [
+		"Le montage est en cours",
+		"Un graphiste travaille sur votre carton.",
 		"Nous écrire sur WhatsApp",
 	],
-	a_replacer: [
-		"Votre photo est à replacer",
-		"Vous avez changé de modèle : elle doit être cadrée de nouveau. Prévenez-nous sur WhatsApp.",
-		"Prévenir sur WhatsApp",
+	termine: [
+		"Le montage est terminé",
+		"Nous le relisons une dernière fois avant de vous le présenter.",
+		"Nous écrire sur WhatsApp",
+	],
+	envoye: [
+		"Votre montage est prêt",
+		"Regardez votre carton, puis validez-le ou demandez une correction.",
+		"Nous écrire sur WhatsApp",
+	],
+	valide: [
+		"Votre carton est validé",
+		"Vos invités découvrent votre photo en ouvrant leur invitation.",
+		"Nous écrire sur WhatsApp",
 	],
 };
-const ETAPES: Array<[etat: EtatPhoto, nom: string]> = [
-	["demandee", "Vous payez et envoyez votre photo sur WhatsApp"],
-	["payee", "Nous confirmons votre paiement"],
-	["posee", "Votre photo est posée, vous la voyez sur votre carton"],
-];
+const ETAPES = Object.keys(SUIVI).slice(1) as Array<Production>;
+const A_REPLACER = "Votre photo est à replacer";
 
-/** Rappel sous le carton, sur la page de l'événement. */
-export function SuiviPhoto({ e }: { e: Evenement }) {
+/** Sous le carton, sur la page de l'événement. */
+export const SuiviPhoto = ({ e }: { e: Evenement }) => {
 	const etat = etatPhoto(e);
 	return (
 		<a
 			class={etat ? "bouton second suivi" : "bouton second"}
-			href={`/evenements/${e.code}/fichiers`}
+			href={`/evenements/${e.code}/${peut(e, "photo") ? "fichiers" : "forfait"}`}
 		>
-			{etat ? SUIVI[etat][0] : "Ajouter ma photo"}
+			{etat === "a_replacer" ? A_REPLACER : etat ? "Suivre ma photo" : "Ajouter ma photo"}
 		</a>
 	);
-}
+};
 
-/** Suite du formulaire pour une affiche, et suivi de la photo ensuite. */
-export function PagePhoto({ e, r }: { e: Evenement; r: Reglages }) {
-	const etat = etatPhoto(e),
-		[titre, texte, bouton] = SUIVI[etat],
-		rang = ETAPES.findIndex(([x]) => x === etat);
+/** Envoi et suivi de la photo, validation et corrections. */
+export function PagePhoto({ e, d }: { e: Evenement; d: Dossier }) {
+	const { commande: c } = d,
+		contenu = contenuDe(c),
+		cle = cleAffiche(e.modele),
+		replacer = etatPhoto(e) === "a_replacer",
+		[titre, texte, bouton] = SUIVI[c.production],
+		rang = ETAPES.indexOf(c.production),
+		corrections = contenu.corrections - c.corrections,
+		solde = Math.max(0, c.prix - c.paye - c.rembourse);
 	return (
-		<Page titre={titre}>
+		<Page titre={replacer ? A_REPLACER : titre}>
 			<section class="contenu envoi photo">
 				<div class="avant-apres">
 					<figure>
 						<Carte e={e} />
 						<figcaption>Votre carton</figcaption>
 					</figure>
-					{!etat && (
+					{!c.production && cle && (
 						<figure class="apres">
-							<ImageModele cle={cleAffiche(e.modele)} differee={false} />
+							<ImageModele cle={cle} differee={false} />
 							<figcaption>Avec une photo</figcaption>
 						</figure>
 					)}
 				</div>
 				<div>
-					{!etat && <p class="option">Option payante</p>}
-					<h1>{titre}</h1>
-					<p>{texte}</p>
-					{!etat && <Offre r={r} />}
-					{etat === "demandee" && <Tarif r={r} />}
-					{etat !== "a_replacer" && (
+					<p class="option">Commande {numero(c)}</p>
+					<h1>{replacer ? A_REPLACER : titre}</h1>
+					<p>
+						{replacer
+							? "Vous avez changé de modèle : elle doit être cadrée de nouveau. Prévenez-nous sur WhatsApp."
+							: texte}
+					</p>
+					{!cle && (
+						<p class="message">
+							Votre décor n'a pas de place prévue pour une photo.{" "}
+							<a href={`/evenements/${e.code}/modifier`}>Choisissez un modèle avec photo</a>, ou
+							écrivez-nous.
+						</p>
+					)}
+					{!c.production && <Promesses photos={contenu.photos} />}
+					{(!c.production || c.production === "attente") && (
 						<ol>
-							{ETAPES.map(([x, nom], n) => (
+							<li>Ouvrez WhatsApp : le message est déjà écrit, avec votre numéro de commande.</li>
+							<li>
+								Joignez {contenu.photos > 1 ? `jusqu'à ${contenu.photos} photos` : "votre photo"},
+								nette et bien éclairée.
+							</li>
+							<li>
+								Envoyez-{contenu.photos > 1 ? "les" : "la"} comme «&nbsp;Document&nbsp;» pour garder
+								toute la qualité.
+							</li>
+						</ol>
+					)}
+					{c.production && (
+						<ol>
+							{ETAPES.map((x, n) => (
 								<li
-									class={n < rang || etat === "posee" ? "fait" : undefined}
-									aria-current={x === etat && etat !== "posee" ? "step" : undefined}
+									class={n < rang || c.production === "valide" ? "fait" : undefined}
+									aria-current={n === rang && c.production !== "valide" ? "step" : undefined}
 								>
-									{nom}
+									{PRODUCTION[x]}
 								</li>
 							))}
 						</ol>
 					)}
-					<div class="actions">
-						<EnvoiPhoto e={e}>{bouton}</EnvoiPhoto>
-						<a href={`/evenements/${e.code}`}>
-							{etat ? "Voir mon carton" : "Continuer sans photo"}
-						</a>
-					</div>
-					{!etat && (
-						<small>
-							Vous pourrez l'ajouter plus tard, depuis la page de votre carton. Votre photo ne passe
-							pas par ce site : vous nous l'envoyez sur WhatsApp.
-						</small>
+					{c.production === "envoye" && (
+						<div class="avis-montage">
+							<form method="post" action={`/evenements/${e.code}/forfait/montage`}>
+								<button class="bouton" name="avis" value="valide">
+									Valider le montage
+								</button>
+							</form>
+							{corrections > 0 ? (
+								<details class="panneau">
+									<summary>
+										Demander une correction ({corrections} restante{corrections > 1 ? "s" : ""})
+									</summary>
+									<form class="pile" method="post" action={`/evenements/${e.code}/forfait/montage`}>
+										<Champ nom="correction" label="Que faut-il changer ?">
+											<textarea
+												id="correction"
+												name="correction"
+												rows={4}
+												maxlength={1000}
+												required
+											/>
+										</Champ>
+										<button class="bouton second">Envoyer ma demande</button>
+									</form>
+								</details>
+							) : (
+								<small>Toutes les corrections de votre forfait sont utilisées.</small>
+							)}
+						</div>
 					)}
+					{solde > 0 && ["envoye", "valide"].includes(c.production) && (
+						<p class="message">
+							Il reste {fcfa(solde)} à régler.{" "}
+							<a href={`/evenements/${e.code}/forfait`}>Payer le solde</a>
+						</p>
+					)}
+					<div class="actions">
+						<EnvoiPhoto e={e}>{replacer ? "Prévenir sur WhatsApp" : bouton}</EnvoiPhoto>
+						<a href={`/evenements/${e.code}`}>Voir mon carton</a>
+					</div>
 				</div>
 			</section>
 		</Page>

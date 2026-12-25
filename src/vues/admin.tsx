@@ -2,6 +2,8 @@
 import { html } from "hono/html";
 import type { Child } from "hono/jsx";
 import type { Gere } from "../acces.ts";
+import { PRODUCTION } from "../forfaits.ts";
+import type { Paiement, Production } from "../forfaits.ts";
 import {
 	couleursTheme,
 	dateLongue,
@@ -13,16 +15,16 @@ import {
 	nomType,
 	programme,
 } from "../modele.ts";
-import type { EtatPhoto, Evenement, Stats } from "../modele.ts";
+import type { Evenement, Stats } from "../modele.ts";
 import { lireOuverture } from "../ouvertures/index.tsx";
-import { REGLAGES } from "../reglages.ts";
+import { MAX_PAIEMENT } from "../reglages.ts";
 import type { Reglages } from "../reglages.ts";
 import type { Erreurs } from "../saisie.ts";
 import { AFFICHES, cleAffiche, nomModele } from "../themes.ts";
 import { Carte } from "./carte.tsx";
+import { nomPaiement } from "./forfait.tsx";
 import { Pages, s, statut } from "./gestion.tsx";
 import { Champ, Page } from "./page.tsx";
-import { Tarif } from "./photo.tsx";
 
 export interface Client {
 	id: number;
@@ -44,10 +46,17 @@ export type LigneEvenement = Pick<
 	| "email"
 	| "modele"
 	| "photo_demandee_le"
-	| "photo_payee_le"
 	| "photo_posee_le"
 	| "photo_modele"
-> & { invites: number };
+> & { invites: number; commande: number; production: Production };
+/** Ce que la fiche d'un événement dit de sa commande. */
+export interface ResumeCommande {
+	commande: number;
+	forfait_nom: string;
+	paiement: Paiement;
+	prix: number;
+	production: Production;
+}
 export interface Liste<T> {
 	lignes: Array<T>;
 	trouves: number;
@@ -59,11 +68,13 @@ const nombre = (n: number, nom: string) => `${n.toLocaleString("fr-FR")} ${nom}$
 
 const ONGLETS = {
 	evenements: ["/admin", "Événements"],
+	commandes: ["/admin/commandes", "Commandes"],
 	photos: ["/admin/photos", "Photos"],
 	clients: ["/admin/clients", "Clients"],
+	tarifs: ["/admin/tarifs", "Tarifs"],
 	reglages: ["/admin/reglages", "Réglages"],
 };
-const Onglets = ({ actif }: { actif: keyof typeof ONGLETS }) => (
+export const Onglets = ({ actif }: { actif: keyof typeof ONGLETS }) => (
 	<nav class="filtres onglets" aria-label="Administration">
 		{Object.entries(ONGLETS).map(([cle, [adresse, nom]]) => (
 			<a href={adresse} aria-current={actif === cle ? "page" : undefined}>
@@ -86,15 +97,16 @@ const Recherche = ({ q, indication }: { q: string; indication: string }) => (
 	</form>
 );
 
-/** Ce qui reste à faire pour la photo d'un client, dit au propriétaire du site. */
-const A_FAIRE: Partial<Record<EtatPhoto, string>> = {
-	demandee: "Photo demandée, paiement à vérifier",
-	payee: "Photo payée, à poser",
-	a_replacer: "Modèle changé, photo à recadrer",
-};
+/** Ce qui reste à faire pour le montage d'un client. */
+const aFaire = (
+	e: Pick<LigneEvenement, "modele" | "production"> & Parameters<typeof etatPhoto>[0],
+) =>
+	cleAffiche(e.modele) && etatPhoto(e) === "a_replacer"
+		? "Modèle changé, photo à recadrer"
+		: e.production && !["envoye", "valide"].includes(e.production) && PRODUCTION[e.production];
 /** Le client n'est pas rappelé sur sa propre fiche. */
 const ligneEvenement = (e: LigneEvenement, avecClient: boolean) => {
-	const photo = cleAffiche(e.modele) && A_FAIRE[etatPhoto(e)];
+	const photo = aFaire(e);
 	return html`<li>
 		<div>
 			<a href="/admin/evenements/${e.code}">${e.titre}</a>
@@ -132,8 +144,8 @@ export const ListeEvenements = ({
 			{photos > 0 && (
 				<div class="etat brouillon">
 					<p>
-						{photos === 1 ? "Une photo attend" : `${photos} photos attendent`} d'être payée
-						{s(photos)} ou posée{s(photos)}.
+						{photos === 1 ? "Un montage de photo attend" : `${photos} montages de photo attendent`}{" "}
+						d'être fait{s(photos)}.
 					</p>
 					<a href="/admin/photos">Voir</a>
 				</div>
@@ -155,18 +167,17 @@ export const ListeEvenements = ({
 );
 
 export const ListePhotos = ({ lignes, trouves, ...pages }: Liste<LigneEvenement>) => (
-	<Page titre="Photos à poser">
+	<Page titre="Montages à faire">
 		<section class="contenu pile">
 			<Onglets actif="photos" />
 			<div>
-				<h1>{trouves ? `${nombre(trouves, "photo")} à poser` : "Photos à poser"}</h1>
-				<p>Les photos déjà payées sont en haut. Ouvrez une ligne pour la suite.</p>
+				<h1>{trouves ? `${nombre(trouves, "montage")} à faire` : "Montages à faire"}</h1>
+				<p>Les forfaits prioritaires sont en haut. Ouvrez une ligne, puis sa commande.</p>
 			</div>
 			<ul class="invites fiches">{lignes.map((e) => ligneEvenement(e, true))}</ul>
 			{!lignes.length && (
 				<p class="vide">
-					Aucune photo en attente. Quand un client choisit l'option « Votre photo », sa demande
-					arrive ici.
+					Aucun montage en attente. Quand un client envoie sa photo, sa demande arrive ici.
 				</p>
 			)}
 			<Pages {...pages} q="" />
@@ -192,10 +203,10 @@ export const ListeClients = ({
 	</Page>
 );
 
-const contenu = (formule: string) => {
-	const l = limites(formule);
-	return `${nombre(l.evenements, "événement")} à venir et ${nombre(l.invites, "invité")} par événement`;
-};
+const contenu = (formule: string) =>
+	formule === "pro"
+		? "le forfait le plus complet est offert à chacun de ses nouveaux événements"
+		: `il choisit un forfait par événement, ${limites(formule).evenements} événements à venir sans paiement au maximum`;
 
 export const FicheClient = ({
 	u,
@@ -214,7 +225,7 @@ export const FicheClient = ({
 			</div>
 			<form method="post" class={u.formule === "pro" ? "etat" : "etat brouillon"}>
 				<p>
-					<strong>Formule {limites(u.formule).nom}</strong> : {contenu(u.formule)}.
+					<strong>Compte {limites(u.formule).nom}</strong> : {contenu(u.formule)}.
 				</p>
 				{Object.entries(FORMULES).map(
 					([cle, f]) =>
@@ -231,65 +242,6 @@ export const FicheClient = ({
 		</section>
 	</Page>
 );
-
-/** Le jour d'un instant noté dans la base, à l'heure de Douala. */
-const leJour = (ms: number) =>
-	`le ${dateLongue(new Date(ms + 3_600_000).toISOString().slice(0, 10))}`;
-
-const Suite = ({ choix, principal, nom }: { choix: string; principal?: boolean; nom: string }) => (
-	<button class={principal ? "bouton petit" : "lien"} name="photo" value={choix}>
-		{nom}
-	</button>
-);
-
-/** La photo du client : où elle en est, et le geste suivant. */
-function PhotoClient({ e, origine }: { e: Evenement & Client; origine: string }) {
-	const etat = etatPhoto(e);
-	if (!cleAffiche(e.modele)) {
-		return etat ? (
-			<div class="etat brouillon">
-				<p>
-					<strong>Photo du client</strong> : il a choisi un décor libre, sans place pour elle.
-				</p>
-			</div>
-		) : null;
-	}
-	const TEXTES: Record<EtatPhoto, string> = {
-		"": "il ne l'a pas demandée.",
-		demandee: `demandée ${leJour(e.photo_demandee_le ?? 0)}. Vérifiez son paiement sur WhatsApp.`,
-		payee: `payée ${leJour(e.photo_payee_le ?? 0)}. Il reste à la poser.`,
-		posee: `sur le carton depuis ${leJour(e.photo_posee_le ?? 0)}.`,
-		a_replacer: "il a changé de modèle depuis. Elle est à recadrer pour le nouveau.",
-	};
-	const poser = etat === "payee" || etat === "a_replacer";
-	return (
-		<div class={etat && etat !== "posee" ? "etat brouillon" : "etat"}>
-			<p>
-				<strong>Photo du client</strong> : {TEXTES[etat]}
-			</p>
-			<form method="post" action={`/admin/evenements/${e.code}/suivi`}>
-				{!e.photo_payee_le && (
-					<Suite choix="payee" principal={etat === "demandee"} nom="Paiement reçu" />
-				)}
-				<a class={poser ? "bouton petit" : undefined} href={`/admin/evenements/${e.code}/photo`}>
-					{etat === "posee" ? "Changer la photo" : "Poser la photo"}
-				</a>
-				{etat === "posee" && (
-					<button
-						type="button"
-						class="lien"
-						data-copier={`Bonjour ${e.prenom}, votre photo est sur votre carton « ${e.titre} ». Vous pouvez le voir ici : ${origine}/evenements/${e.code}`}
-					>
-						Copier le message pour le client
-					</button>
-				)}
-				{!!e.photo_posee_le && <Suite choix="retirer" nom="Retirer la photo" />}
-				{etat === "payee" && <Suite choix="impayee" nom="Annuler le paiement" />}
-				{etat === "demandee" && <Suite choix="classer" nom="Classer sans suite" />}
-			</form>
-		</div>
-	);
-}
 
 /** On glisse la photo du client sur son carton, on l'ajuste, on l'enregistre (public/js/pose.js). */
 export function PosePhoto({ e }: { e: Evenement }) {
@@ -370,34 +322,63 @@ export function PosePhoto({ e }: { e: Evenement }) {
 	);
 }
 
-export const PageReglages = ({ r, erreurs = {} }: { r: Reglages; erreurs?: Erreurs }) => (
-	<Page titre="Réglages">
+export const PageReglages = ({
+	r,
+	erreurs,
+	saspay,
+	origine,
+}: {
+	r: Reglages;
+	erreurs: Erreurs;
+	saspay: { cle: boolean; webhook: boolean };
+	origine: string;
+}) => (
+	<Page titre="Réglages" scripts={["gestion"]}>
 		<section class="contenu pile">
 			<Onglets actif="reglages" />
 			<div>
 				<h1>Réglages</h1>
-				<p>L'option « Votre photo sur le carton », telle que vos clients la découvrent.</p>
+				<p>
+					Le paiement, tel que vos clients le découvrent. Les prix sont dans{" "}
+					<a href="/admin/tarifs">Tarifs</a>.
+				</p>
+			</div>
+			<div class={saspay.cle && saspay.webhook ? "etat" : "etat brouillon"}>
+				<p>
+					<strong>Paiement en ligne SasPay</strong> :{" "}
+					{saspay.cle
+						? saspay.webhook
+							? "actif."
+							: "actif, mais les notifications ne sont pas encore reçues (SASPAY_WEBHOOK_SECRET manque)."
+						: "pas encore branché. Vos clients paient en vous écrivant sur WhatsApp, et vous confirmez."}
+				</p>
+				<button type="button" class="lien" data-copier={`${origine}/paiements/saspay`}>
+					Copier l'adresse de notification
+				</button>
 			</div>
 			<form method="post" class="pile reglages">
 				<Champ
-					nom="prix_photo"
-					label="Prix de la photo"
-					value={r.prix_photo}
-					maxlength={REGLAGES.prix_photo}
-					placeholder="Exemple : 5 000 F CFA"
-					erreur={erreurs["prix_photo"]}
+					nom="acompte"
+					label="Acompte à la commande, en % du prix"
+					type="number"
+					min={10}
+					max={100}
+					value={r.acompte}
+					required
+					erreur={erreurs["acompte"]}
+					aide="Le solde se règle après la livraison du montage. À 100, tout se paie à la commande."
 				/>
 				<Champ
 					nom="paiement"
-					label="Comment vous payer"
-					aide="Service, numéro et nom du compte. Tous vos clients connectés peuvent le lire."
+					label="Comment vous payer hors ligne"
+					aide="Service, numéro et nom du compte. Montré tant que SasPay n'est pas branché."
 					erreur={erreurs["paiement"]}
 				>
 					<textarea
 						id="paiement"
 						name="paiement"
 						rows={4}
-						maxlength={REGLAGES.paiement}
+						maxlength={MAX_PAIEMENT}
 						placeholder={
 							"Exemple :\nOrange Money, numéro et nom du compte\nMTN MoMo, numéro et nom du compte"
 						}
@@ -409,8 +390,6 @@ export const PageReglages = ({ r, erreurs = {} }: { r: Reglages; erreurs?: Erreu
 					<button class="bouton">Enregistrer</button>
 				</div>
 			</form>
-			<h2>Dans la fenêtre de paiement</h2>
-			<Tarif r={r} />
 		</section>
 	</Page>
 );
@@ -418,11 +397,9 @@ export const PageReglages = ({ r, erreurs = {} }: { r: Reglages; erreurs?: Erreu
 export function FicheEvenement({
 	e,
 	s: st,
-	origine,
 }: {
-	e: Evenement & Client & Pick<Gere, "equipe" | "supprime_par">;
+	e: Evenement & Client & Pick<Gere, "equipe" | "supprime_par"> & ResumeCommande;
 	s: Stats;
-	origine: string;
 }) {
 	const etapes = programme(e).map((x) =>
 		[`${heureLongue(x.heure)} : ${x.titre}`, x.lieu].filter(Boolean).join(", "),
@@ -473,14 +450,19 @@ export function FicheEvenement({
 						<div class={e.publie ? "etat" : "etat brouillon"}>
 							<p>
 								<strong>{statut(e)}</strong>. Client :{" "}
-								<a href={`/admin/clients/${e.utilisateur_id}`}>{e.prenom}</a> ({e.email}), formule{" "}
-								{limites(e.formule).nom}.
+								<a href={`/admin/clients/${e.utilisateur_id}`}>{e.prenom}</a> ({e.email}).
 							</p>
 							<a href={`/i/${e.code}`} target="_blank">
 								Voir comme un invité
 							</a>
 						</div>
-						<PhotoClient e={e} origine={origine} />
+						<div class={aFaire(e) ? "etat brouillon" : "etat"}>
+							<p>
+								<strong>Forfait {e.forfait_nom}</strong>, {nomPaiement(e).toLowerCase()}.
+								{aFaire(e) && ` ${aFaire(e)}.`}
+							</p>
+							<a href={`/admin/commandes/${e.commande}`}>Ouvrir la commande</a>
+						</div>
 						<dl class="chiffres">
 							{[
 								["Invités", st.total],

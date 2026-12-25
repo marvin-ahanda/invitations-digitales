@@ -1,0 +1,285 @@
+/** Les commandes dans la base : création, forfait en vigueur, paiements reçus et remboursés, historique. */
+import { env } from "cloudflare:workers";
+import { forfaits, NATURES, PRODUCTION, requeteForfaits, fcfa } from "./forfaits.ts";
+import type { Commande, Forfait, Nature, Offre, Production, Transaction } from "./forfaits.ts";
+import { jeton } from "./modele.ts";
+import { reglages, requeteReglages } from "./reglages.ts";
+import type { Reglages } from "./reglages.ts";
+
+const db = () => env.DB;
+
+/** Crée la commande du carton qui vient d'être inséré. Un compte Pro reçoit d'office le forfait le plus complet. */
+export const requeteCommande = (code: string, nombre: number, offert: boolean) =>
+	db()
+		.prepare(
+			`INSERT INTO commandes (evenement_id, utilisateur_id, titre, nombre_invites, forfait_id, forfait_code, forfait_nom, capacite, prix, contenu, paiement, cree_le, modifie_le)
+			SELECT e.id, utilisateur_id, titre, ?2, f.id, f.code, f.nom, max_invites, 0, contenu, iif(?3, 'paid', 'unpaid'), ?4, ?4
+			FROM evenements e JOIN (SELECT * FROM forfaits WHERE ?3 OR code = 'decouverte' ORDER BY max_invites DESC LIMIT 1) f
+			WHERE e.code = ?1`,
+		)
+		.bind(code, nombre, offert ? 1 : 0, Date.now());
+/**
+ * Recopie sur l'événement les droits de sa commande. Le filigrane ne part qu'une fois tout payé, après le solde.
+ * L'image pour WhatsApp est à refaire : elle peut le porter.
+ */
+const recopier = (evenement: string, valeur: string | number) =>
+	db()
+		.prepare(
+			`UPDATE evenements SET (capacite, droits) = (SELECT capacite, CASE WHEN paye + rembourse >= prix THEN contenu -> '$.droits'
+				ELSE (SELECT json_group_array(value) FROM json_each(contenu, '$.droits') WHERE value <> 'sans_filigrane') END
+				FROM commandes WHERE evenement_id = evenements.id),
+			modifie_le = MAX(modifie_le + 1, ?2) WHERE id = (${evenement})`,
+		)
+		.bind(valeur, Date.now());
+export const recopierDroits = (code: string) =>
+	recopier("SELECT id FROM evenements WHERE code = ?1", code);
+const recopierCommande = (id: number) =>
+	recopier("SELECT evenement_id FROM commandes WHERE id = ?1", id);
+
+export interface Dossier {
+	commande: Commande;
+	transactions: Array<Transaction>;
+	historique: Array<Entree>;
+	/** Personnes dans la liste. */
+	inscrits: number;
+	grille: Array<Forfait>;
+	r: Reglages;
+}
+export interface Entree {
+	auteur: string;
+	action: string;
+	detail: string;
+	note: string;
+	le: number;
+}
+/** Tout ce qu'il faut pour montrer et régler une commande, en un aller-retour vers la base. */
+export async function lireDossier(
+	valeur: number,
+	par: "evenement_id" | "id" = "evenement_id",
+): Promise<Dossier> {
+	const LA_COMMANDE = `commande_id = (SELECT id FROM commandes WHERE ${par} = ?)`;
+	const [c, t, h, i, f, r] = await db().batch([
+		db().prepare(`SELECT * FROM commandes WHERE ${par} = ?`).bind(valeur),
+		db().prepare(`SELECT * FROM transactions WHERE ${LA_COMMANDE} ORDER BY id DESC`).bind(valeur),
+		db()
+			.prepare(`SELECT * FROM historique WHERE ${LA_COMMANDE} ORDER BY id DESC LIMIT 100`)
+			.bind(valeur),
+		db()
+			.prepare(
+				`SELECT COALESCE(SUM(places), 0) n FROM invites WHERE evenement_id = (SELECT evenement_id FROM commandes WHERE ${par} = ?)`,
+			)
+			.bind(valeur),
+		requeteForfaits(),
+		requeteReglages(),
+	]);
+	return {
+		commande: c.results[0] as Commande,
+		transactions: t.results as Array<Transaction>,
+		historique: h.results as Array<Entree>,
+		inscrits: (i.results[0] as { n: number }).n,
+		grille: forfaits(f).filter((x) => x.actif),
+		r: reglages(r),
+	};
+}
+
+export const noterCommande = (id: number, auteur: string, action: string, detail = "", note = "") =>
+	db()
+		.prepare(
+			"INSERT INTO historique (commande_id, auteur, action, detail, note, le) VALUES (?, ?, ?, ?, ?, ?)",
+		)
+		.bind(id, auteur, action, detail, note, Date.now());
+
+/** Le nombre d'invités annoncé, jamais sous le nombre déjà inscrit. Il ne change rien à ce qui est payé. */
+export async function changerNombre(
+	c: Commande,
+	nombre: number,
+	inscrits: number,
+	auteur: string,
+): Promise<number> {
+	const n = Math.max(nombre, inscrits);
+	if (n !== c.nombre_invites) {
+		await db().batch([
+			db()
+				.prepare("UPDATE commandes SET nombre_invites = ?, modifie_le = ? WHERE id = ?")
+				.bind(n, Date.now(), c.id),
+			noterCommande(c.id, auteur, "Nombre d'invités", `${c.nombre_invites} → ${n}`),
+		]);
+	}
+	return n;
+}
+
+const STATUT = `paiement = CASE WHEN prix > 0 AND paye >= prix THEN 'paid'
+	WHEN rembourse > 0 THEN iif(paye <= 0, 'refunded', 'partially_refunded')
+	WHEN paye > 0 THEN 'partially_paid' ELSE paiement END`;
+
+/** Met un forfait en vigueur. garde : condition de plus, pour n'agir qu'une fois. */
+const mettreEnVigueur = (id: number, o: Offre, garde = "1", prix = o.prix) =>
+	db()
+		.prepare(
+			`UPDATE commandes SET forfait_id = ?2, forfait_code = ?3, forfait_nom = ?4, capacite = ?5, prix = ?6, contenu = ?7,
+			devis = NULL, modifie_le = ?8 WHERE id = ?1 AND ${garde}`,
+		)
+		.bind(id, o.id, o.code, o.nom, o.capacite, prix, JSON.stringify(o.contenu), Date.now());
+
+/** Ouvre une transaction, avec une copie du forfait acheté. */
+export async function ouvrirTransaction(
+	c: Commande,
+	nature: Nature,
+	montant: number,
+	offre: Offre | null,
+	prestataire: Transaction["prestataire"],
+): Promise<Transaction> {
+	const [t] = await db().batch([
+		db()
+			.prepare(
+				`INSERT INTO transactions (reference, commande_id, nature, montant, devise, prestataire, forfait, cree_le)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+			)
+			.bind(
+				jeton(20),
+				c.id,
+				nature,
+				montant,
+				c.devise,
+				prestataire,
+				offre && JSON.stringify(offre),
+				Date.now(),
+			),
+		db()
+			.prepare(
+				"UPDATE commandes SET paiement = 'pending', modifie_le = ? WHERE id = ? AND paiement IN ('unpaid', 'failed', 'refunded')",
+			)
+			.bind(Date.now(), c.id),
+	]);
+	return t.results[0] as Transaction;
+}
+
+/**
+ * Un paiement est reçu. Tout se fait d'un bloc et une seule fois : une notification répétée, ou deux contrôles en
+ * même temps, n'ajoutent rien. Un paiement d'abord échoué ou expiré peut encore aboutir.
+ */
+export async function encaisser(t: Transaction, externe: string, auteur: string): Promise<boolean> {
+	const ENCORE = `EXISTS (SELECT 1 FROM transactions WHERE id = ${t.id} AND statut IN ('pending', 'failed'))`;
+	const offre = t.forfait ? (JSON.parse(t.forfait) as Offre) : null,
+		detail = `${NATURES[t.nature]} : ${fcfa(t.montant)}${offre ? `, forfait ${offre.nom}` : ""}`;
+	const r = await db().batch([
+		// Jamais vers un forfait plus petit : un vieux paiement peut arriver après un plus récent.
+		...(offre
+			? [
+					mettreEnVigueur(
+						t.commande_id,
+						offre,
+						`capacite < ${Number(offre.capacite)} AND ${ENCORE}`,
+					),
+				]
+			: []),
+		db()
+			.prepare(`UPDATE commandes SET paye = paye + ?, modifie_le = ? WHERE id = ? AND ${ENCORE}`)
+			.bind(t.montant, Date.now(), t.commande_id),
+		db().prepare(`UPDATE commandes SET ${STATUT} WHERE id = ? AND ${ENCORE}`).bind(t.commande_id),
+		recopierCommande(t.commande_id),
+		db()
+			.prepare(
+				`INSERT INTO historique (commande_id, auteur, action, detail, le) SELECT ?, ?, 'Paiement reçu', ?, ? WHERE ${ENCORE}`,
+			)
+			.bind(t.commande_id, auteur, detail, Date.now()),
+		db()
+			.prepare(
+				"UPDATE transactions SET statut = 'paid', transaction_externe = ?, confirme_le = ? WHERE id = ? AND statut IN ('pending', 'failed')",
+			)
+			.bind(externe, Date.now(), t.id),
+	]);
+	return r.at(-1)!.meta.changes > 0;
+}
+export const echouer = (t: Transaction, auteur: string, detail: string) =>
+	db().batch([
+		db()
+			.prepare(
+				`INSERT INTO historique (commande_id, auteur, action, detail, le)
+				SELECT ?2, ?3, 'Paiement échoué', ?4, ?5 WHERE EXISTS (SELECT 1 FROM transactions WHERE id = ?1 AND statut = 'pending')`,
+			)
+			.bind(t.id, t.commande_id, auteur, `${fcfa(t.montant)}, ${detail}`, Date.now()),
+		db()
+			.prepare("UPDATE transactions SET statut = 'failed' WHERE id = ? AND statut = 'pending'")
+			.bind(t.id),
+		db()
+			.prepare(
+				`UPDATE commandes SET paiement = 'failed' WHERE id = ?1 AND paiement = 'pending'
+				AND NOT EXISTS (SELECT 1 FROM transactions WHERE commande_id = ?1 AND statut = 'pending')`,
+			)
+			.bind(t.commande_id),
+	]);
+
+/** Le forfait est accordé sans attendre un paiement : son prix devient nul, la commande est en règle. */
+export async function offrir(c: Commande, offre: Offre, auteur: string, action = "Forfait offert") {
+	await db().batch([
+		mettreEnVigueur(c.id, offre, "1", c.paye),
+		db()
+			.prepare(
+				"UPDATE commandes SET paiement = 'paid', nombre_invites = MIN(nombre_invites, capacite) WHERE id = ?",
+			)
+			.bind(c.id),
+		recopierCommande(c.id),
+		noterCommande(c.id, auteur, action, offre.nom),
+	]);
+}
+
+/**
+ * Note un remboursement déjà fait par le propriétaire du site : rien ne part d'ici. Quand tout est rendu, la
+ * commande revient au forfait gratuit ; la liste des invités est conservée.
+ */
+export async function rembourser(
+	c: Commande,
+	t: Transaction,
+	montant: number,
+	gratuit: Offre | undefined,
+	auteur: string,
+): Promise<boolean> {
+	if (t.statut !== "paid" && t.statut !== "partially_refunded") {
+		return false;
+	}
+	const POSSIBLE = `EXISTS (SELECT 1 FROM transactions WHERE id = ${t.id} AND rembourse = ${t.rembourse})`;
+	const r = await db().batch([
+		db()
+			.prepare(
+				`UPDATE commandes SET paye = paye - ?1, rembourse = rembourse + ?1, modifie_le = ?2 WHERE id = ?3 AND ${POSSIBLE}`,
+			)
+			.bind(montant, Date.now(), c.id),
+		db().prepare(`UPDATE commandes SET ${STATUT} WHERE id = ? AND ${POSSIBLE}`).bind(c.id),
+		...(gratuit && c.paye <= montant
+			? [
+					mettreEnVigueur(c.id, gratuit, POSSIBLE),
+					db()
+						.prepare(
+							`UPDATE commandes SET paiement = 'refunded', rembourse = 0 WHERE id = ? AND ${POSSIBLE}`,
+						)
+						.bind(c.id),
+					recopierCommande(c.id),
+				]
+			: []),
+		db()
+			.prepare(
+				`INSERT INTO historique (commande_id, auteur, action, detail, le) SELECT ?, ?, 'Remboursement', ?, ? WHERE ${POSSIBLE}`,
+			)
+			.bind(c.id, auteur, fcfa(montant), Date.now()),
+		db()
+			.prepare(
+				`UPDATE transactions SET rembourse = rembourse + ?1, statut = iif(rembourse + ?1 >= montant, 'refunded', 'partially_refunded')
+				WHERE id = ?2 AND rembourse = ?3`,
+			)
+			.bind(montant, t.id, t.rembourse),
+	]);
+	return r.at(-1)!.meta.changes > 0;
+}
+
+export const changerProduction = (
+	id: number,
+	etat: Production,
+	auteur: string,
+	{ detail = "", note = "" } = {},
+) => [
+	db()
+		.prepare("UPDATE commandes SET production = ?, modifie_le = ? WHERE id = ?")
+		.bind(etat, Date.now(), id),
+	noterCommande(id, auteur, PRODUCTION[etat], detail, note),
+];

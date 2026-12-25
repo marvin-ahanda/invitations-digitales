@@ -69,6 +69,7 @@ auxiliaires.post("/", async (c) => {
 		texte(f, "telephone"),
 		"1",
 		"",
+		e.indicatif,
 	);
 	if (noms.length >= MAX_AUXILIAIRES) {
 		erreurs["nom"] =

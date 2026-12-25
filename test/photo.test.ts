@@ -1,8 +1,10 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
+import { numero } from "../src/forfaits.ts";
 import {
 	carton,
 	creer,
+	dossier,
 	evenement,
 	inviter,
 	Navigateur,
@@ -38,32 +40,36 @@ const calque = (page: string) =>
 /** Le message que WhatsApp propose d'envoyer. */
 const messageDe = (r: Response) => new URL(r.headers.get("Location")!).searchParams.get("text")!;
 
-describe("fenêtre de paiement", () => {
-	it("s'ouvre sur un modèle avec photo, jamais sur un décor libre", async () => {
-		const n = await organisateur("pro");
-		const [affiche, libre] = [await creer(n, OCRE), await creer(n)];
+describe("fenêtre des forfaits", () => {
+	it("s'ouvre sur un modèle avec photo tant que le forfait ne la comprend pas", async () => {
+		const n = await organisateur();
+		const affiche = await creer(n, OCRE, true, "decouverte"),
+			libre = await creer(n, {}, true, "decouverte"),
+			payant = await creer(n, OCRE, true, "essentiel");
 		for (const page of [
 			await n.lire("/evenements/nouveau?comme=coeurs"),
 			await n.lire(`/evenements/${affiche}`),
 		]) {
 			expect(page).toContain('<dialog id="offre"');
-			expect(page).toContain("Option payante");
-			expect(page).toContain("Continuer sans photo");
+			expect(page).toContain("Réservé aux forfaits payants");
+			expect(page).toContain("7\u00A0000\u00A0FCFA");
 			expect(page).toContain("data-offre=");
 		}
-		const page = await n.lire(`/evenements/${libre}`);
-		expect(page).not.toContain('id="offre"');
-		expect(page).not.toContain("data-offre=");
+		for (const code of [libre, payant]) {
+			const page = await n.lire(`/evenements/${code}`);
+			expect(page).not.toContain('id="offre"');
+			expect(page).not.toContain("data-offre=");
+		}
 	});
 	it("reste facultative : sans elle, le carton se publie avec une silhouette", async () => {
 		const n = await organisateur(),
-			code = await creer(n, OCRE),
+			code = await creer(n, OCRE, true, "decouverte"),
 			page = await new Navigateur().lire(`/i/${code}`);
 		expect(page).toContain('class="carte affiche"');
 		expect(calque(page)).toBeUndefined();
 		expect(await evenement(code)).toMatchObject({ publie: 1, photo_demandee_le: null });
 	});
-	it("mène du formulaire à la page de la photo, même après une erreur de saisie", async () => {
+	it("mène au premier forfait avec photo, même après une erreur de saisie", async () => {
 		const n = await organisateur();
 		const refus = await n.envoyer(
 			"/evenements/nouveau",
@@ -71,53 +77,64 @@ describe("fenêtre de paiement", () => {
 		);
 		expect(refus.status).toBe(422);
 		expect(await refus.text()).toContain('<input type="hidden" name="photo" value="1"');
-		const code = await creer(n, OCRE);
-		const suite = async (champs: Champs) =>
-			(await n.envoyer(`/evenements/${code}/modifier`, carton({ ...OCRE, ...champs }))).headers.get(
-				"Location",
-			);
-		expect(await suite({ photo: "1" })).toBe(`/evenements/${code}/fichiers`);
-		expect(await suite({})).toBe(`/evenements/${code}`);
-		expect(await n.lire(`/evenements/${code}/fichiers`)).toContain("Payer et envoyer sur WhatsApp");
+		const r = await n.envoyer("/evenements/nouveau", carton({ ...OCRE, photo: "1" }));
+		const suite = r.headers.get("Location")!,
+			code = suite.split("/")[2];
+		expect(suite).toBe(`/evenements/${code}/forfait`);
+		// Vingt invités suffiraient au forfait gratuit : le nombre monte à celui du premier avec photo.
+		expect((await dossier(code)).commande.nombre_invites).toBe(26);
+		expect(await n.lire(suite)).toContain("Forfait Essentiel");
 	});
-	it("note la demande une seule fois et ouvre WhatsApp, message prêt", async () => {
+	it("refuse la photo au forfait gratuit, et mène aux forfaits", async () => {
+		const n = await organisateur(),
+			code = await creer(n, OCRE, true, "decouverte");
+		for (const r of [
+			await n.aller(`/evenements/${code}/fichiers`),
+			await n.envoyer(`/evenements/${code}/photo`),
+		]) {
+			expect(r.headers.get("Location")).toBe(`/evenements/${code}/forfait`);
+		}
+		expect((await evenement(code)).photo_demandee_le).toBeNull();
+	});
+	it("note la demande une seule fois et ouvre WhatsApp avec le numéro de commande", async () => {
 		const n = await organisateur(),
 			code = await creer(n, OCRE);
 		const r = await n.envoyer(`/evenements/${code}/photo`);
 		expect(r.status).toBe(303);
 		expect(r.headers.get("Location")).toContain(`https://wa.me/${env.WHATSAPP}?text=`);
-		const message = messageDe(r);
-		for (const x of [
-			"je veux ma photo sur mon carton",
-			"Jean & Pauline",
-			`Référence : ${code}`,
-			"Modèle : Ocre et crème",
-			"Quel est le prix, et comment payer ?",
-		]) {
+		const message = messageDe(r),
+			{ commande } = await dossier(code);
+		for (const x of [numero(commande), "Jean & Pauline", `Référence : ${code}`, "Ocre et crème"]) {
 			expect(message).toContain(x);
 		}
+		expect(commande.production).toBe("attente");
 		const { photo_demandee_le: demande } = await evenement(code);
 		expect(demande).toBeGreaterThan(0);
 		await n.envoyer(`/evenements/${code}/photo`);
 		expect((await evenement(code)).photo_demandee_le).toBe(demande);
-		expect(await n.lire(`/evenements/${code}`)).toContain("Votre photo est demandée");
+		expect(await n.lire(`/evenements/${code}`)).toContain("Suivre ma photo");
 	});
-	it("n'existe ni pour le carton d'un autre, ni sur un décor libre", async () => {
+	it("n'existe pas pour le carton d'un autre", async () => {
 		const n = await organisateur(),
-			autre = await creer(await organisateur(), OCRE),
-			libre = await creer(n);
-		for (const code of [autre, libre, "aaaaaaaaaa"]) {
+			autre = await creer(await organisateur(), OCRE);
+		for (const code of [autre, "aaaaaaaaaa"]) {
 			expect((await n.envoyer(`/evenements/${code}/photo`)).status).toBe(404);
 		}
 		expect((await evenement(autre)).photo_demandee_le).toBeNull();
 	});
-	it("ne laisse pas le client se déclarer payé, ni poser sa photo lui-même", async () => {
+	it("ne laisse pas le client s'accorder des droits, ni poser sa photo lui-même", async () => {
 		const n = await organisateur(),
-			triche = { photo_payee_le: "1", photo_posee_le: "1", photo_modele: "affiche-ocre" },
-			code = await creer(n, { ...OCRE, ...triche });
+			triche = {
+				droits: '["photo","sans_filigrane"]',
+				capacite: "1000",
+				photo_posee_le: "1",
+				photo_modele: "affiche-ocre",
+			},
+			code = await creer(n, { ...OCRE, ...triche }, true, "decouverte");
 		await n.envoyer(`/evenements/${code}/modifier`, carton({ ...OCRE, ...triche }));
 		expect(await evenement(code)).toMatchObject({
-			photo_payee_le: null,
+			droits: "[]",
+			capacite: 25,
 			photo_posee_le: null,
 			photo_modele: "",
 		});
@@ -126,56 +143,32 @@ describe("fenêtre de paiement", () => {
 	});
 });
 
-describe("prix et moyen de paiement", () => {
-	it("se règlent dans l'administration, et le client les lit avant d'écrire", async () => {
-		const p = await proprietaire(),
-			n = await organisateur("pro"),
-			code = await creer(n, OCRE);
-		expect(await n.lire("/evenements/nouveau")).toContain("Communiqué sur WhatsApp");
-		const r = await p.envoyer("/admin/reglages", {
-			prix_photo: "5 000 F CFA",
-			paiement: "Orange Money : <Awa>\nMTN MoMo",
-		});
-		expect(r.status).toBe(303);
-		for (const page of [
-			"/evenements/nouveau",
-			`/evenements/${code}`,
-			`/evenements/${code}/fichiers`,
-		]) {
-			const lue = await n.lire(page);
-			expect(lue, page).toContain("5 000 F CFA");
-			expect(lue, page).toContain("Orange Money : &lt;Awa&gt;\nMTN MoMo");
-		}
-		expect(messageDe(await n.envoyer(`/evenements/${code}/photo`))).toContain(
-			"la preuve de mon paiement (5 000 F CFA)",
-		);
-		const long = await p.envoyer("/admin/reglages", { prix_photo: "x".repeat(41), paiement: "" });
-		expect(long.status).toBe(422);
-		expect(await p.lire("/admin/reglages")).toContain("5 000 F CFA");
-		await p.envoyer("/admin/reglages", { prix_photo: "", paiement: "" });
-		expect(await n.lire("/evenements/nouveau")).toContain("Communiqué sur WhatsApp");
-	});
-});
-
 describe("photo posée par le propriétaire du site", () => {
-	it("avance d'étape en étape, et le client voit chacune", async () => {
+	it("avance d'étape en étape, avec une note interne, et le client voit chacune", async () => {
 		const p = await proprietaire(),
 			n = await organisateur(),
 			code = await creer(n, OCRE),
-			suivi = `/evenements/${code}/fichiers`;
+			suivi = `/evenements/${code}/fichiers`,
+			{ commande } = await dossier(code),
+			fiche = `/admin/commandes/${commande.id}`;
+		const passer = async (production: string, note = "") =>
+			p.envoyer(`${fiche}/production`, { production, note });
 		expect(await p.lire("/admin/photos")).not.toContain(code);
 		await n.envoyer(`/evenements/${code}/photo`);
-		expect(await p.lire("/admin/photos")).toMatch(
-			new RegExp(`${code}[\\s\\S]*Photo demandée, paiement à vérifier`),
-		);
-		await suivre(p, code, "payee");
-		expect(await p.lire("/admin/photos")).toMatch(
-			new RegExp(`${code}[\\s\\S]*Photo payée, à poser`),
-		);
-		expect(await n.lire(suivi)).toContain("Paiement reçu, merci");
+		expect(await p.lire("/admin/photos")).toMatch(new RegExp(`${code}[\\s\\S]*Photo en attente`));
+		await passer("recue", "Photo un peu sombre");
+		expect(await n.lire(suivi)).toContain("Votre photo est bien reçue");
+		await passer("en_cours");
+		expect(await n.lire(suivi)).toContain("Le montage est en cours");
 		expect((await poser(p, code)).status).toBe(200);
+		expect((await dossier(code)).commande.production).toBe("termine");
+		await passer("envoye");
 		expect(await p.lire("/admin/photos")).not.toContain(code);
-		expect(await n.lire(suivi)).toContain("Votre photo est sur le carton");
+		expect(await n.lire(suivi)).toContain("Votre montage est prêt");
+		expect(await p.lire(fiche)).toContain("Photo un peu sombre");
+		for (const page of [suivi, `/evenements/${code}/forfait`]) {
+			expect(await n.lire(page), page).not.toContain("Photo un peu sombre");
+		}
 		const adresse = calque(await new Navigateur().lire(`/i/${code}`))!;
 		expect(adresse).toMatch(new RegExp(`^/i/${code}/photo\\.webp\\?v=\\d+$`));
 		const r = await new Navigateur().aller(adresse);
@@ -183,19 +176,41 @@ describe("photo posée par le propriétaire du site", () => {
 		expect(r.headers.get("Cache-Control")).toContain("immutable");
 		expect(new Uint8Array(await r.arrayBuffer())).toEqual(WEBP);
 	});
-	it("met les photos payées en tête de liste", async () => {
+	it("se valide ou se corrige, dans la limite du forfait", async () => {
 		const p = await proprietaire(),
-			[premier, second] = [
-				await creer(await organisateur(), OCRE),
-				await creer(await organisateur(), OCRE),
-			];
-		await suivre(p, premier, "payee");
-		await suivre(p, premier, "impayee");
-		await suivre(p, second, "payee");
+			n = await organisateur(),
+			code = await creer(n, OCRE, true, "essentiel"),
+			{ commande } = await dossier(code),
+			montage = `/evenements/${code}/forfait/montage`;
+		const presenter = () =>
+			p.envoyer(`/admin/commandes/${commande.id}/production`, { production: "envoye" });
+		await n.envoyer(montage, { avis: "valide" });
+		expect((await dossier(code)).commande.production).toBe("");
+		await presenter();
+		await n.envoyer(montage, { correction: "Éclaircir le visage" });
+		expect((await dossier(code)).commande).toMatchObject({
+			production: "en_cours",
+			corrections: 1,
+		});
+		expect(await p.lire(`/admin/commandes/${commande.id}`)).toContain("Éclaircir le visage");
+		await presenter();
+		await n.envoyer(montage, { correction: "Encore" });
+		expect((await dossier(code)).commande).toMatchObject({ production: "envoye", corrections: 1 });
+		await n.envoyer(montage, { avis: "valide" });
+		expect((await dossier(code)).commande.production).toBe("valide");
+	});
+	it("met les forfaits prioritaires en tête de liste", async () => {
+		const p = await proprietaire(),
+			simple = await creer(await organisateur(), OCRE, true, "essentiel"),
+			prioritaire = await creer(await organisateur(), OCRE);
+		const [a, b] = [await evenement(simple), await evenement(prioritaire)];
+		expect(a.id).toBeLessThan(b.id);
+		await env.DB.prepare("UPDATE commandes SET production = 'attente' WHERE evenement_id IN (?, ?)")
+			.bind(a.id, b.id)
+			.run();
 		const page = await p.lire("/admin/photos");
-		expect(page.indexOf(second)).toBeLessThan(page.indexOf(premier));
-		await suivre(p, premier, "classer");
-		expect(await p.lire("/admin/photos")).not.toContain(premier);
+		expect(page.indexOf(prioritaire)).toBeGreaterThan(0);
+		expect(page.indexOf(prioritaire)).toBeLessThan(page.indexOf(simple));
 	});
 	it("n'accepte qu'une image WebP ou PNG, cadrée pour le modèle du moment", async () => {
 		const p = await proprietaire(),
@@ -238,7 +253,10 @@ describe("photo posée par le propriétaire du site", () => {
 		expect(await p.lire("/admin/photos")).toMatch(
 			new RegExp(`${code}[\\s\\S]*Modèle changé, photo à recadrer`),
 		);
-		// Un décor libre n'a pas de place pour elle : il n'y a rien à faire.
+		// Un décor libre n'a pas de place pour elle : montage validé, il n'y a rien à faire.
+		await env.DB.prepare("UPDATE commandes SET production = 'valide' WHERE evenement_id = ?")
+			.bind((await evenement(code)).id)
+			.run();
 		await choisir("wax-cobalt");
 		expect(await p.lire("/admin/photos")).not.toContain(code);
 		expect((await p.aller(`/admin/evenements/${code}/photo`)).status).toBe(404);
@@ -262,30 +280,26 @@ describe("photo posée par le propriétaire du site", () => {
 		expect(calque(await n.lire(`/evenements/${code}/modifier`))).toBeTruthy();
 		expect(calque(await new Navigateur().lire(`/i/${code}/${i.jeton}`))).toBeTruthy();
 	});
-	it("se retire, sans perdre la trace du paiement", async () => {
+	it("se retire du carton", async () => {
 		const p = await proprietaire(),
 			n = await organisateur(),
 			code = await creer(n, OCRE);
-		await suivre(p, code, "payee");
 		await poser(p, code);
 		await suivre(p, code, "retirer");
 		expect(await photos(code)).toBe(0);
 		expect(calque(await n.lire(`/i/${code}`))).toBeUndefined();
-		expect((await evenement(code)).photo_payee_le).toBeGreaterThan(0);
 		expect((await suivre(p, code, "autre chose")).status).toBe(404);
 	});
 	it("ne suit pas une copie, et disparaît avec l'événement", async () => {
 		const p = await proprietaire(),
 			n = await organisateur("pro"),
 			code = await creer(n, OCRE);
-		await suivre(p, code, "payee");
 		await poser(p, code);
 		const r = await n.envoyer(`/evenements/${code}/dupliquer`),
 			copie = r.headers.get("Location")!.split("/")[2];
 		expect(await evenement(copie)).toMatchObject({
 			modele: "affiche-ocre",
 			photo_demandee_le: null,
-			photo_payee_le: null,
 			photo_posee_le: null,
 			photo_modele: "",
 		});

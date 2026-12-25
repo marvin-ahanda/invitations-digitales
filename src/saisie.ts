@@ -1,7 +1,15 @@
 /** Lecture et contrôle des formulaires. */
 import { CLES } from "./ouvertures/index.tsx";
 import { MODELES } from "./themes.ts";
-import { COULEURS, exemple, FUSEAUX, MAX_COULEURS, sansAccents, TYPES } from "./modele.ts";
+import {
+	COULEURS,
+	exemple,
+	FUSEAUX,
+	MAX_COULEURS,
+	numeroWhatsapp,
+	sansAccents,
+	TYPES,
+} from "./modele.ts";
 import type { Etape, Evenement } from "./modele.ts";
 
 export type Erreurs = Record<string, string>;
@@ -11,7 +19,7 @@ export const texte = (f: Formulaire, cle: string): string => {
 	const v = f[cle];
 	return typeof v === "string" ? v.replaceAll("\r\n", "\n").trim() : "";
 };
-const liste = (f: Formulaire, cle: string): Array<string> => {
+export const liste = (f: Formulaire, cle: string): Array<string> => {
 	const v = f[cle];
 	return (Array.isArray(v) ? v : v === undefined ? [] : [v]).map((x) =>
 		typeof x === "string" ? x.trim() : "",
@@ -150,13 +158,21 @@ export interface SaisieInvite {
 	places: number;
 	numero_table: string;
 	cherche: string;
+	/** Nom et numéro sous une forme comparable : ils disent si deux lignes sont la même personne. */
+	cle_nom: string;
+	cle_tel: string;
 }
+export const cleNom = (nom: string) =>
+	sansAccents(nom)
+		.replaceAll(/[^\p{L}\p{N}]+/gu, " ")
+		.trim();
 
 export function lireInvite(
 	nom: string,
 	telephone: string,
 	places: string,
 	table: string,
+	indicatif: string,
 ): { i: SaisieInvite; erreurs: Erreurs } {
 	const erreurs: Erreurs = {};
 	const i = {
@@ -165,6 +181,8 @@ export function lireInvite(
 		places: Number(places.trim() || "1"),
 		numero_table: table.trim(),
 		cherche: sansAccents(`${nom.trim()} ${telephone.trim()} ${table.trim()}`),
+		cle_nom: cleNom(nom),
+		cle_tel: numeroWhatsapp(telephone, indicatif),
 	};
 	if (!i.nom) {
 		erreurs["nom"] = "Indiquez le nom.";
@@ -183,8 +201,31 @@ export function lireInvite(
 	return { i, erreurs };
 }
 
+/**
+ * Dit si une personne est déjà dans la liste : même numéro, ou même nom quand l'un des deux n'a pas de numéro.
+ * Deux homonymes qui ont chacun leur numéro restent deux invités.
+ */
+export class Presents {
+	private readonly tels = new Set<string>();
+	/** Pour chaque nom : est-il connu sans numéro ? */
+	private readonly noms = new Map<string, boolean>();
+
+	ajouter({ cle_nom: nom, cle_tel: tel }: Pick<SaisieInvite, "cle_nom" | "cle_tel">) {
+		if (tel) {
+			this.tels.add(tel);
+		}
+		this.noms.set(nom, !tel || !!this.noms.get(nom));
+	}
+	connait({ cle_nom: nom, cle_tel: tel }: Pick<SaisieInvite, "cle_nom" | "cle_tel">): boolean {
+		return this.tels.has(tel) || (this.noms.has(nom) && (!tel || !!this.noms.get(nom)));
+	}
+}
+
 /** Une ligne par invité : nom ; téléphone ; places ; table. Accepte aussi un copier-coller d'Excel. */
-export function lireListe(brut: string): { invites: Array<SaisieInvite>; erreurs: Array<string> } {
+export function lireListe(
+	brut: string,
+	indicatif: string,
+): { invites: Array<SaisieInvite>; erreurs: Array<string> } {
 	const sep = brut.includes("\t") ? "\t" : brut.includes(";") ? ";" : ",";
 	const invites: Array<SaisieInvite> = [],
 		erreurs: Array<string> = [];
@@ -198,7 +239,13 @@ export function lireListe(brut: string): { invites: Array<SaisieInvite>; erreurs
 		if (!c.some(Boolean) || (n === 0 && /^(noms?|invité\(?e?\)?s?)$/i.test(c[0] ?? ""))) {
 			return;
 		}
-		const { i, erreurs: er } = lireInvite(c[0] ?? "", c[1] ?? "", c[2] ?? "", c[3] ?? "");
+		const { i, erreurs: er } = lireInvite(
+			c[0] ?? "",
+			c[1] ?? "",
+			c[2] ?? "",
+			c[3] ?? "",
+			indicatif,
+		);
 		const messages = Object.values(er);
 		if (messages.length) {
 			erreurs.push(`Ligne ${n + 1} : ${messages.join(" ")}`);

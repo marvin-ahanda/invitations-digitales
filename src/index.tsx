@@ -9,16 +9,19 @@ import { lienAuxiliaire } from "./auxiliaires.tsx";
 import { chargerUtilisateur, comptes } from "./comptes.tsx";
 import { entree, evenements } from "./evenements.tsx";
 import { EXEMPLES, montrer } from "./exemples.ts";
+import { lireGrille, TOUS_DROITS } from "./forfaits.ts";
 import { exemple, jour } from "./modele.ts";
 import type { Invite, Stats } from "./modele.ts";
 import { STYLES } from "./ouvertures/index.tsx";
 import { invitations } from "./public.tsx";
+import { notifications } from "./saspay.ts";
 import { afficher } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { Accueil } from "./vues/accueil.tsx";
 import { Carte } from "./vues/carte.tsx";
 import { Carton } from "./vues/carton.tsx";
 import { Editeur } from "./vues/editeur.tsx";
+import { PageComparer, PageTarifs } from "./vues/forfait.tsx";
 import { PageEvenement, Porte } from "./vues/gestion.tsx";
 import { Simple } from "./vues/page.tsx";
 
@@ -36,6 +39,8 @@ app.use(async (c, next) => {
 		);
 	}
 });
+// Avant la protection des formulaires : une notification vient de SasPay, et sa signature la prouve.
+app.route("/paiements", notifications);
 app.use(csrf());
 app.use(bodyLimit({ maxSize: 1_000_000, onError: (c) => c.text("Envoi trop volumineux.", 413) }));
 app.use(chargerUtilisateur);
@@ -58,6 +63,12 @@ app.get("/ouvertures.css", (c) =>
 		"Content-Type": "text/css; charset=utf-8",
 		"Cache-Control": "public, max-age=600",
 	}),
+);
+app.get("/tarifs", async (c) =>
+	afficher(c, <PageTarifs grille={await lireGrille()} connecte={!!c.var.utilisateur} />),
+);
+app.get("/tarifs/comparer", async (c) =>
+	afficher(c, <PageComparer grille={await lireGrille()} connecte={!!c.var.utilisateur} />),
 );
 app.route("/compte", comptes);
 app.route("/evenements", evenements);
@@ -99,7 +110,7 @@ app.onError((err, c) => {
 // gratuite accorde par visite. toString() et non String(), que la construction retirerait comme inutile.
 app.router.match("GET", "/");
 const essai: Gere = {
-	...exemple({ code: "a".repeat(10), publie: 1 }),
+	...exemple({ code: "a".repeat(10), publie: 1, droits: JSON.stringify(TOUS_DROITS) }),
 	formule: "",
 	createur: "a",
 	auxiliaire: null,
@@ -125,7 +136,7 @@ for (let n = 0; n < 2 * affiches.length; n++) {
 		/>,
 		<PageEvenement {...liste} filtre="" origine="" reste={1} apercuPerime={false} />,
 		<Porte {...liste} />,
-		<Editeur e={essai} r={{ prix_photo: "", paiement: "" }} />,
+		<Editeur e={essai} grille={[]} />,
 		<Accueil origine="" />,
 	]) {
 		ecran.toString();

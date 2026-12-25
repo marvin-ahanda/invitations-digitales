@@ -1,4 +1,6 @@
 import { env, exports } from "cloudflare:workers";
+import { lireDossier, offrir } from "../src/commandes.ts";
+import { lireGrille } from "../src/forfaits.ts";
 import { jour, MESSAGE_ENVOI } from "../src/modele.ts";
 import type { Evenement, Invite } from "../src/modele.ts";
 
@@ -93,23 +95,43 @@ export const carton = (champs: Champs = {}): Champs => ({
 	fuseau: "Africa/Douala",
 	lieu: "Domaine des Manguiers",
 	indicatif: "237",
+	nombre: "20",
 	message_envoi: MESSAGE_ENVOI,
 	...champs,
 });
 
-/** Crée un carton et renvoie son code. */
-export async function creer(n: Navigateur, champs: Champs = {}, publier = true): Promise<string> {
+/** Crée un carton et renvoie son code. Il reçoit le forfait le plus complet, sauf demande contraire. */
+export async function creer(
+	n: Navigateur,
+	champs: Champs = {},
+	publier = true,
+	forfait = "ultra",
+): Promise<string> {
 	const r = await n.envoyer("/evenements/nouveau", carton(champs));
-	const code = /^\/evenements\/([a-z0-9]{10})\/fichiers$/.exec(
+	const code = /^\/evenements\/([a-z0-9]{10})(\/forfait|\/fichiers)?$/.exec(
 		r.headers.get("Location") ?? "",
 	)?.[1];
 	if (!code) {
 		throw new Error(`Carton refusé : ${r.status} ${r.headers.get("Location")}`);
 	}
+	if (forfait !== "decouverte") {
+		await accorder(code, forfait);
+	}
 	if (publier) {
 		await n.envoyer(`/evenements/${code}/publier`);
 	}
 	return code;
+}
+
+/** Tout ce qui concerne la commande d'un carton. */
+export const dossier = async (code: string) => lireDossier((await evenement(code)).id);
+export async function accorder(code: string, forfait: string): Promise<void> {
+	const { commande } = await dossier(code);
+	await offrir(
+		commande,
+		(await lireGrille()).find((f) => f.code === forfait)!,
+		"Test",
+	);
 }
 
 export const evenement = async (code: string) =>

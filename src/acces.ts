@@ -26,8 +26,8 @@ export interface Gere extends Evenement {
 	version_apercu: number | null;
 }
 export const nomsEquipe = (e: Gere) => e.equipe?.split("\n") ?? [];
-/** Celle du créateur, quel que soit celui qui lit. */
-export const laFormule = (e: Gere) => (e.auxiliaire_id ? "la formule" : "votre formule");
+/** Qui agit, tel que l'historique de la commande le nomme. */
+export const acteur = (e: Gere) => e.auxiliaire ?? e.createur;
 
 /** Les quatre premiers paramètres des requêtes qui suivent : le code du carton, le compte, l'appareil et l'heure. */
 export const cles = (c: C): [string, number, string, number] => [

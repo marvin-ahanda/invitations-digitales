@@ -146,9 +146,10 @@ describe("inscription libre", () => {
 		expect(page).toContain("À envoyer 1");
 		expect(page).toContain("Présents 1");
 	});
-	it("s'arrête à la limite de la formule", async () => {
+	it("s'arrête à la capacité du forfait", async () => {
 		const n = await organisateur(),
 			code = await creer(n, { inscription_libre: "1" });
+		await env.DB.prepare("UPDATE evenements SET capacite = 50 WHERE code = ?").bind(code).run();
 		await inviter(n, code, Array.from({ length: 50 }, (_, x) => `I${x}`).join("\n"));
 		const r = await new Navigateur().envoyer(`/i/${code}`, { nom: "Paul", reponse: "oui" });
 		expect(r.status).toBe(422);

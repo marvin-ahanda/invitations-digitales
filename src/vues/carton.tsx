@@ -10,6 +10,7 @@ import {
 	ton,
 } from "../modele.ts";
 import type { Evenement, Invite } from "../modele.ts";
+import { peut } from "../forfaits.ts";
 import { Ouverture, styleOuverture } from "../ouvertures/index.tsx";
 import type { Erreurs } from "../saisie.ts";
 import { Carte, styleTheme } from "./carte.tsx";
@@ -187,20 +188,26 @@ export function Carton({
 						</section>
 					)}
 
-					{(i || !!e.inscription_libre) && (
+					{(i || !!e.inscription_libre) && peut(e, "rsvp") && (
 						<section id="reponse">
 							<h2>Votre réponse</h2>
 							<Message />
 							{i?.reponse === "oui" && (
 								<div class="passe">
-									<div class="qr">{raw(qrCode(`${origine}/entree/${e.code}/${i.jeton}`))}</div>
+									{peut(e, "qr_invites") && (
+										<div class="qr">{raw(qrCode(`${origine}/entree/${e.code}/${i.jeton}`))}</div>
+									)}
 									<p>
 										<span class="fort">{i.nom}</span>
 										<br />
 										{i.presents} personne{i.presents > 1 ? "s" : ""}
 										{i.numero_table && <>, {i.numero_table}</>}
 									</p>
-									<p>Montrez ce code à l'entrée.</p>
+									<p>
+										{peut(e, "qr_invites")
+											? "Montrez ce code à l'entrée."
+											: "Votre présence est confirmée."}
+									</p>
 								</div>
 							)}
 							{i?.reponse === "non" && <p>Vous avez répondu que vous ne pourrez pas venir.</p>}

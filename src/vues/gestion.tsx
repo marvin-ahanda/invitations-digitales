@@ -1,15 +1,17 @@
 import { html } from "hono/html";
-import { laFormule } from "../acces.ts";
 import type { Gere } from "../acces.ts";
-import { dateLongue, heureLongue, jour, ton, TYPES } from "../modele.ts";
+import { peut } from "../forfaits.ts";
+import type { Forfait } from "../forfaits.ts";
+import { dateLongue, heureLongue, jour, lienWhatsapp, titreComplet } from "../modele.ts";
 import type { Evenement, Invite, Ligne, Stats } from "../modele.ts";
-import type { Reglages } from "../reglages.ts";
 import type { Erreurs, SaisieInvite } from "../saisie.ts";
-import { cleAffiche, imageFond } from "../themes.ts";
+import { cleAffiche } from "../themes.ts";
 import { Equipe } from "./auxiliaires.tsx";
-import { Carte, styleTheme } from "./carte.tsx";
+import { Carte } from "./carte.tsx";
+import { Depassement } from "./forfait.tsx";
+import type { Depasse } from "./forfait.tsx";
 import { Champ, Page } from "./page.tsx";
-import { BoutonPhoto, EnvoiPhoto, FenetrePhoto, SuiviPhoto } from "./photo.tsx";
+import { BoutonPhoto, FenetrePhoto, SuiviPhoto } from "./photo.tsx";
 
 export const s = (n: number) => (n > 1 ? "s" : "");
 export const statut = (e: Pick<Evenement, "date" | "publie">) =>
@@ -40,8 +42,9 @@ export const Tableau = ({ evenements }: { evenements: Array<Confie> }) => (
 									<p>{dateLongue(e.date)}</p>
 									{e.confie_par && <p>Confié par {e.confie_par}</p>}
 									<p>
-										{e.oui} réponse{s(e.oui)} positive{s(e.oui)} sur {e.total} invité
-										{s(e.total)}
+										{peut(e, "rsvp")
+											? `${e.oui} réponse${s(e.oui)} positive${s(e.oui)} sur ${e.total} invité${s(e.total)}`
+											: "Carton commun, à partager"}
 									</p>
 									<span class={statut(e) === "En ligne" ? "etiquette-etat oui" : "etiquette-etat"}>
 										{e.supprime_par ? `Supprimé par ${e.supprime_par}` : statut(e)}
@@ -106,6 +109,38 @@ const ligneEntree = (e: Evenement, i: Ligne) => {
 	</li>`;
 };
 
+/** Le tableau de bord avancé : chaque mesure, son nombre et ce à quoi il se rapporte. */
+export const tauxDe = (st: Stats): Array<[nom: string, n: number, sur: number]> => [
+	["Cartons ouverts", st.vus, st.total],
+	["Réponses reçues", st.oui + st.non, st.total],
+	["Réponses positives", st.oui, st.oui + st.non],
+	["Personnes attendues", st.personnes, st.inscrits],
+	["Accompagnateurs", st.inscrits - st.total, st.inscrits],
+	["Entrées le jour J", st.arrives, st.personnes],
+];
+const Bord = ({ st, base }: { st: Stats; base: string }) => (
+	<div class="bord">
+		<div class="ligne">
+			<h2>Tableau de bord</h2>
+			<a class="bouton petit second" href={`${base}/statistiques.csv`}>
+				Exporter les statistiques
+			</a>
+		</div>
+		<ul>
+			{tauxDe(st).map(([nom, n, sur]) => (
+				<li>
+					<span>{nom}</span>
+					<b>
+						{n}
+						<small> / {sur}</small>
+					</b>
+					<progress value={Math.min(n, sur)} max={sur || 1} aria-label={nom} />
+				</li>
+			))}
+		</ul>
+	</div>
+);
+
 /** Précédents et suivants, quand la liste ne tient pas sur une page. */
 export function Pages({ page, pages, q, filtre }: Pagination & { q: string; filtre?: string }) {
 	const vers = (n: number) =>
@@ -146,8 +181,8 @@ export function PageEvenement({
 	origine: string;
 	reste: number;
 	apercuPerime: boolean;
-	/** De quoi remplir la fenêtre de l'option photo, tant que le client ne l'a pas prise. */
-	offre?: Reglages | null;
+	/** De quoi remplir la fenêtre des forfaits, tant que la photo n'est pas comprise. */
+	offre?: Array<Forfait> | null;
 } & Pagination) {
 	const base = `/evenements/${e.code}`;
 	const filtres: Array<[string, string, number]> = [
@@ -157,6 +192,11 @@ export function PageEvenement({
 		["oui", "Présents", st.oui],
 		["non", "Absents", st.non],
 	];
+	const [liste, avancee, fichier, suivi] = (
+		["liste", "gestion_avancee", "import_export", "suivi_rsvp"] as const
+	).map((x) => peut(e, x));
+	const montres = filtres.filter(([c]) => !c || (c === "a_envoyer" ? avancee : suivi)),
+		commun = `${origine}/i/${e.code}`;
 	return (
 		<Page titre={e.titre} scripts={offre ? ["gestion", "offre"] : ["gestion"]}>
 			<section class="contenu evenement">
@@ -170,18 +210,15 @@ export function PageEvenement({
 					<a class="bouton second" href={`${base}/modifier`}>
 						Modifier le carton
 					</a>
-					{cleAffiche(e.modele) ? (
-						<SuiviPhoto e={e} />
-					) : (
-						<a class="bouton second" href={`${base}/fichiers`}>
-							Photos pour le carton
-						</a>
-					)}
+					<SuiviPhoto e={e} />
 					<button class="bouton second" type="button" data-telecharger>
 						Télécharger l'image
 					</button>
 					<a class="bouton second" href={`${base}/auxiliaires`}>
 						Auxiliaires
+					</a>
+					<a class="bouton second" href={`${base}/forfait`}>
+						Forfait et paiement
 					</a>
 				</aside>
 				<div>
@@ -207,10 +244,19 @@ export function PageEvenement({
 									Voir comme un invité
 								</a>
 							)}
-							{!!e.publie && !!e.inscription_libre && (
-								<button type="button" class="lien" data-copier={`${origine}/i/${e.code}`}>
-									Copier le lien général
-								</button>
+							{!!e.publie && (
+								<>
+									<button type="button" class="lien" data-copier={commun}>
+										Copier le lien
+									</button>
+									<a
+										href={lienWhatsapp("", `${titreComplet(e)}\nVotre invitation : ${commun}`)}
+										target="_blank"
+										rel="noopener noreferrer"
+									>
+										Partager sur WhatsApp
+									</a>
+								</>
 							)}
 							<form method="post" action={`${base}/${e.supprime_par ? "restaurer" : "publier"}`}>
 								<button class={e.publie ? "lien" : "bouton petit"}>
@@ -220,95 +266,133 @@ export function PageEvenement({
 						</div>
 					</div>
 					<Equipe e={e} />
-					<dl class="chiffres">
-						<div>
-							<dt>Personnes attendues</dt>
-							<dd>{st.personnes}</dd>
-						</div>
-						<div>
-							<dt>Présents</dt>
-							<dd>{st.oui}</dd>
-						</div>
-						<div>
-							<dt>Absents</dt>
-							<dd>{st.non}</dd>
-						</div>
-						<div>
-							<dt>Sans réponse</dt>
-							<dd>{st.attente}</dd>
-						</div>
-						<div>
-							<dt>Cartons ouverts</dt>
-							<dd>
-								{st.vus}
-								<small> / {st.total}</small>
-							</dd>
-						</div>
-					</dl>
-
-					<div class="ligne">
-						<h2>Invités</h2>
-						<div class="outils">
-							{reste > 0 && (
-								<>
-									<a class="bouton petit" href={`${base}/invites/ajouter`}>
-										Ajouter
-									</a>
-									<a class="bouton petit second" href={`${base}/invites/importer`}>
-										Importer une liste
-									</a>
-								</>
-							)}
-							{st.total > 0 && (
-								<>
-									<a class="bouton petit second" href={`${base}/entree`}>
-										Accueil jour J
-									</a>
-									<a class="bouton petit second" href={`${base}/invites/export.csv`}>
-										Exporter
-									</a>
-								</>
-							)}
-						</div>
-					</div>
-					{st.total ? (
+					{liste ? (
 						<>
-							<form class="recherche" role="search">
-								<input
-									type="search"
-									name="q"
-									value={q}
-									placeholder="Nom, téléphone ou table"
-									aria-label="Chercher un invité"
-								/>
-								{filtre && <input type="hidden" name="filtre" value={filtre} />}
-								<button class="bouton petit second">Chercher</button>
-							</form>
-							<nav class="filtres" aria-label="Filtrer">
-								{filtres.map(([c, n, x]) => (
-									<a
-										href={`${base}${c ? `?filtre=${c}` : ""}`}
-										aria-current={c === filtre ? "page" : undefined}
-									>
-										{n} {x}
-									</a>
-								))}
-							</nav>
-							<ul class="invites">{invites.map((i) => ligne(e, i, `${origine}/i/${e.code}/`))}</ul>
-							{!invites.length && <p class="vide">Aucun invité ne correspond.</p>}
-							<Pages page={page} pages={pages} q={q} filtre={filtre} />
+							<dl class="chiffres">
+								<div>
+									<dt>Personnes attendues</dt>
+									<dd>{st.personnes}</dd>
+								</div>
+								<div>
+									<dt>Présents</dt>
+									<dd>{st.oui}</dd>
+								</div>
+								<div>
+									<dt>Absents</dt>
+									<dd>{st.non}</dd>
+								</div>
+								<div>
+									<dt>Sans réponse</dt>
+									<dd>{st.attente}</dd>
+								</div>
+								{suivi && (
+									<div>
+										<dt>Cartons ouverts</dt>
+										<dd>
+											{st.vus}
+											<small> / {st.total}</small>
+										</dd>
+									</div>
+								)}
+							</dl>
+
+							{peut(e, "statistiques") && st.total > 0 && <Bord st={st} base={base} />}
+							{peut(e, "qr_evenement") && (
+								<details class="qr-evenement">
+									<summary>QR code de l'événement</summary>
+									<div>
+										<img src={`${base}/qr.svg`} alt="QR code du carton" loading="lazy" />
+										<p>
+											Imprimez-le ou affichez-le : qui le scanne ouvre le carton.{" "}
+											<a href={`${base}/qr.svg?telecharger`}>Télécharger</a>
+										</p>
+									</div>
+								</details>
+							)}
+
+							<div class="ligne">
+								<h2>Invités</h2>
+								<div class="outils">
+									{reste > 0 && (
+										<>
+											<a class="bouton petit" href={`${base}/invites/ajouter`}>
+												Ajouter
+											</a>
+											{fichier && (
+												<a class="bouton petit second" href={`${base}/invites/importer`}>
+													Importer une liste
+												</a>
+											)}
+										</>
+									)}
+									{st.total > 0 && peut(e, "entree") && (
+										<a class="bouton petit second" href={`${base}/entree`}>
+											Accueil jour J
+										</a>
+									)}
+									{st.total > 0 && fichier && (
+										<a class="bouton petit second" href={`${base}/invites/export.csv`}>
+											Exporter
+										</a>
+									)}
+								</div>
+							</div>
+							{st.total ? (
+								<>
+									<form class="recherche" role="search">
+										<input
+											type="search"
+											name="q"
+											value={q}
+											placeholder="Nom, téléphone ou table"
+											aria-label="Chercher un invité"
+										/>
+										{filtre && <input type="hidden" name="filtre" value={filtre} />}
+										<button class="bouton petit second">Chercher</button>
+									</form>
+									<nav class="filtres" aria-label="Filtrer" hidden={montres.length < 2}>
+										{montres.map(([c, n, x]) => (
+											<a
+												href={`${base}${c ? `?filtre=${c}` : ""}`}
+												aria-current={c === filtre ? "page" : undefined}
+											>
+												{n} {x}
+											</a>
+										))}
+									</nav>
+									<ul class="invites">
+										{invites.map((i) => ligne(e, i, `${origine}/i/${e.code}/`))}
+									</ul>
+									{!invites.length && <p class="vide">Aucun invité ne correspond.</p>}
+									<Pages page={page} pages={pages} q={q} filtre={filtre} />
+								</>
+							) : (
+								<p class="vide">
+									{fichier
+										? "Ajoutez vos invités un par un, ou collez votre liste Excel. Chacun aura son lien personnel."
+										: "Ajoutez vos invités. Chacun aura son lien personnel."}
+								</p>
+							)}
+							<p class={reste > 0 ? undefined : "message erreur"}>
+								{reste > 0
+									? `Il reste ${reste} place${s(reste)} sur ${e.capacite} dans votre forfait.`
+									: `Votre forfait est complet : ${st.inscrits} personnes sur ${e.capacite}.`}{" "}
+								<a href={`${base}/forfait`}>
+									{reste > 0 ? "Voir mon forfait" : "Accueillir plus d'invités"}
+								</a>
+							</p>
 						</>
 					) : (
-						<p class="vide">
-							Ajoutez vos invités un par un, ou collez votre liste Excel. Chacun aura son lien
-							personnel.
-						</p>
+						<div class="equipe partage">
+							<p>
+								<b>Un carton commun pour tous vos invités.</b> Partagez son lien. Pour une liste
+								nominative et le suivi des réponses, passez à un forfait payant.
+							</p>
+							<a class="bouton petit" href={`${base}/forfait`}>
+								Voir les forfaits
+							</a>
+						</div>
 					)}
-					<p>
-						{reste > 0
-							? `Il reste ${reste} invité${s(reste)} dans ${laFormule(e)}.`
-							: `La limite d'invités de ${laFormule(e)} est atteinte.`}
-					</p>
 
 					<div class="fin">
 						{!e.auxiliaire_id && (
@@ -323,65 +407,26 @@ export function PageEvenement({
 				</div>
 			</section>
 			{offre && (
-				<FenetrePhoto cle={cleAffiche(e.modele)} r={offre}>
-					<EnvoiPhoto e={e}>Payer et envoyer sur WhatsApp</EnvoiPhoto>
+				<FenetrePhoto cle={cleAffiche(e.modele)} grille={offre}>
+					<a class="bouton" href={`${base}/forfait`}>
+						Voir le forfait
+					</a>
 				</FenetrePhoto>
 			)}
 		</Page>
 	);
 }
 
-const PHOTO = "M4 18 9.5 10.5 13 15l2.5-3L20 18zM15 8.5a2 2 0 1 0 4 0 2 2 0 0 0-4 0z",
-	LECTURE = "M9 6.5v11l9-5.5z";
-
-/** Étape qui suit le formulaire : le client envoie sur WhatsApp, jamais par le site, de quoi créer son carton. */
-export const Fichiers = ({ e, lien }: { e: Evenement; lien: string }) => (
-	<Page titre="Photos et vidéos du carton">
-		<section class="contenu envoi">
-			<Carte e={e} />
-			<div>
-				<h1>Les photos et vidéos de votre carton</h1>
-				<p>
-					Envoyez-nous sur WhatsApp les photos et les vidéos qui serviront à créer votre carton
-					d'invitation. Par exemple :
-				</p>
-				<ul
-					class={ton(e) === "hommage" ? "tirages droits" : "tirages"}
-					style={`${styleTheme(e.modele)};--decor:url(${imageFond(e.modele, true)})`}
-				>
-					{TYPES[ton(e)].idees.map((idee, n) => (
-						<li>
-							<span>
-								<svg viewBox="0 0 24 24" aria-hidden="true">
-									<path d={n === 2 ? LECTURE : PHOTO} />
-								</svg>
-							</span>
-							{idee}
-						</li>
-					))}
-				</ul>
-				<ol>
-					<li>
-						Ouvrez WhatsApp et envoyez le message déjà écrit : il nous dit de quel carton il s'agit.
-					</li>
-					<li>
-						Joignez vos photos et vos vidéos dans la même conversation. Envoyées comme
-						«&nbsp;Document&nbsp;», elles gardent toute leur qualité.
-					</li>
-				</ol>
-				<div class="actions">
-					<a class="bouton" href={lien} target="_blank" rel="noopener noreferrer">
-						Ouvrir WhatsApp
-					</a>
-					<a href={`/evenements/${e.code}`}>Continuer vers mon carton</a>
-				</div>
-				<small>Vous pourrez aussi les envoyer plus tard, depuis la page de votre carton.</small>
-			</div>
-		</section>
-	</Page>
-);
-
-export const Confirmer = ({ e, invites }: { e: Gere; invites: number }) => (
+export const Confirmer = ({
+	e,
+	invites,
+	paye,
+}: {
+	e: Gere;
+	invites: number;
+	/** Un forfait a été payé pour cet événement. */
+	paye: boolean;
+}) => (
 	<Page titre="Supprimer l'événement">
 		<section class="etroit">
 			<h1>Supprimer «&nbsp;{e.titre}&nbsp;»&nbsp;?</h1>
@@ -398,6 +443,9 @@ export const Confirmer = ({ e, invites }: { e: Gere; invites: number }) => (
 					définitivement.
 				</p>
 			)}
+			{paye && !e.auxiliaire_id && (
+				<p>Le forfait payé pour cet événement ne sera ni remboursé, ni reporté sur un autre.</p>
+			)}
 			<form method="post" class="actions">
 				<button class="bouton rouge">Supprimer l'événement</button>
 				<a href={`/evenements/${e.code}`}>Annuler</a>
@@ -412,13 +460,16 @@ export const FicheInvite = ({
 	reponseVue = String(v?.presents || v?.reponse),
 	id,
 	erreurs = {},
+	trop,
 }: {
-	e: Evenement;
-	valeurs?: SaisieInvite & Partial<Pick<Invite, "reponse" | "presents">>;
+	e: Gere;
+	valeurs?: Omit<SaisieInvite, "cle_nom" | "cle_tel"> &
+		Partial<Pick<Invite, "reponse" | "presents">>;
 	/** La réponse de l'invité à l'ouverture du formulaire : laissée telle quelle, elle n'écrase pas une plus récente. */
 	reponseVue?: string;
 	id?: number;
 	erreurs?: Erreurs;
+	trop?: Depasse;
 }) => (
 	<Page titre={id ? "Modifier un invité" : "Ajouter un invité"}>
 		<section class="etroit">
@@ -426,6 +477,7 @@ export const FicheInvite = ({
 				<a href={`/evenements/${e.code}`}>{e.titre}</a>
 			</p>
 			<h1>{id ? "Modifier un invité" : "Ajouter un invité"}</h1>
+			{trop && <Depassement e={e} trop={trop} />}
 			<form method="post" class="pile">
 				<Champ
 					nom="nom"
@@ -446,23 +498,30 @@ export const FicheInvite = ({
 					maxlength={30}
 					aide="Facultatif. Sans numéro, WhatsApp vous laisse choisir le contact."
 				/>
-				<Champ
-					nom="places"
-					label="Nombre de places"
-					type="number"
-					min={1}
-					max={20}
-					value={v?.places ?? 1}
-					erreur={erreurs["places"]}
-					required
-				/>
-				<Champ
-					nom="numero_table"
-					label="Table"
-					value={v?.numero_table}
-					erreur={erreurs["numero_table"]}
-					maxlength={40}
-				/>
+				{peut(e, "accompagnateurs") || (v?.places ?? 1) > 1 ? (
+					<Champ
+						nom="places"
+						label="Nombre de places"
+						type="number"
+						min={1}
+						max={20}
+						value={v?.places ?? 1}
+						erreur={erreurs["places"]}
+						required
+						aide="L'invité et ses accompagnateurs."
+					/>
+				) : (
+					<input type="hidden" name="places" value="1" />
+				)}
+				{peut(e, "gestion_avancee") || v?.numero_table ? (
+					<Champ
+						nom="numero_table"
+						label="Table"
+						value={v?.numero_table}
+						erreur={erreurs["numero_table"]}
+						maxlength={40}
+					/>
+				) : null}
 				{id && v && (
 					<Champ
 						nom="reponse"
@@ -505,12 +564,14 @@ export const Importer = ({
 	e,
 	brut = "",
 	erreurs = [],
+	trop,
 }: {
-	e: Evenement;
+	e: Gere;
 	brut?: string;
 	erreurs?: Array<string>;
+	trop?: Depasse;
 }) => (
-	<Page titre="Importer une liste">
+	<Page titre="Importer une liste" scripts={["importer"]}>
 		<section class="etroit">
 			<p class="retour">
 				<a href={`/evenements/${e.code}`}>{e.titre}</a>
@@ -518,8 +579,10 @@ export const Importer = ({
 			<h1>Importer une liste</h1>
 			<p>
 				Copiez vos colonnes depuis Excel ou Google Sheets, dans cet ordre : nom, téléphone, places,
-				table. Seul le nom est obligatoire.
+				table. Seul le nom est obligatoire. Une personne déjà dans la liste n'est pas ajoutée deux
+				fois.
 			</p>
+			{trop && <Depassement e={e} trop={trop} />}
 			{erreurs.length > 0 && (
 				<div class="message erreur" role="alert">
 					<p>Rien n'est ajouté pour l'instant :</p>
@@ -542,6 +605,11 @@ export const Importer = ({
 						{brut}
 					</textarea>
 				</Champ>
+				<label class="depot" data-csv hidden>
+					<strong>Ou choisir un fichier CSV</strong>
+					<small>Il reste sur votre appareil : seul son texte remplit la liste.</small>
+					<input type="file" accept=".csv,.txt,text/csv,text/plain" />
+				</label>
 				<button class="bouton">Ajouter ces invités</button>
 			</form>
 		</section>
