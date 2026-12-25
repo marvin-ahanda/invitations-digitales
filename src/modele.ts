@@ -71,6 +71,8 @@ export interface Evenement {
 	images?: string;
 	/** 1 : chaque invité présent lit sa table sur son carton. */
 	tables_visibles: number;
+	/** Couleurs, écriture, animations et rubriques propres à ce carton (src/style.ts), en JSON. Vide : celles du modèle. */
+	style: string;
 }
 
 /** Ce que le client saisit dans le formulaire de son carton. */
@@ -447,6 +449,7 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		couverture_id: null,
 		couverture_taille: "",
 		tables_visibles: 1,
+		style: "",
 		photo_modele: "",
 		capacite: 25,
 		droits: "[]",

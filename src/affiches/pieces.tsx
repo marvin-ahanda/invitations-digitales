@@ -1,6 +1,8 @@
 /** Pièces communes aux affiches. Toutes les mesures sont dans le repère du carton : 1080 × 1920. */
 import { createContext, useContext } from "hono/jsx";
 import type { Child, FC } from "hono/jsx";
+import { clarte } from "../couleur.ts";
+import type { StyleNom } from "../style.ts";
 import { CHASSES } from "./chasses.ts";
 import type { Donnees } from "./donnees.ts";
 import { ajuster, couper, mesure } from "./texte.ts";
@@ -15,6 +17,39 @@ const polices = Object.fromEntries(
 		return [p, { "font-family": famille, "font-weight": graisse }];
 	}),
 ) as Record<Police, { "font-family": string; "font-weight": string | undefined }>;
+
+/** Une autre écriture ou une autre couleur pour les noms, choisies par le client. */
+export const ContexteNom = createContext<StyleNom | null>(null);
+/** Un nom garde sa largeur quand il change d'écriture. */
+const largeurs = (a: number, b: number) => Math.min(1.5, Math.max(0.35, a / b));
+/** Le lettrage d'un texte : celui de l'affiche ou, si le texte vient du titre du carton, celui du client. */
+export function nommer<T extends Lettrage>(
+	nom: StyleNom | null,
+	l: T,
+	texte: string,
+): { l: T; t: string } {
+	const cherche = texte.trim().toLowerCase(),
+		n = nom ? nom.titre.toLowerCase().indexOf(cherche.replace(/ &$/, "")) : -1;
+	if (!nom || n < 0 || !/\p{L}{2}/u.test(cherche)) {
+		return { l, t: texte };
+	}
+	const sien = { ...l },
+		// Une écriture liée n'est pas faite pour les capitales : le nom reprend celles que le client a saisies.
+		t = nom.liee && texte === texte.toUpperCase() ? nom.titre.slice(n, n + cherche.length) : texte;
+	if (nom.police) {
+		sien.p = nom.police;
+		sien.c =
+			l.c * largeurs(mesure(texte, l.p, 100, ((l.e ?? 0) * 100) / l.c), mesure(t, nom.police, 100));
+		sien.e = 0;
+	}
+	// Derrière le nom, l'image est sombre ou claire : une couleur qui s'y perdrait est laissée de côté.
+	if (nom.couleur && (l.f.startsWith("#") ? clarte(l.f) > 0.3 : true)) {
+		sien.f = clarte(nom.couleur) > 0.3 ? nom.couleur : l.f;
+	} else if (nom.couleur && clarte(nom.couleur) < 0.2) {
+		sien.f = nom.couleur;
+	}
+	return { l: sien, t };
+}
 
 type Ancre = "start" | "middle" | "end";
 export interface Lettrage {
@@ -81,11 +116,12 @@ export function LigneAjustee({
 	children,
 	...s
 }: Parameters<typeof Ligne>[0] & { l: number; children: string }) {
-	const large = mesure(children, s.p, s.c, s.e),
+	const { l: x, t } = nommer(useContext(ContexteNom), s, children),
+		large = mesure(t, x.p, x.c, x.e),
 		r = Math.min(1, l / large);
 	return (
-		<Ligne {...s} c={s.c * r} e={(s.e ?? 0) * r}>
-			{children}
+		<Ligne {...x} c={x.c * r} e={(x.e ?? 0) * r}>
+			{t}
 		</Ligne>
 	);
 }
@@ -143,7 +179,13 @@ export function Pile({
 	/** 0 : calé en haut ; 1 : en bas. */
 	cale?: number;
 }) {
-	const utiles = rangs.filter((r) => r.t || r.pastilles?.length);
+	const nom = useContext(ContexteNom),
+		utiles = rangs
+			.filter((r) => r.t || r.pastilles?.length)
+			.map((r) => {
+				const { l: rang, t } = nommer(nom, r, r.t);
+				return { ...rang, t };
+			});
 	let k = 1,
 		pose = disposer(utiles, l, k);
 	while (k > 0.45 && (pose.total > h || pose.large)) {

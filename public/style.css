@@ -1,0 +1,322 @@
+/* Le style propre à un carton (src/style.ts). Chargé seulement quand le client en a choisi un. */
+.suite.grand {
+	font-size: 20px;
+}
+.suite.grand h2 {
+	font-size: 42px;
+}
+.suite.grand :is(.fort, .mot, summary) {
+	font-size: 23px;
+}
+.suite.grand :is(small, .tons),
+.suite.grand :is(.boutons a, .boutons button) {
+	font-size: 18px;
+}
+.libre p {
+	white-space: pre-line;
+	text-wrap: pretty;
+}
+
+/* ---------- Présentation des rubriques ---------- */
+[data-presentation="filets"] {
+	gap: 0;
+}
+[data-presentation="filets"] > * {
+	padding: 40px 0;
+}
+[data-presentation="filets"] > * + *::before {
+	content: "";
+	display: block;
+	width: 120px;
+	height: 1px;
+	margin: -40px auto 40px;
+	background: linear-gradient(90deg, transparent, var(--accent) 25% 75%, transparent);
+}
+[data-presentation="cartes"] {
+	gap: 22px;
+}
+[data-presentation="cartes"] > :not(.compte, .seule),
+[data-presentation="encadres"] > :not(.compte, .seule) {
+	margin-inline: 0;
+	padding: 34px clamp(18px, 6vw, 34px);
+}
+[data-presentation="cartes"] > :not(.compte, .seule) {
+	border-radius: 24px;
+	background: color-mix(in srgb, var(--encre) 7%, var(--fond));
+}
+[data-presentation="cartes"] > .compte {
+	margin-bottom: 14px;
+}
+[data-presentation="encadres"] {
+	gap: 30px;
+}
+[data-presentation="encadres"] > :not(.compte, .seule) {
+	border: 1px solid var(--accent);
+	outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+	outline-offset: -8px;
+	border-radius: 3px;
+}
+
+/* ---------- Cadres des photos ---------- */
+.album[data-cadre="net"] li,
+.album[data-cadre="arrondi"] li,
+.album[data-cadre="arche"] li,
+.album[data-cadre="rond"] li {
+	padding: 0;
+	background: none;
+	box-shadow: none;
+}
+.album[data-cadre="net"] a {
+	border-radius: 0;
+}
+.album[data-cadre="arrondi"] a {
+	border-radius: 22px;
+}
+.album[data-cadre="filet"] li {
+	padding: 8px;
+	background: none;
+	border-radius: 0;
+	box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.album[data-cadre="filet"] a {
+	border-radius: 0;
+}
+.album[data-cadre="arche"] a {
+	border-radius: 999px 999px 6px 6px;
+}
+.album[data-cadre="rond"] a {
+	border-radius: 50%;
+	box-shadow:
+		0 0 0 4px var(--fond),
+		0 0 0 6px var(--accent);
+}
+.album[data-cadre="rond"] :is(li, li:first-child) img {
+	aspect-ratio: 1;
+}
+.album[data-cadre="rond"] ul {
+	gap: 24px;
+}
+
+/* ---------- Place des photos ---------- */
+.album[data-disposition="mosaique"] ul {
+	grid-template-columns: repeat(6, 1fr);
+	gap: 10px;
+}
+.album[data-disposition="mosaique"] li {
+	grid-column: span 2;
+}
+.album[data-disposition="mosaique"] li:first-child {
+	grid-column: 1/-1;
+}
+.album[data-disposition="mosaique"] li:first-child img {
+	aspect-ratio: 4/3;
+}
+.album[data-disposition="mosaique"][data-nombre="3"] li:not(:first-child),
+.album[data-disposition="mosaique"][data-nombre="2"] li {
+	grid-column: span 3;
+}
+.album[data-disposition="mosaique"][data-nombre="2"] li:first-child img {
+	aspect-ratio: 4/5;
+}
+.album[data-disposition="bande"] {
+	width: 100vw;
+	margin-inline: calc(50% - 50vw);
+}
+.album[data-disposition="bande"] ul {
+	display: flex;
+	gap: 14px;
+	padding: 4px max(20px, 50vw - 280px) 18px;
+	overflow-x: auto;
+	scroll-snap-type: x mandatory;
+	scrollbar-width: none;
+}
+.album[data-disposition="bande"] ul::-webkit-scrollbar {
+	display: none;
+}
+.album[data-disposition="bande"] li {
+	flex: 0 0 min(72vw, 340px);
+	scroll-snap-align: center;
+}
+.album[data-disposition="bande"] li:only-child {
+	margin-inline: auto;
+}
+.album[data-disposition="bande"] img,
+.album[data-disposition="bande"][data-nombre="3"] li:first-child img {
+	aspect-ratio: 4/5;
+}
+.album[data-disposition="polaroids"] ul {
+	gap: 20px 6px;
+	padding: 0 10px;
+}
+.album[data-disposition="polaroids"] li {
+	rotate: -4deg;
+}
+.album[data-disposition="polaroids"][data-cadre="tirage"] li,
+.album[data-disposition="polaroids"]:not([data-cadre]) li {
+	padding: 9px 9px 34px;
+}
+.album[data-disposition="polaroids"] li:nth-child(even) {
+	rotate: 3.5deg;
+	margin-top: 26px;
+	margin-bottom: -26px;
+}
+.album[data-disposition="polaroids"] li:nth-child(3) {
+	rotate: 2deg;
+}
+.album[data-disposition="polaroids"] li:nth-child(4) {
+	rotate: -3deg;
+}
+.album[data-disposition="polaroids"] li img,
+.album[data-disposition="polaroids"][data-nombre="3"] li:first-child img {
+	aspect-ratio: 1;
+}
+.album[data-disposition="polaroids"][data-nombre="3"] li:first-child {
+	grid-column: 1/-1;
+	width: 66%;
+	justify-self: center;
+}
+.album[data-disposition="polaroids"] ul {
+	margin-bottom: 26px;
+}
+.album[data-disposition="colonne"] ul,
+.album.seule ul {
+	grid-template-columns: minmax(0, 460px);
+	justify-content: center;
+	gap: 22px;
+	margin-top: 0;
+}
+.album[data-disposition="colonne"] ul {
+	margin-top: 22px;
+}
+.album[data-disposition="colonne"][data-nombre="3"] li:first-child {
+	grid-column: auto;
+}
+.album[data-disposition="colonne"][data-nombre="3"]:not([data-cadre="rond"]) li:first-child img {
+	aspect-ratio: 4/5;
+}
+.album.seule[data-cadre="rond"] ul,
+.album[data-disposition="colonne"][data-cadre="rond"] ul {
+	grid-template-columns: minmax(0, 300px);
+}
+
+/* ---------- Ce qui flotte ---------- */
+.ambiance {
+	position: fixed;
+	inset: 0;
+	z-index: 2;
+	overflow: hidden;
+	pointer-events: none;
+	color: var(--accent);
+}
+.ambiance svg {
+	position: absolute;
+	top: -40px;
+	display: block;
+	fill: currentColor;
+	opacity: 0.55;
+}
+.ambiance svg:nth-child(3n) {
+	color: color-mix(in srgb, var(--accent) 55%, var(--encre));
+}
+.a-petales svg:nth-child(4n) {
+	color: color-mix(in srgb, var(--accent) 60%, #fff);
+}
+.a-confettis svg:nth-child(4n) {
+	color: #f2b705;
+}
+.a-confettis svg:nth-child(4n + 1) {
+	color: #1fa9a5;
+}
+.a-confettis svg:nth-child(4n + 2) {
+	color: #e8455f;
+}
+.a-paillettes svg {
+	scale: 0.6;
+}
+
+/* ---------- Mouvements ---------- */
+@media (prefers-reduced-motion: reduce) {
+	.ambiance {
+		display: none;
+	}
+}
+@media print {
+	.ambiance {
+		display: none;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	/* Cinq passages, puis la page redevient calme : la batterie d'un téléphone compte aussi. */
+	.ambiance svg {
+		animation:
+			tomber 14s linear 5 both,
+			flotter 4s ease-in-out infinite alternate;
+	}
+	.a-etoiles svg,
+	.a-paillettes svg {
+		animation:
+			tomber 14s linear 5 both,
+			scintiller 2s ease-in-out infinite alternate;
+	}
+	[data-apparition] .album li {
+		animation: none;
+	}
+	[data-apparition] > .attend {
+		opacity: 0;
+	}
+	[data-apparition="montee"] > .attend {
+		translate: 0 46px;
+	}
+	[data-apparition="cotes"] > .attend {
+		translate: -46px 0;
+	}
+	[data-apparition="cotes"] > .attend:nth-child(even) {
+		translate: 46px 0;
+	}
+	[data-apparition="zoom"] > .attend {
+		scale: 0.86;
+	}
+	[data-apparition="voile"] > .attend {
+		opacity: 1;
+		clip-path: inset(0 0 100% 0);
+	}
+	[data-apparition="bascule"] > .attend {
+		transform: perspective(900px) rotateX(-38deg);
+		transform-origin: 50% 0;
+	}
+	[data-apparition] > .arrive {
+		transition:
+			opacity 0.8s ease,
+			translate 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+			scale 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+			transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+			clip-path 1s cubic-bezier(0.4, 0, 0.2, 1);
+	}
+	[data-apparition="voile"] > .arrive {
+		clip-path: inset(-30px -30px -30px -30px);
+	}
+}
+@keyframes tomber {
+	from {
+		transform: translate(0, 0) rotate(0);
+	}
+	to {
+		transform: translate(36px, calc(100dvh + 90px)) rotate(320deg);
+	}
+}
+@keyframes flotter {
+	from {
+		margin-left: -14px;
+	}
+	to {
+		margin-left: 14px;
+	}
+}
+@keyframes scintiller {
+	from {
+		opacity: 0.15;
+	}
+	to {
+		opacity: 0.8;
+	}
+}

@@ -148,7 +148,7 @@
 	position: relative;
 	aspect-ratio: 9/16;
 	background: var(--fond) center/cover;
-	color: var(--encre);
+	color: var(--encre-texte, var(--encre));
 	overflow: hidden;
 }
 /* Une affiche est un seul dessin SVG : textes, photo et décor suivent ensemble sa largeur. L'accueil la montre en image. */
@@ -204,9 +204,9 @@
 }
 .carte .titre {
 	font:
-		400 var(--taille)/var(--interligne) var(--titre),
+		var(--graisse) var(--taille)/var(--interligne) var(--titre),
 		serif;
-	color: var(--accent);
+	color: var(--accent-titre, var(--accent));
 	margin-block: 2.4cqw 2.8cqw;
 	letter-spacing: 0;
 }
@@ -226,7 +226,7 @@
 }
 .carte .pour {
 	font-weight: 500;
-	color: var(--accent);
+	color: var(--accent-titre, var(--accent));
 	margin-top: 3.2cqw;
 }
 /* Le nom du site, sur les cartons gratuits. Mêmes mesures que public/js/image.js. */

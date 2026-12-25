@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { Affiche } from "../affiches/index.tsx";
-import { ContexteMarque } from "../affiches/pieces.tsx";
+import { ContexteMarque, ContexteNom } from "../affiches/pieces.tsx";
 import { peut } from "../forfaits.ts";
 import {
 	aCouverture,
@@ -11,10 +11,11 @@ import {
 	titreComplet,
 } from "../modele.ts";
 import type { Evenement } from "../modele.ts";
-import { AFFICHES, cleAffiche, imageFond, lireDecor, lireModele, tailleTitre } from "../themes.ts";
+import { allure, allureDecor, styleNom } from "../style.ts";
+import { AFFICHES, cleAffiche, imageFond, tailleTitre } from "../themes.ts";
 
-export const styleTheme = (modele: string) => {
-	const { theme: t, variante: v } = lireModele(modele);
+export const styleTheme = (e: Pick<Evenement, "modele"> & { style?: string }) => {
+	const { theme: t, variante: v } = allure(e);
 	return `--fond:${v.fond};--encre:${v.encre};--accent:${v.accent};--sur-accent:${v.surAccent};--titre:'${t.police}';--corps:'${t.corps}';--graisse:${t.graisse ?? 400}`;
 };
 
@@ -48,7 +49,7 @@ export function Carte({
 			<article
 				class={petite ? "carte couverture petite" : "carte couverture"}
 				data-image={petite ? undefined : JSON.stringify({ couverture: image, filigrane })}
-				style={`${styleTheme(e.modele)};--l:${l};--h:${h}`}
+				style={`${styleTheme(e)};--l:${l};--h:${h}`}
 			>
 				<img
 					src={petite ? `${image}?mini` : image}
@@ -61,11 +62,11 @@ export function Carte({
 		);
 	}
 	if (cle && leger) {
-		const taille = Math.min(17, 82 / (AFFICHES[cle].chasse * Math.max(7, ...mots(e.titre))));
+		const taille = Math.min(17, 82 / (allure(e).theme.chasse * Math.max(7, ...mots(e.titre))));
 		return (
 			<article
 				class="carte affiche legere"
-				style={`${styleTheme(e.modele)};--taille:${taille.toFixed(1)}cqw;background-image:url(${imageFond(e.modele)})`}
+				style={`${styleTheme(e)};--taille:${taille.toFixed(1)}cqw;background-image:url(${imageFond(e.modele)})`}
 			>
 				<h2 class="titre">{e.titre}</h2>
 			</article>
@@ -77,15 +78,22 @@ export function Carte({
 			<article
 				class="carte affiche"
 				data-image={mini ? undefined : JSON.stringify({ carre: AFFICHES[cle].carre })}
-				style={styleTheme(e.modele)}
+				style={styleTheme(e)}
 			>
 				<ContexteMarque.Provider value={!peut(e, "sans_filigrane")}>
-					<Affiche e={e} cle={cle} {...(invite ? { invite } : {})} {...(photo ? { photo } : {})} />
+					<ContexteNom.Provider value={styleNom(e)}>
+						<Affiche
+							e={e}
+							cle={cle}
+							{...(invite ? { invite } : {})}
+							{...(photo ? { photo } : {})}
+						/>
+					</ContexteNom.Provider>
 				</ContexteMarque.Provider>
 			</article>
 		);
 	}
-	const { theme: t, variante: v } = lireDecor(e.modele);
+	const { theme: t, variante: v } = allureDecor(e);
 	const fete = occasion(e),
 		taille = tailleTitre(e.titre, t, !!fete),
 		quand = `${dateLongue(e.date)}, ${heureLongue(e.heure)}`;
@@ -97,6 +105,7 @@ export function Carte({
 		police: t.police,
 		corps: t.corps,
 		interligne: t.interligne,
+		graisse: t.graisse ?? 400,
 		encre: v.encre,
 		accent: v.accent,
 		taille,
@@ -114,7 +123,7 @@ export function Carte({
 		<article
 			class="carte"
 			data-image={mini ? undefined : JSON.stringify(donnees)}
-			style={`${styleTheme(e.modele)};--taille:${taille}cqw;--interligne:${t.interligne};--haut:${t.haut}%;--bas:${100 - t.bas}%;--cote:${(100 - t.largeur) / 2}%;background-image:url(${imageFond(e.modele, mini)})`}
+			style={`${styleTheme(e)};--encre-texte:${v.encre};--accent-titre:${v.accent};--taille:${taille}cqw;--interligne:${t.interligne};--haut:${t.haut}%;--bas:${100 - t.bas}%;--cote:${(100 - t.largeur) / 2}%;background-image:url(${imageFond(e.modele, mini)})`}
 		>
 			<div class="carte-texte">
 				{e.surtitre && <p class="surtitre">{e.surtitre}</p>}

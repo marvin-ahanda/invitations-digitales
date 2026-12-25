@@ -123,8 +123,8 @@ export async function dessiner(carte) {
 	}
 	const [im] = await Promise.all([
 		decor(d.modele),
-		...[`400 40px ${d.police}`, `400 40px ${d.corps}`, `500 40px ${d.corps}`].map((p) =>
-			document.fonts.load(p),
+		...[`${d.graisse ?? 400} 40px ${d.police}`, `400 40px ${d.corps}`, `500 40px ${d.corps}`].map(
+			(p) => document.fonts.load(p),
 		),
 	]);
 	const toile = Object.assign(document.createElement("canvas"), { width: L, height: H });
@@ -138,7 +138,7 @@ export async function dessiner(carte) {
 	// texte, graisse, police, taille, couleur, interligne, espace après
 	const textes = [
 		[d.surtitre, 400, d.corps, 38, d.encre, 1.32, 26],
-		[d.titre, 400, d.police, (d.taille * L) / 100, d.accent, d.interligne, 30],
+		[d.titre, d.graisse ?? 400, d.police, (d.taille * L) / 100, d.accent, d.interligne, 30],
 		[d.occasion, 500, d.corps, 50, d.encre, 1.2, 17],
 		[d.phrase, 400, d.corps, 38, d.encre, 1.32, 35],
 		[d.quand, 500, d.corps, 43, d.encre, 1.32, 9],

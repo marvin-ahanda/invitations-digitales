@@ -106,7 +106,7 @@ describe("choix de l'ouverture dans le formulaire", () => {
 		});
 		const html = await r.text();
 		expect(scenes(html)).toEqual(["rideau"]);
-		expect(html).toContain(couleursScene("nuit-minuit").replaceAll("'", "&#39;"));
+		expect(html).toContain(couleursScene({ modele: "nuit-minuit" }).replaceAll("'", "&#39;"));
 	});
 });
 
@@ -130,7 +130,7 @@ describe("ouvertures sur l'accueil", () => {
 
 describe("couleurs des ouvertures", () => {
 	it.each(MODELES)("%s : toutes sont calculées", (modele) => {
-		for (const l of couleursScene(modele).split(";")) {
+		for (const l of couleursScene({ modele }).split(";")) {
 			expect(l).toMatch(/^--[a-z-]+:(#[0-9a-f]{6}|'[a-z-]+'|\d{3})$/);
 		}
 	});

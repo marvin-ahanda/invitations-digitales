@@ -313,6 +313,7 @@ export function Editeur({
 				>
 					{photo && <input type="hidden" name="photo" value="1" />}
 					<input type="hidden" name="droits" value={e.droits} />
+					<input type="hidden" name="style" value={e.style} />
 					{modifier && (
 						<input type="hidden" name="version" value={e.modifie_le} autocomplete="off" />
 					)}
@@ -371,6 +372,12 @@ export function Editeur({
 					<fieldset>
 						<legend>Le modèle</legend>
 						<Choix nom="modele" choisi={nomModele(e.modele)} ouvert={ouvert || !!erreurs["modele"]}>
+							{e.style && modifier && (
+								<p>
+									Votre style personnel reste, même si vous changez de modèle.{" "}
+									<a href={`${studio ?? `/evenements/${e.code}`}/style`}>Le changer</a>
+								</p>
+							)}
 							<div class="modeles affiches">{liste("affiches", "checked", e.modele)}</div>
 							<details class="libres" open={DECORS.includes(e.modele)}>
 								<summary>Voir aussi {DECORS.length} décors libres, sans photo</summary>

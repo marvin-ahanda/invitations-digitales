@@ -1,5 +1,6 @@
 /** Lecture et contrôle des formulaires. */
 import { CLES } from "./ouvertures/index.tsx";
+import { ecrireStyle, lireStyle } from "./style.ts";
 import { MODELES } from "./themes.ts";
 import {
 	COULEURS,
@@ -48,6 +49,8 @@ const LONGUEURS: Partial<Record<keyof Evenement, number>> = {
 	contact: 120,
 	message_envoi: 800,
 };
+
+const lireStyleTransporte = (style: string) => ecrireStyle(lireStyle({ style }));
 
 /** Renvoie toujours un événement affichable, même quand la saisie est incomplète. */
 export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs } {
@@ -148,6 +151,8 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 		erreurs["programme"] = "Chaque étape a besoin d'une heure et d'un titre.";
 	}
 	e.programme = JSON.stringify(etapes);
+	// Le style ne se choisit pas ici : le formulaire le transporte pour l'aperçu, et pour un carton repris.
+	e.style = lireStyleTransporte(texte(f, "style"));
 	e.cherche = sansAccents(`${e.titre} ${e.lieu} ${e.nom_type}`);
 	return { e, erreurs };
 }

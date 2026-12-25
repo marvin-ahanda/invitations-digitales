@@ -1,4 +1,5 @@
 /** Espace de l'organisateur : cartons, invités, envois et accueil le jour J. */
+import { personnaliser } from "./personnaliser.tsx";
 import { changerPlan, lirePlan } from "./tables.tsx";
 import { PlanTables } from "./vues/tables.tsx";
 import { env } from "cloudflare:workers";
@@ -103,6 +104,8 @@ type C = Context<Env>;
 const moi = (c: C) => c.var.utilisateur!;
 
 const COLONNES = [...SAISIS, "modifie_le", "cherche"] as const;
+/** Un nouveau carton peut reprendre le style d'un autre. Ensuite, il ne change que dans « Personnaliser ». */
+const A_CREER = [...COLONNES, "style"] as const;
 
 /** Ceux qui comptent dans la limite du compte : à venir, et sans paiement. */
 const COMPTES = `SELECT COUNT(*) FROM evenements WHERE utilisateur_id = ? AND date >= ?
@@ -117,13 +120,13 @@ async function creer(c: C, e: Evenement, nombre: number): Promise<string | Sembl
 	const [r] = await db().batch([
 		db()
 			.prepare(
-				`INSERT INTO evenements (utilisateur_id, code, ${COLONNES.join(", ")})
-				SELECT ?, ?, ${COLONNES.map(() => "?").join(", ")} WHERE (${COMPTES}) < ?`,
+				`INSERT INTO evenements (utilisateur_id, code, ${A_CREER.join(", ")})
+				SELECT ?, ?, ${A_CREER.map(() => "?").join(", ")} WHERE (${COMPTES}) < ?`,
 			)
 			.bind(
 				moi(c).id,
 				code,
-				...COLONNES.map((k) => e[k]),
+				...A_CREER.map((k) => e[k]),
 				moi(c).id,
 				jour(),
 				limites(moi(c).formule).evenements,
@@ -163,6 +166,7 @@ evenements.use(exigerAcces);
 evenements.route("/:code/auxiliaires", auxiliaires);
 evenements.route("/:code/forfait", forfait);
 evenements.route("/:code/galerie", galerie);
+evenements.route("/:code/style", personnaliser);
 evenements.route("/:code/validation", validation);
 
 /** Une page que le forfait n'ouvre pas : on dit laquelle, et on mène aux forfaits. */
@@ -285,6 +289,7 @@ async function enregistrer(c: C, ancien: Gere | null) {
 			couverture_id: ancien.couverture_id,
 			couverture_taille: ancien.couverture_taille,
 			photo_modele: ancien.photo_modele,
+			style: ancien.style,
 			capacite: ancien.capacite,
 			droits: ancien.droits,
 			modifie_le: Number(texte(f, "version")) || ancien.modifie_le,

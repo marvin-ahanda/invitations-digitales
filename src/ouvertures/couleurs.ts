@@ -1,25 +1,13 @@
 /** Couleurs d'une scène, mélangées ici et non par color-mix(), que les téléphones de 2022 ne connaissent pas. */
+import { BLANC, melanger, NOIR } from "../couleur.ts";
+import type { Evenement } from "../modele.ts";
+import { allure } from "../style.ts";
 import { lireModele, MODELES } from "../themes.ts";
+import type { Allure, Variante } from "../themes.ts";
 
-const lire = (couleur: string) =>
-	[1, 3, 5].map((i) => Number.parseInt(couleur.slice(i, i + 2), 16));
-export function melanger(a: string, b: string, part: number): string {
-	const vers = lire(b);
-	return `#${lire(a)
-		.map((c, i) =>
-			Math.round(c + (vers[i] - c) * part)
-				.toString(16)
-				.padStart(2, "0"),
-		)
-		.join("")}`;
-}
+const BRONZE = "#5a3010";
 
-const NOIR = "#000000",
-	BLANC = "#ffffff",
-	BRONZE = "#5a3010";
-
-function couleurs(modele: string): string {
-	const { theme: t, variante: v } = lireModele(modele);
+function couleurs({ theme: t, variante: v }: { theme: Allure; variante: Variante }): string {
 	return Object.entries({
 		fond: v.fond,
 		"fond-clair": melanger(v.fond, BLANC, 0.11),
@@ -47,5 +35,7 @@ function couleurs(modele: string): string {
 		.map(([nom, valeur]) => `--${nom}:${valeur}`)
 		.join(";");
 }
-const COULEURS = new Map(MODELES.map((m) => [m, couleurs(m)]));
-export const couleursScene = (modele: string) => COULEURS.get(modele) ?? COULEURS.get(MODELES[0])!;
+const COULEURS = new Map(MODELES.map((m) => [m, couleurs(lireModele(m))]));
+/** Celles des modèles sont prêtes d'avance ; un style propre au carton se calcule à la visite. */
+export const couleursScene = (e: Pick<Evenement, "modele"> & { style?: string }) =>
+	e.style ? couleurs(allure(e)) : (COULEURS.get(e.modele) ?? COULEURS.get(MODELES[0])!);

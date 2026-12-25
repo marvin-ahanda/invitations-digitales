@@ -1,5 +1,16 @@
 /** « Adieu » : un portrait en noir et blanc, un nom doré et une bande d'invitation, pour un hommage. */
-import { Details, Image, Ligne, LigneAjustee, Marque, Personne, Pile } from "./pieces.tsx";
+import { useContext } from "hono/jsx";
+import {
+	ContexteNom,
+	Details,
+	Image,
+	Ligne,
+	LigneAjustee,
+	Marque,
+	nommer,
+	Personne,
+	Pile,
+} from "./pieces.tsx";
 import type { Dessin } from "./pieces.tsx";
 import { ajuster, mesure } from "./texte.ts";
 import { TITRES } from "./titres.ts";
@@ -16,21 +27,22 @@ const CIVILITE =
 function Nom({ titre }: { titre: string }) {
 	const m = CIVILITE.exec(titre.trim()),
 		civil = m ? m[1].toUpperCase() : "",
-		nom = (m ? m[2] : titre.trim()).toUpperCase();
+		{ l: or, t: nom } = nommer(
+			useContext(ContexteNom),
+			{ p: "zalando", c: 67.3, f: "url(#ad-or)" },
+			(m ? m[2] : titre.trim()).toUpperCase(),
+		);
 	const devant = civil ? mesure(civil, "amarante", 52) + 14 : 0;
 	// Un nom court tient avec le titre ; un nom long passe à la ligne, comme sur l'affiche d'origine.
-	const seul = mesure(nom, "zalando", 67.3) + devant <= 563;
+	const seul = mesure(nom, or.p, or.c) + devant <= 563;
 	const mots = nom.split(" "),
 		premier = seul ? nom : mots.length > 1 ? mots[0] : "",
 		second = seul ? "" : mots.length > 1 ? mots.slice(1).join(" ") : nom;
-	const c1 = Math.min(
-			67.3,
-			(67.3 * (563 - devant)) / Math.max(mesure(premier, "zalando", 67.3), 1),
-		),
-		l1 = mesure(premier, "zalando", c1) + devant,
+	const c1 = Math.min(or.c, (or.c * (563 - devant)) / Math.max(mesure(premier, or.p, or.c), 1)),
+		l1 = mesure(premier, or.p, c1) + devant,
 		x = 368.5 - l1 / 2,
 		y = second ? 731 : 763;
-	const bas = ajuster(second, "zalando", 58.9, 563);
+	const bas = ajuster(second, or.p, or.c * 0.875, 563);
 	return (
 		<>
 			{civil && (
@@ -39,12 +51,12 @@ function Nom({ titre }: { titre: string }) {
 				</Ligne>
 			)}
 			{premier && (
-				<Ligne x={x + devant} y={y} a="start" p="zalando" c={c1} f="url(#ad-or)">
+				<Ligne x={x + devant} y={y} a="start" p={or.p} c={c1} f={or.f}>
 					{premier}
 				</Ligne>
 			)}
 			{second && (
-				<Ligne x={368.5} y={787} p="zalando" c={bas.corps} f="url(#ad-or)">
+				<Ligne x={368.5} y={787} p={or.p} c={bas.corps} f={or.f}>
 					{second}
 				</Ligne>
 			)}

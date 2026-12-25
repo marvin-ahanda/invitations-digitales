@@ -15,6 +15,7 @@ import { SAISIS, sansAccents } from "./modele.ts";
 import type { Evenement } from "./modele.ts";
 
 const GRAPHISME = [
+	"style",
 	"galerie_titre",
 	"galerie_active",
 	"couverture_id",
@@ -94,6 +95,12 @@ export interface Atelier {
 	versions: Array<Version>;
 }
 
+/** Une version rangée avant l'arrivée du style n'en avait pas. */
+const lireContenu = (json: string): Contenu => ({
+	style: "",
+	...(JSON.parse(json) as Omit<Contenu, "style">),
+});
+
 export async function lireAtelier(
 	valeur: string | number,
 	par: "code" | "id" = "code",
@@ -131,8 +138,8 @@ export async function lireAtelier(
 			versions.results as Array<Record<"contenu" | "base" | "etapes", string> & Version>
 		).map((v) => ({
 			...v,
-			contenu: JSON.parse(v.contenu as unknown as string) as Contenu,
-			base: JSON.parse(v.base as unknown as string) as Contenu,
+			contenu: lireContenu(v.contenu as unknown as string),
+			base: lireContenu(v.base as unknown as string),
 			etapes: JSON.parse(v.etapes as unknown as string) as Array<Etape>,
 		})),
 	};

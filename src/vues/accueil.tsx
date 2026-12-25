@@ -288,7 +288,7 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 								return (
 									<li>
 										<div class="vitrine" inert>
-											<div class="carte" style={styleTheme(e.modele)}>
+											<div class="carte" style={styleTheme(e)}>
 												<ImageModele cle={cle} />
 											</div>
 											<template>

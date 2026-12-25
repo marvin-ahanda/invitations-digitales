@@ -1,6 +1,7 @@
 /** La galerie : les quatre places à remplir, et la rubrique que découvrent les invités. */
 import type { Gere } from "../acces.ts";
 import type { Evenement } from "../modele.ts";
+import type { Style } from "../style.ts";
 import { Champ, Page } from "./page.tsx";
 
 /** Les quatre places. Le navigateur envoie, déplace et remplace (public/js/cadres.js). */
@@ -146,25 +147,60 @@ export const PageGalerie = ({
 	);
 };
 
+const Vignette = ({ adresse, n, total }: { adresse: string; n: number; total: number }) => (
+	<a href={adresse} data-grande>
+		<img
+			src={`${adresse}?mini`}
+			alt={`Photo ${n + 1} sur ${total}`}
+			width="640"
+			height="640"
+			loading="lazy"
+			decoding="async"
+		/>
+	</a>
+);
 /** Ce que les invités voient, sous le carton. Chaque photo s'ouvre en grand (public/js/visionneuse.js). */
-export const Album = ({ e, photos }: { e: Evenement; photos: Array<string> }) => (
-	<section class="album" id="album" data-nombre={photos.length}>
+export const Album = ({ e, photos, s }: { e: Evenement; photos: Array<string>; s: Style }) => (
+	<section
+		class="album"
+		id="album"
+		data-rubrique="galerie"
+		data-nombre={photos.length}
+		data-disposition={s.disposition || undefined}
+		data-cadre={s.cadre || undefined}
+	>
 		<h2>{e.galerie_titre}</h2>
 		<ul>
 			{photos.map((adresse, n) => (
 				<li>
-					<a href={adresse} data-grande>
-						<img
-							src={`${adresse}?mini`}
-							alt={`Photo ${n + 1} sur ${photos.length}`}
-							width="640"
-							height="640"
-							loading="lazy"
-							decoding="async"
-						/>
-					</a>
+					<Vignette adresse={adresse} n={n} total={photos.length} />
 				</li>
 			))}
 		</ul>
 	</section>
+);
+/** Une photo de la galerie, posée entre deux rubriques. */
+export const PhotoSeule = ({
+	adresse,
+	n,
+	total,
+	cadre,
+}: {
+	adresse: string;
+	n: number;
+	total: number;
+	cadre: string;
+}) => (
+	<div
+		class="album seule"
+		id={n ? undefined : "album"}
+		data-rubrique="galerie"
+		data-cadre={cadre || undefined}
+	>
+		<ul>
+			<li>
+				<Vignette adresse={adresse} n={n} total={total} />
+			</li>
+		</ul>
+	</div>
 );

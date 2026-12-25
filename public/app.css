@@ -3211,3 +3211,377 @@ details.panneau > summary + * {
 		break-inside: avoid;
 	}
 }
+
+/* ---------- Personnaliser ---------- */
+.perso {
+	margin: 44px var(--marge) 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 390px);
+	grid-template-rows: auto 1fr;
+	gap: 28px clamp(24px, 5vw, 72px);
+	align-items: start;
+}
+.perso-tete p:last-child {
+	max-width: 62ch;
+	margin-top: 10px;
+	color: var(--gris);
+}
+.perso aside {
+	grid-column: 2;
+	grid-row: 1/3;
+	position: sticky;
+	top: 82px;
+}
+.telephone {
+	position: relative;
+	width: min(100%, calc((100vh - 116px) * 0.5));
+	aspect-ratio: 1/2;
+	margin: auto;
+	overflow: hidden;
+	border-radius: 30px;
+	background: var(--creux);
+	box-shadow:
+		0 0 0 7px var(--panneau-plein),
+		0 0 0 8px var(--bord-fort),
+		0 26px 90px -10px rgb(60 228 167 / 0.3);
+}
+.telephone iframe {
+	position: absolute;
+	inset: 0 auto auto 0;
+	width: 390px;
+	border: 0;
+	background: #fff;
+	transform-origin: 0 0;
+	transition: opacity 0.16s;
+}
+.telephone .prepare {
+	opacity: 0;
+}
+#style {
+	display: grid;
+	gap: 12px;
+	padding-bottom: 40px;
+}
+#style .choix > summary {
+	min-height: 60px;
+}
+#style .choix[open] {
+	padding-bottom: 22px;
+}
+.palettes,
+.ecritures {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+	gap: 16px 12px;
+}
+.palettes label {
+	position: relative;
+	display: grid;
+	gap: 7px;
+	font-size: 14px;
+	line-height: 1.3;
+	cursor: pointer;
+}
+.palettes input,
+.ecritures input,
+.options input {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+.teintes {
+	position: relative;
+	display: grid;
+	place-items: center;
+	height: 64px;
+	padding-bottom: 10px;
+	border-radius: 12px;
+	box-shadow: inset 0 0 0 1px rgb(128 128 128 / 0.4);
+	font:
+		400 25px/1 marcellus,
+		serif;
+}
+.teintes::after {
+	content: "";
+	position: absolute;
+	bottom: 14px;
+	width: 34px;
+	height: 3px;
+	border-radius: 9px;
+	background: var(--trait-encre, currentColor);
+}
+.teintes.modele {
+	background: var(--creux);
+}
+.teintes.arc {
+	background: conic-gradient(
+		from 210deg,
+		#a02440,
+		#d9792b,
+		#e0b93a,
+		#3f8f5a,
+		#2b6fb0,
+		#6d459c,
+		#a02440
+	);
+	color: #fff;
+	text-shadow: 0 1px 5px #0009;
+}
+.palettes :checked + span,
+.ecritures :checked + span {
+	outline: 3px solid var(--trait);
+	outline-offset: 2px;
+}
+:is(.palettes, .ecritures, .options) :focus-visible + span {
+	outline: 3px solid var(--craie);
+	outline-offset: 3px;
+}
+.mes-couleurs {
+	display: none;
+	flex-wrap: wrap;
+	gap: 14px 24px;
+	margin-top: 20px;
+	padding: 16px;
+	border: 1px solid var(--bord);
+	border-radius: 14px;
+	background: var(--creux);
+}
+#style:has([value="libre"][name="palette"]:checked) .mes-couleurs {
+	display: flex;
+}
+.mes-couleurs label {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: 15px;
+	cursor: pointer;
+}
+.mes-couleurs input {
+	width: 46px;
+	height: 46px;
+	min-height: 0;
+	padding: 3px;
+	border: 1px solid var(--bord-fort);
+	border-radius: 12px;
+	background: none;
+	cursor: pointer;
+}
+.mes-couleurs small {
+	flex-basis: 100%;
+}
+.ecritures {
+	grid-template-columns: repeat(auto-fill, minmax(172px, 1fr));
+	margin-bottom: 20px;
+}
+.ecritures label {
+	position: relative;
+	cursor: pointer;
+}
+.ecritures span {
+	display: grid;
+	place-items: center;
+	align-content: end;
+	gap: 8px;
+	height: 92px;
+	padding: 10px 8px 11px;
+	overflow: hidden;
+	border: 1px solid var(--bord);
+	border-radius: 12px;
+	background: var(--creux);
+	color: var(--gris);
+	font-size: 14px;
+	line-height: 1.2;
+	text-align: center;
+}
+.ecritures i {
+	margin: auto;
+	color: var(--fort);
+	font-style: normal;
+	line-height: 1.15;
+	white-space: nowrap;
+}
+.ecritures span b {
+	margin: auto;
+	font-size: 15px;
+	font-weight: 500;
+	color: var(--craie);
+}
+.options {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 9px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
+}
+.options legend {
+	float: none;
+	margin-bottom: 10px;
+	padding: 0;
+	font-size: 15px;
+	font-weight: 500;
+	line-height: 1.3;
+}
+.options label {
+	position: relative;
+	cursor: pointer;
+}
+.options span {
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	padding: 8px 16px;
+	border: 1px solid var(--bord);
+	border-radius: 12px;
+	background: var(--creux);
+	font-size: 15px;
+	line-height: 1.2;
+}
+.options :checked + span {
+	border-color: var(--trait);
+	box-shadow: inset 0 0 0 1px var(--trait);
+	color: var(--vert);
+}
+.dessinees span {
+	flex-direction: column;
+	gap: 9px;
+	width: 104px;
+	padding: 13px 6px 11px;
+	font-size: 14px;
+	text-align: center;
+}
+.dessinees svg {
+	width: 40px;
+	fill: currentColor;
+	opacity: 0.8;
+}
+.liste-rubriques {
+	list-style: none;
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+}
+.liste-rubriques li {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 14px;
+	padding: 10px 10px 10px 14px;
+	border: 1px solid var(--bord);
+	border-radius: 14px;
+	background: var(--creux);
+}
+.liste-rubriques li[hidden] {
+	display: none;
+}
+.liste-rubriques [type="checkbox"] {
+	width: 22px;
+	height: 22px;
+	min-height: 0;
+	margin: 0;
+	accent-color: var(--menthe);
+}
+.liste-rubriques li > div:not(.fleches) {
+	display: grid;
+	gap: 5px;
+}
+.liste-rubriques b {
+	font-size: 16px;
+	font-weight: 500;
+	line-height: 1.3;
+}
+.liste-rubriques li:has([type="checkbox"]:not(:checked)) > div:not(.fleches) {
+	opacity: 0.55;
+}
+.liste-rubriques :is(input:not([type="checkbox"]), textarea) {
+	min-height: 42px;
+	padding: 8px 12px;
+	font-size: 16px;
+}
+.fleches {
+	display: flex;
+	gap: 6px;
+}
+.fleches button {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid var(--bord);
+	border-radius: 11px;
+	background: var(--touche);
+	color: var(--craie);
+	cursor: pointer;
+}
+.fleches button:disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+.fleches svg {
+	width: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.perso-pied {
+	position: sticky;
+	bottom: 0;
+	z-index: 3;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px 22px;
+	margin-top: 10px;
+	padding: 14px 0 max(14px, env(safe-area-inset-bottom));
+	border-top: 1px solid var(--filet);
+	background: var(--fond-page);
+}
+@media (max-width: 860px) {
+	.perso {
+		display: block;
+		margin-top: 26px;
+	}
+	.perso aside {
+		top: 62px;
+		z-index: 4;
+		margin: 18px calc(-1 * var(--marge));
+		padding: 10px var(--marge);
+		background: var(--fond-page);
+		border-bottom: 1px solid var(--filet);
+	}
+	/* Un champ atteint au clavier ne se cache pas sous l'aperçu. */
+	#style :is(label, input, textarea, button, summary) {
+		scroll-margin-top: calc(36svh + 110px);
+	}
+	/* Assez petit pour laisser voir les choix, assez large pour lire. */
+	.telephone {
+		width: min(100%, 300px);
+		aspect-ratio: auto;
+		height: 36svh;
+		border-radius: 18px;
+	}
+	.palettes {
+		grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+	}
+	.ecritures {
+		grid-template-columns: 1fr 1fr;
+	}
+}
+.ecritures span:has(b) {
+	align-content: center;
+}
+/* Un champ atteint au clavier ne se cache pas sous la barre d'enregistrement. */
+#style :is(label, input, textarea, button, summary) {
+	scroll-margin-bottom: 110px;
+}

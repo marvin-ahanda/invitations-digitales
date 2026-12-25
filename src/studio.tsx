@@ -20,9 +20,11 @@ import {
 } from "./galerie.tsx";
 import { SAISIS, sansAccents, TYPES } from "./modele.ts";
 import { lireReglages } from "./reglages.ts";
+import { apercevoir, lireSaisieStyle } from "./personnaliser.tsx";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { lireEvenement, texte } from "./saisie.ts";
+import { resumeStyle } from "./style.ts";
 import type { Formulaire } from "./saisie.ts";
 import { cleAffiche } from "./themes.ts";
 import {
@@ -43,6 +45,7 @@ import {
 } from "./versions.ts";
 import type { Atelier, Contenu } from "./versions.ts";
 import { Carton } from "./vues/carton.tsx";
+import { PageStyle } from "./vues/personnaliser.tsx";
 import { Editeur } from "./vues/editeur.tsx";
 import { FicheStudio, ListeStudio, nomsChanges, PosePhoto, RACCOURCIS } from "./vues/studio.tsx";
 import type { LigneStudio } from "./vues/studio.tsx";
@@ -377,6 +380,47 @@ studio.post(
 		}
 		await modifierBrouillon(a, qui(c), `Modifié : ${noms.join(", ")}`, saisie);
 		return "Changements enregistrés dans le brouillon. Le carton en ligne n'a pas bougé.";
+	}),
+);
+
+// ---------- Style ----------
+
+studio.get(
+	"/:code/style",
+	avec(async (c, a) => {
+		const x = travail(a);
+		return afficher(
+			c,
+			<PageStyle
+				e={habiller(a.e, x, `${base(a)}/image`)}
+				base={base(a)}
+				photos={x.galerie.filter(Boolean).length}
+				studio
+			/>,
+		);
+	}),
+);
+studio.post(
+	"/:code/style/apercu",
+	avec(async (c, a, f) => {
+		const images = `${base(a)}/image`,
+			x = { ...travail(a), style: lireSaisieStyle(f) };
+		return apercevoir(
+			c,
+			habiller(a.e, x, images),
+			x.galerie.flatMap((id) => (id ? [`${images}/${id}`] : [])),
+		);
+	}),
+);
+studio.post(
+	"/:code/style",
+	avec(async (c, a, f) => {
+		const style = lireSaisieStyle(f);
+		if (style === travail(a).style) {
+			return "Rien n'a changé.";
+		}
+		await modifierBrouillon(a, qui(c), `Style : ${resumeStyle({ style })}`, { style });
+		return "Style enregistré dans le brouillon. Le carton en ligne n'a pas bougé.";
 	}),
 );
 

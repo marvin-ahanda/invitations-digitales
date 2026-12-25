@@ -3,7 +3,8 @@ import { raw } from "hono/html";
 import type { FC } from "hono/jsx";
 import { ton } from "../modele.ts";
 import type { Evenement, Invite } from "../modele.ts";
-import { imageFond, lireModele } from "../themes.ts";
+import { allure } from "../style.ts";
+import { imageFond } from "../themes.ts";
 import type { Allure } from "../themes.ts";
 import commun from "./commun.css?inline";
 import { couleursScene } from "./couleurs.ts";
@@ -175,7 +176,7 @@ export function Ouverture({
 }) {
 	const cle = e.ouverture in OUVERTURES ? e.ouverture : "enveloppe",
 		{ consigne, eclats, surVelours } = OUVERTURES[cle],
-		{ theme } = lireModele(e.modele);
+		{ theme } = allure(e);
 	const nom = i ? i.nom : "Une invitation pour vous";
 	const classes = ["ouverture", `o-${cle}`];
 	if (surVelours) {
@@ -191,7 +192,7 @@ export function Ouverture({
 		<div
 			class={classes.join(" ")}
 			data-cle={cle}
-			style={`${couleursScene(e.modele)};--decor:url(${imageFond(e.modele, mini)});--nom:${tailleNom(nom, theme)}em`}
+			style={`${couleursScene(e)};--decor:url(${imageFond(e.modele, mini)});--nom:${tailleNom(nom, theme)}em`}
 			data-eclats={eclats?.join(" ")}
 			data-vu={i?.jeton ? `/i/${e.code}/${i.jeton}/vu` : undefined}
 		>

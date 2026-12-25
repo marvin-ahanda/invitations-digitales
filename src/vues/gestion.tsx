@@ -221,6 +221,9 @@ export function PageEvenement({
 					<a class="bouton second" href={`${base}/modifier`}>
 						Modifier le carton
 					</a>
+					<a class="bouton second" href={`${base}/style`}>
+						Personnaliser le style
+					</a>
 					<SuiviPhoto e={e} />
 					<a class="bouton second" href={`${base}/galerie`}>
 						Ma galerie photos

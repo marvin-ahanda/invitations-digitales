@@ -43,4 +43,4 @@ if (compte) {
 
 // Le dessin de l'image n'est chargé que pour qui la garde.
 const garder = document.querySelector("[data-telecharger]");
-garder.addEventListener("click", async () => (await import("./image.js")).telecharger(garder));
+garder?.addEventListener("click", async () => (await import("./image.js")).telecharger(garder));

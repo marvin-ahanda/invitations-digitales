@@ -30,6 +30,7 @@ import {
 	travail,
 } from "../versions.ts";
 import type { Atelier, Cle, Contenu, Version } from "../versions.ts";
+import { resumeStyle } from "../style.ts";
 import { Onglets } from "./admin.tsx";
 import type { Liste } from "./admin.tsx";
 import { Carte } from "./carte.tsx";
@@ -47,6 +48,7 @@ const CHAMPS: Partial<Record<Cle, [nom: string, valeur?: (x: Contenu) => string]
 	galerie_titre: ["Titre de la galerie"],
 	galerie_active: ["Galerie montrée aux invités", (x) => oui(x.galerie_active)],
 	modele: ["Modèle", (x) => nomModele(x.modele)],
+	style: ["Style", resumeStyle],
 	ouverture: ["Ouverture", (x) => lireOuverture(x.ouverture).nom],
 	type: ["Type d'événement", (x) => TYPES[x.type]?.nom ?? x.type],
 	nom_type: ["Nom de l'événement"],
@@ -795,6 +797,9 @@ export function FicheStudio({
 						<div>
 							<a class="bouton second" href={`${base}/modifier`}>
 								Modifier les informations
+							</a>
+							<a class="bouton second" href={`${base}/style`}>
+								Personnaliser le style
 							</a>
 						</div>
 					</div>

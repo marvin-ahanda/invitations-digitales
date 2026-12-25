@@ -1,11 +1,14 @@
 /** « Grands chiffres » : le jour en géant, une personne qui en sort et des traits dessinés à la main. */
+import { useContext } from "hono/jsx";
 import {
+	ContexteNom,
 	H,
 	L,
 	Ligne,
 	LigneAjustee,
 	majuscule,
 	Marque,
+	nommer,
 	Personne,
 	Pile,
 	Programme,
@@ -52,7 +55,12 @@ export const Chiffres: Dessin = ({ d, photo }) => {
 	const [avant, apres] = COUPES[d.mois] ?? [d.mois.toUpperCase(), d.annee],
 		numero = d.jour.replace("er", "").padStart(2, "0"),
 		anniversaire = d.type === "anniversaire";
-	const nom = ajuster(d.e.titre.toUpperCase(), "montserrat-500", 16.1, 124, 3),
+	const { l: lettrage, t: titre } = nommer(
+			useContext(ContexteNom),
+			{ p: "montserrat-500", c: 16.1, f: BRUN },
+			d.e.titre.toUpperCase(),
+		),
+		nom = ajuster(titre, lettrage.p, lettrage.c, 124, 3),
 		infos = d.etapes.length > 0;
 	return (
 		<>
@@ -88,9 +96,9 @@ export const Chiffres: Dessin = ({ d, photo }) => {
 							x={343 + n * 0.5}
 							y={230 + n * 22}
 							a="start"
-							p="montserrat-500"
+							p={lettrage.p}
 							c={nom.corps}
-							f={BRUN}
+							f={lettrage.f}
 						>
 							{s}
 						</Ligne>
