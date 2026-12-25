@@ -2790,3 +2790,62 @@ details.panneau > summary + * {
 	margin: 0;
 	overflow-wrap: anywhere;
 }
+
+/* Notifications */
+.alertes p {
+	flex: 1 1 240px;
+}
+.nouvelles {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	padding: 16px 20px;
+}
+.nouvelles .bouton {
+	margin: 0;
+}
+.reponses {
+	display: grid;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.reponses a {
+	display: grid;
+	gap: 6px;
+	padding: 16px 20px 16px 44px;
+	border: 1px solid var(--bord-panneau);
+	border-radius: 18px;
+	background: var(--panneau);
+	color: inherit;
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+.reponses li {
+	position: relative;
+}
+.reponses li::before {
+	content: "";
+	position: absolute;
+	top: 23px;
+	left: 20px;
+	width: 10px;
+	height: 10px;
+	border: 2px solid var(--menthe-ombre);
+	border-radius: 50%;
+	background: var(--menthe);
+}
+.reponses [data-reponse="non"]::before {
+	background: none;
+	border-color: currentColor;
+	opacity: 0.5;
+}
+.reponses strong {
+	color: var(--fort);
+}
+.reponses .nouvelle a {
+	border-color: var(--bord-reussite);
+	background: var(--reussite);
+}

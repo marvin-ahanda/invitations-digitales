@@ -1,3 +1,4 @@
+import { alertes } from "./alertes.tsx";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { getCookie } from "hono/cookie";
@@ -50,6 +51,7 @@ app.route("/mcp", mcp);
 app.use(csrf());
 app.use(bodyLimit({ maxSize: 1_000_000, onError: (c) => c.text("Envoi trop volumineux.", 413) }));
 app.use(chargerUtilisateur);
+app.route("/notifications", alertes);
 
 /** Pour qui n'a pas de compte ouvert, l'accueil ne change qu'avec le jour ou les tarifs : la page reste prête. */
 let accueil = { cle: "", html: "" };
@@ -133,6 +135,7 @@ const essai: Gere = {
 	supprime_par: null,
 	version_apercu: null,
 	a_valider: null,
+	nouvelles: 0,
 };
 const inviteEssai = { id: 1, nom: "", places: 2, reponse: "oui", jeton: "a".repeat(16) } as Invite;
 const liste = { e: essai, s: {} as Stats, invites: [inviteEssai], page: 1, pages: 1, q: "" };

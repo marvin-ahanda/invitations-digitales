@@ -37,6 +37,8 @@ export function Html({
 export const Charte = () => (
 	<>
 		<meta name="theme-color" content="#191a1a" />
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="apple-touch-icon" href="/icone-192.png" />
 		<script src="/js/mode.js" />
 		<link
 			rel="preload"
@@ -84,6 +86,20 @@ export const BoutonMenu = () => (
 			<path d="M4 7h16M4 12h16M4 17h16" />
 		</svg>
 	</summary>
+);
+
+const Cloche = ({ nombre }: { nombre: number }) => (
+	<a
+		class="cloche"
+		href="/notifications"
+		aria-label={nombre ? `Notifications, ${nombre} à lire` : "Notifications"}
+		title="Notifications"
+	>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10ZM10 20a2.2 2.2 0 0 0 4 0" />
+		</svg>
+		<b hidden={!nombre}>{nombre > 99 ? "99+" : nombre}</b>
+	</a>
 );
 
 /** Les mêmes liens, en clair sur ordinateur et dans le menu au téléphone. */
@@ -136,6 +152,7 @@ function Entete() {
 				{liens}
 			</nav>
 			<div class="actions">
+				<Cloche nombre={chemin === "/notifications" ? 0 : (utilisateur?.nouvelles ?? 0)} />
 				<BoutonMode />
 				<form class="ordinateur" method="post" action="/compte/deconnexion">
 					<button class="touche discrete">Se déconnecter</button>
@@ -188,7 +205,7 @@ export function Page({
 				<>
 					<Charte />
 					<link rel="stylesheet" href="/app.css" />
-					{(utilisateur || auxiliaire ? ["menu", ...scripts] : scripts).map((s) => (
+					{(utilisateur || auxiliaire ? ["menu", "alertes", ...scripts] : scripts).map((s) => (
 						<script src={`/js/${s}.js`} type="module" />
 					))}
 					{tete}

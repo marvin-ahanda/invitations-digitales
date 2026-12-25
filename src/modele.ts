@@ -8,6 +8,8 @@ export interface Utilisateur {
 	formule: string;
 	/** 1 pour le propriétaire du site. */
 	admin: number;
+	/** Réponses d'invités qu'il n'a pas encore lues. */
+	nouvelles: number;
 }
 
 export interface Etape {

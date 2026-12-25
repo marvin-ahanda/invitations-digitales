@@ -263,7 +263,8 @@ svg {
 	background: var(--menthe-vive);
 }
 /* Mode clair ou sombre : le soleil mène au clair, la lune au sombre. */
-.mode {
+.mode,
+.cloche {
 	display: grid;
 	place-items: center;
 	flex: none;
@@ -276,10 +277,12 @@ svg {
 	cursor: pointer;
 	transition: background 0.2s;
 }
-.mode:hover {
+.mode:hover,
+.cloche:hover {
 	background: var(--touche-survol);
 }
-.mode svg {
+.mode svg,
+.cloche svg {
 	width: 21px;
 	fill: none;
 	stroke: currentColor;
@@ -290,6 +293,23 @@ svg {
 :root:not(.mode-clair) .mode svg + svg,
 :root.mode-clair .mode svg:first-child {
 	display: none;
+}
+.cloche {
+	position: relative;
+	color: inherit;
+}
+.cloche b {
+	position: absolute;
+	top: 1px;
+	right: 0;
+	min-width: 18px;
+	padding: 0 5px;
+	border-radius: 9px;
+	background: var(--menthe);
+	color: #06281c;
+	font-size: 11px;
+	line-height: 18px;
+	text-align: center;
 }
 /* Le nouveau mode s'étend en cercle depuis le bouton (js/mode.js). */
 ::view-transition-old(root),

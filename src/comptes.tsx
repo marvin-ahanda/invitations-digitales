@@ -78,6 +78,9 @@ export async function reconnaitreAppareil(c: Context<Env>): Promise<string> {
 }
 export const oublierAppareil = (c: Context<Env>) => deleteCookie(c, COOKIE_APPAREIL, { path: "/" });
 
+/** La session de ce navigateur, telle que la base la garde. */
+export const empreinteSession = (c: Context<Env>) => empreinte(getCookie(c, COOKIE) ?? "");
+
 export const chargerUtilisateur: MiddlewareHandler<Env> = async (c, next) => {
 	const s = getCookie(c, COOKIE),
 		a = getCookie(c, COOKIE_APPAREIL);
@@ -86,7 +89,9 @@ export const chargerUtilisateur: MiddlewareHandler<Env> = async (c, next) => {
 		"utilisateur",
 		s
 			? await env.DB.prepare(
-					"SELECT u.id, email, prenom, formule, admin FROM sessions s JOIN utilisateurs u ON u.id = utilisateur_id WHERE empreinte = ? AND expire_le > ? AND desactive_le IS NULL",
+					`SELECT u.id, email, prenom, formule, admin, (SELECT COUNT(*) FROM evenements JOIN alertes ON evenement_id = evenements.id
+						WHERE evenements.utilisateur_id = u.id AND le > alertes_vues) nouvelles
+						FROM sessions s JOIN utilisateurs u ON u.id = utilisateur_id WHERE empreinte = ? AND expire_le > ? AND desactive_le IS NULL`,
 				)
 					.bind(await empreinte(s), Date.now())
 					.first<Utilisateur>()

@@ -17,6 +17,8 @@ const types = {
 	".avif": "image/avif",
 	".webp": "image/webp",
 	".jpg": "image/jpeg",
+	".png": "image/png",
+	".webmanifest": "application/manifest+json",
 	".woff2": "font/woff2",
 };
 

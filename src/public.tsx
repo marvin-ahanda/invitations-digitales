@@ -1,4 +1,5 @@
 /** Pages vues par les invités. */
+import { alerter } from "./alertes.tsx";
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
@@ -268,11 +269,20 @@ async function repondre(c: Context<Env>, avecJeton: boolean) {
 			});
 		}
 	}
+	const r = {
+		reponse: v.reponse as Invite["reponse"],
+		presents: v.reponse === "oui" ? presents : 0,
+		message: v.message,
+	};
 	await env.DB.prepare(
 		"UPDATE invites SET reponse = ?, presents = ?, message = ?, repondu_le = ? WHERE id = ?",
 	)
-		.bind(v.reponse, v.reponse === "oui" ? presents : 0, v.message, Date.now(), i.id)
+		.bind(r.reponse, r.presents, r.message, Date.now(), i.id)
 		.run();
+	// L'invité n'attend pas que l'organisateur soit prévenu, et une panne de cet envoi ne lui montre rien.
+	c.executionCtx.waitUntil(
+		alerter(e, i, r, new URL(c.req.url).origin).catch((error: unknown) => console.error(error)),
+	);
 	message(c, "Merci, votre réponse est enregistrée.");
 	return c.redirect(`/i/${e.code}/${i.jeton}?vu#reponse`, 303);
 }

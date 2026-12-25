@@ -1,3 +1,4 @@
+import { Activer } from "./alertes.tsx";
 import { html } from "hono/html";
 import type { Gere } from "../acces.ts";
 import { peut } from "../forfaits.ts";
@@ -297,6 +298,15 @@ export function PageEvenement({
 					<Equipe e={e} />
 					{liste ? (
 						<>
+							{e.nouvelles > 0 && (
+								<a class="prete nouvelles" href="/notifications">
+									<strong>
+										{e.nouvelles > 1 ? `${e.nouvelles} nouvelles réponses` : "Une nouvelle réponse"}
+									</strong>
+									<span class="bouton petit">Voir</span>
+								</a>
+							)}
+							{peut(e, "rsvp") && <Activer compact />}
 							<dl class="chiffres">
 								<div>
 									<dt>Personnes attendues</dt>
