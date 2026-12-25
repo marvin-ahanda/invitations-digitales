@@ -6,7 +6,13 @@ Il part d'un des onze cartons complets de l'accueil et n'a que ses informations 
 
 Il peut confier son carton à des auxiliaires : chacun reçoit un lien personnel et gère le carton comme lui, sans compte ni mot de passe.
 
-Aucun fichier de client ne passe par le site : ses photos et ses vidéos s'envoient sur WhatsApp, avec un message déjà écrit qui désigne son événement. Seul le propriétaire du site ajoute une image, la photo détourée d'un client qui a payé.
+Le client dépose lui-même jusqu'à quatre photos dans la galerie de son carton, dès le forfait Essentiel. Les photos à monter sur le carton s'envoient sur WhatsApp, avec un message déjà écrit qui désigne son événement.
+
+Le propriétaire du site travaille dans un Studio : il importe ses montages, prépare une version, la fait valider par le client, puis la publie. Il peut aussi piloter l'administration avec Claude ou Grok.
+
+- [Studio de production et galerie photos](docs/studio-et-galerie.md)
+- [Piloter le site avec Claude ou Grok](docs/assistants-ia.md)
+- [Compte rendu de l'évolution de décembre 2026](docs/evolution-decembre-2026.md)
 
 L'application est écrite en TypeScript avec [Hono](https://hono.dev). Elle tourne sur Cloudflare Workers, avec une base Cloudflare D1. Les pages sont rendues par le serveur, avec très peu de JavaScript dans le navigateur.
 
@@ -90,7 +96,7 @@ L'application est conçue pour l'offre gratuite de Cloudflare. Ses limites :
 | 100 000 requêtes par jour       | Environ 20 000 invités par jour, à 5 requêtes chacun (images et styles à part)                                   |
 | 10 ms de calcul par requête     | Voir les mesures ci-dessous                                                                                      |
 | 100 000 lignes écrites par jour | Largement plus que les réponses de 20 000 invités                                                                |
-| 500 Mo par base                 | Environ 3 700 événements, à 135 Ko l'image montrée par WhatsApp, ou 1 500 avec une photo de 200 Ko sur le carton |
+| 500 Mo par base                 | Environ 3 700 événements sans photo, à 135 Ko l'image montrée par WhatsApp ; quelques centaines avec cinq photos |
 
 Au-delà d'une limite quotidienne, le site affiche une erreur jusqu'à minuit (heure UTC). Rien n'est facturé et aucune donnée n'est perdue.
 
@@ -118,17 +124,16 @@ Tant qu'ils ne sont pas réglés, la page indique que l'envoi n'est pas activé.
 
 ### Écran d'administration
 
-À l'adresse `/admin`, le propriétaire du site voit les événements et les comptes de tous ses clients. Il y retrouve un événement par sa référence, ou en collant le message WhatsApp du client, et lit tout ce que le client a saisi, même sur un brouillon. C'est aussi là qu'il passe un compte en Pro ou en Découverte. Les invités y sont comptés, jamais nommés.
+À l'adresse `/admin`, le propriétaire du site voit les événements et les comptes de tous ses clients. Il y retrouve un événement par sa référence, ou en collant le message WhatsApp du client, et lit tout ce que le client a saisi, même sur un brouillon. C'est aussi là qu'il passe un compte en Pro ou en Découverte. Les invités n'y sont nommés que dans les exports et pour les assistants.
 
 **La photo d'un client**, étape par étape :
 
-1. Le client dont le forfait comprend la photo touche « Envoyer ma photo sur WhatsApp ». Sa demande apparaît dans **Administration > Photos**, et WhatsApp s'ouvre avec son numéro de commande.
-2. Ouvrez sa commande et choisissez l'étape : photo reçue, montage en cours, terminé, envoyé, validé. Chaque étape accepte une note interne, que le client ne voit jamais.
-3. Retirez le fond de la photo avec l'outil de votre choix et enregistrez-la en PNG transparent.
-4. Touchez « Poser la photo », choisissez le fichier, placez-le du doigt ou à la souris, puis enregistrez. Le carton est à jour pour tous les invités.
-5. Passez à « Montage envoyé au client » : il valide, ou demande une correction dans la limite de son forfait.
+1. Le client dont le forfait comprend la photo touche « Envoyer ma photo sur WhatsApp ». Sa commande apparaît dans **Administration > Studio**, et WhatsApp s'ouvre avec son numéro de commande.
+2. Ouvrez sa commande dans le Studio. Importez une couverture entière faite ailleurs, ou posez la photo détourée (PNG transparent) dans le modèle.
+3. Regardez l'aperçu, puis envoyez-le au client. Il accepte, ou demande une correction dans la limite de son forfait.
+4. Publiez la version acceptée. Le carton est à jour pour tous les invités.
 
-Si le client change ensuite de modèle, sa photo repasse dans la liste « à recadrer ». S'il revient au premier, elle réapparaît d'elle-même.
+Le détail est dans [docs/studio-et-galerie.md](docs/studio-et-galerie.md).
 
 Au départ, personne n'a accès à cet écran, et aucune page ne donne ce droit : l'adresse e-mail n'est pas vérifiée à l'inscription, elle ne prouve donc pas qui a créé un compte. Créez votre compte sur le site, assurez-vous de pouvoir vous y connecter, puis posez le droit dans la base, en remplaçant `UUID` et l'adresse :
 
@@ -189,7 +194,17 @@ Toute page de gestion lit l'événement par `lireGere` ou `monCarton` (`src/acce
 | `src/acces.ts`            | Qui gère un carton, et le suivi de ce que chacun a fait      |
 | `src/auxiliaires.tsx`     | Les auxiliaires d'un carton et leur lien personnel           |
 | `src/public.tsx`          | Pages vues par les invités : carton, réponse, agenda         |
-| `src/admin.tsx`           | Administration : événements, photos, comptes et réglages     |
+| `src/admin.tsx`           | Administration : événements, comptes et réglages             |
+| `src/studio.tsx`          | Studio : productions, montages et envoi au client            |
+| `src/versions.ts`         | Versions d'un carton : brouillon, validation, publication    |
+| `src/validation.tsx`      | Réponse du client à une version                              |
+| `src/galerie.tsx`         | Galerie photos du client                                     |
+| `src/bibliotheque.tsx`    | Fichiers du propriétaire du site                             |
+| `src/images.ts`           | Reconnaît une image à son contenu                            |
+| `src/invites.ts`          | Ajout, doublons, réponses et export des invités              |
+| `src/oauth.tsx`           | Connexion des assistants                                     |
+| `src/mcp/`                | Serveur MCP et ses outils                                    |
+| `src/assistants.tsx`      | Administration : assistants, accords et journal              |
 | `src/forfait.tsx`         | Forfait et paiement, côté client                             |
 | `src/forfaits.ts`         | Grille, droits et calcul du forfait                          |
 | `src/commandes.ts`        | Commandes, transactions, remboursements et historique        |

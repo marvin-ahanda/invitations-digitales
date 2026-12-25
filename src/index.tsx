@@ -33,6 +33,7 @@ app.use(async (c, next) => {
 	await next();
 	const h = c.res.headers; // c.header() recréerait la réponse à chaque appel
 	h.set("X-Content-Type-Options", "nosniff");
+	h.set("Strict-Transport-Security", "max-age=31536000");
 	h.set("Referrer-Policy", "same-origin"); // les liens personnels ne fuient pas
 	if (h.get("Content-Type")?.startsWith("text/html")) {
 		h.set(

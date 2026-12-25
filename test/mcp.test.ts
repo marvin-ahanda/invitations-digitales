@@ -2,6 +2,7 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { assainir, OUTILS } from "../src/mcp/actions.ts";
+import documentation from "../docs/assistants-ia.md?raw";
 import { fournisseurDe } from "../src/oauth.tsx";
 import { png } from "./images.ts";
 import {
@@ -408,6 +409,12 @@ describe("Protocole", () => {
 		expect((await outil(claude, "get_order", { order: 12 })).refus).toContain("order");
 		expect((await outil(claude, "get_order", { order: ct, admin: true })).refus).toBeTruthy();
 		expect((await outil(claude, "get_order", { order: "CT-99999" })).refus).toContain("Aucun");
+	});
+	it("a chaque outil dans sa documentation", () => {
+		const cites = [...documentation.matchAll(/^\| `(\w+)`/gm)].map((m) => m[1]);
+		expect(cites.toSorted((a, b) => a.localeCompare(b))).toEqual(
+			OUTILS.map((o) => o.nom).toSorted((a, b) => a.localeCompare(b)),
+		);
 	});
 	it("ne donne ni SQL ni secret", async () => {
 		expect(OUTILS.map((o) => o.nom).filter((n) => /sql|secret|token|password/.test(n))).toEqual([]);
