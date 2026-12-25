@@ -33,6 +33,8 @@ export interface Client {
 	email: string;
 	telephone: string;
 	formule: string;
+	admin: number;
+	desactive_le: number | null;
 	/** AAAA-MM-JJ */
 	inscription: string;
 }
@@ -77,6 +79,7 @@ const ONGLETS = {
 	bibliotheque: ["/admin/bibliotheque", "Bibliothèque"],
 	clients: ["/admin/clients", "Clients"],
 	tarifs: ["/admin/tarifs", "Tarifs"],
+	assistants: ["/admin/assistants", "Assistants IA"],
 	reglages: ["/admin/reglages", "Réglages"],
 };
 export const Onglets = ({ actif }: { actif: keyof typeof ONGLETS }) => (
@@ -233,6 +236,18 @@ export const FicheClient = ({
 					<button class="bouton petit second">Enregistrer</button>
 				</div>
 			</form>
+			{!u.admin && (
+				<form method="post" class={u.desactive_le ? "etat brouillon" : "etat"}>
+					<p>
+						{u.desactive_le
+							? "Compte désactivé : ce client ne peut plus se connecter. Ses cartons restent en ligne."
+							: "Compte actif."}
+					</p>
+					<button class="lien" name="acces" value={u.desactive_le ? "oui" : "non"}>
+						{u.desactive_le ? "Réactiver ce compte" : "Désactiver ce compte"}
+					</button>
+				</form>
+			)}
 			<h2>{nombre(trouves, "événement")}</h2>
 			<ul class="invites fiches">{lignes.map((e) => ligneEvenement(e, false))}</ul>
 			<Pages {...pages} q="" />

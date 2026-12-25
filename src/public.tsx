@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { cles, JE_GERE, jeGere } from "./acces.ts";
 import { tropDeReponses } from "./comptes.tsx";
-import { doublon } from "./evenements.tsx";
+import { doublon } from "./invites.ts";
 import { servir, taille } from "./fichiers.ts";
 import { peut } from "./forfaits.ts";
 import {

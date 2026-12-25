@@ -1,6 +1,6 @@
 /** Les commandes dans la base : création, forfait en vigueur, paiements reçus et remboursés, historique. */
 import { env } from "cloudflare:workers";
-import { forfaits, NATURES, PRODUCTION, requeteForfaits, fcfa } from "./forfaits.ts";
+import { bilan, forfaits, NATURES, PRODUCTION, requeteForfaits, fcfa } from "./forfaits.ts";
 import type { Commande, Forfait, Nature, Offre, Production, Transaction } from "./forfaits.ts";
 import { jeton } from "./modele.ts";
 import { reglages, requeteReglages } from "./reglages.ts";
@@ -191,6 +191,38 @@ export async function encaisser(t: Transaction, externe: string, auteur: string)
 	]);
 	return r.at(-1)!.meta.changes > 0;
 }
+/** Note un paiement reçu hors ligne, parmi ceux que la commande attend. Rend son montant, ou rien. */
+export async function encaisserPrevu(
+	d: Dossier,
+	nature: string,
+	auteur: string,
+): Promise<number | null> {
+	const b = bilan(d.commande, d.grille, d.r.acompte),
+		choix = b.choix.find((x) => x.nature === nature);
+	if (!choix?.montant) {
+		return null;
+	}
+	const attendue = d.transactions.find(
+		(t) =>
+			t.statut === "pending" &&
+			t.prestataire === "manuel" &&
+			t.nature === nature &&
+			t.montant === choix.montant,
+	);
+	await encaisser(
+		attendue ??
+			(await ouvrirTransaction(
+				d.commande,
+				choix.nature,
+				choix.montant,
+				nature === "solde" ? null : b.cible,
+				"manuel",
+			)),
+		"",
+		auteur,
+	);
+	return choix.montant;
+}
 export const echouer = (t: Transaction, auteur: string, detail: string) =>
 	db().batch([
 		db()
@@ -228,7 +260,7 @@ export async function offrir(c: Commande, offre: Offre, auteur: string, action =
  * Note un remboursement déjà fait par le propriétaire du site : rien ne part d'ici. Quand tout est rendu, la
  * commande revient au forfait gratuit ; la liste des invités est conservée.
  */
-export async function rembourser(
+async function rembourser(
 	c: Commande,
 	t: Transaction,
 	montant: number,
@@ -270,6 +302,51 @@ export async function rembourser(
 			.bind(montant, t.id, t.rembourse),
 	]);
 	return r.at(-1)!.meta.changes > 0;
+}
+
+/** Le même geste, avec ses contrôles. Rend la raison d'un refus. */
+export async function rembourserPartie(
+	d: Dossier,
+	t: Transaction,
+	montant: number,
+	auteur: string,
+): Promise<string | null> {
+	if (!Number.isInteger(montant) || montant < 1 || montant > t.montant - t.rembourse) {
+		return "Ce montant dépasse ce qui a été payé.";
+	}
+	const gratuit = forfaits(await requeteForfaits().all()).find((x) => x.code === "decouverte");
+	return (await rembourser(d.commande, t, montant, gratuit, auteur))
+		? null
+		: "Ce paiement a changé entre-temps.";
+}
+
+/** Un forfait sur mesure, au-delà de la grille. Le client le voit et peut le payer. */
+export async function proposerDevis(
+	d: Dossier,
+	capacite: number,
+	prix: number,
+	auteur: string,
+): Promise<boolean> {
+	if (capacite <= d.commande.capacite || !Number.isInteger(prix) || prix < 1) {
+		return false;
+	}
+	const devis: Offre = {
+		id: null,
+		code: "sur_mesure",
+		nom: "Sur mesure",
+		capacite,
+		prix,
+		contenu: d.grille.at(-1)!.contenu,
+	};
+	await db().batch([
+		db()
+			.prepare(
+				"UPDATE commandes SET devis = ?, nombre_invites = MAX(nombre_invites, capacite + 1), modifie_le = ? WHERE id = ?",
+			)
+			.bind(JSON.stringify(devis), Date.now(), d.commande.id),
+		noterCommande(d.commande.id, auteur, "Devis proposé", `${capacite} invités, ${fcfa(prix)}`),
+	]);
+	return true;
 }
 
 export const changerProduction = (

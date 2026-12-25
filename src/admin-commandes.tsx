@@ -7,15 +7,17 @@ import {
 	changerProduction,
 	echouer,
 	encaisser,
+	encaisserPrevu,
 	lireDossier,
 	noterCommande,
 	offrir,
-	ouvrirTransaction,
-	rembourser,
+	proposerDevis,
+	rembourserPartie,
 } from "./commandes.ts";
 import type { Dossier } from "./commandes.ts";
 import {
 	bilan,
+	ecrireForfait,
 	ETAPES_MANUELLES,
 	fcfa,
 	forfaits,
@@ -24,13 +26,13 @@ import {
 	requeteForfaits,
 	TOUS_DROITS,
 } from "./forfaits.ts";
-import type { Forfait, Offre, Transaction } from "./forfaits.ts";
+import type { Forfait, Transaction } from "./forfaits.ts";
 import { sansAccents } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { controlerTous, enLigne } from "./saspay.ts";
 import { liste as listeDe, texte } from "./saisie.ts";
-import type { Erreurs, Formulaire } from "./saisie.ts";
+import type { Formulaire } from "./saisie.ts";
 import { FicheCommande, FILTRES_COMMANDES, ListeCommandes, PageGrille } from "./vues/commandes.tsx";
 import type { LigneCommande } from "./vues/commandes.tsx";
 
@@ -47,15 +49,14 @@ const CONDITIONS: Record<string, string> = {
 	devis:
 		"c.devis IS NULL AND c.nombre_invites > c.capacite AND c.nombre_invites > (SELECT MAX(max_invites) FROM forfaits WHERE actif)",
 };
-adminCommandes.get("/commandes", async (c) => {
-	const saisi = (c.req.query("q") ?? "").trim(),
+/** Une seule recherche pour l'écran et pour les assistants. */
+export async function chercherCommandes(r: { q?: string; filtre?: string; page?: number }) {
+	const saisi = (r.q ?? "").trim(),
 		// Le message WhatsApp d'un client peut être collé en entier : son numéro de commande suffit.
 		n = /CT-0*(\d+)/i.exec(saisi)?.[1],
 		q = saisi.slice(0, 60),
-		filtre = Object.hasOwn(FILTRES_COMMANDES, c.req.query("filtre") ?? "")
-			? (c.req.query("filtre") ?? "")
-			: "",
-		page = Math.max(1, Math.trunc(Number(c.req.query("page"))) || 1);
+		filtre = Object.hasOwn(FILTRES_COMMANDES, r.filtre ?? "") ? (r.filtre ?? "") : "",
+		page = Math.max(1, Math.trunc(r.page ?? 1) || 1);
 	const { results } = await env.DB.prepare(
 		`SELECT l.*, (SELECT COALESCE(SUM(places), 0) FROM invites WHERE evenement_id = l.evenement_id) inscrits,
 			(SELECT COUNT(*) FROM transactions WHERE commande_id = l.id AND statut = 'pending') attente
@@ -68,18 +69,27 @@ adminCommandes.get("/commandes", async (c) => {
 		.bind(n ? Number(n) : sansAccents(q), (page - 1) * PAR_PAGE)
 		.all<LigneCommande & { trouves: number }>();
 	const trouves = results[0]?.trouves ?? 0;
-	return afficher(
+	return {
+		lignes: results,
+		trouves,
+		page,
+		pages: Math.max(1, Math.ceil(trouves / PAR_PAGE)),
+		q,
+		filtre,
+	};
+}
+adminCommandes.get("/commandes", async (c) =>
+	afficher(
 		c,
 		<ListeCommandes
-			lignes={results}
-			trouves={trouves}
-			page={page}
-			pages={Math.max(1, Math.ceil(trouves / PAR_PAGE))}
-			q={q}
-			filtre={filtre}
+			{...await chercherCommandes({
+				q: c.req.query("q"),
+				filtre: c.req.query("filtre"),
+				page: Number(c.req.query("page")),
+			})}
 		/>,
-	);
-});
+	),
+);
 
 const qui = (c: C) => c.var.utilisateur!.prenom;
 async function dossier(c: C): Promise<Dossier | null> {
@@ -196,26 +206,14 @@ adminCommandes.post("/commandes/:id{[0-9]+}/encaisser", async (c) => {
 	if (!d?.commande.evenement_id) {
 		return c.notFound();
 	}
-	const nature = texte((await c.req.parseBody()) as Formulaire, "nature"),
-		b = bilan(d.commande, d.grille, d.r.acompte),
-		choix = b.choix.find((x) => x.nature === nature);
-	if (!choix?.montant) {
-		return retour(c, d, "Ce paiement n'est plus attendu.", true);
-	}
-	const offre = nature === "solde" ? null : b.cible,
-		attendue = d.transactions.find(
-			(t) =>
-				t.statut === "pending" &&
-				t.prestataire === "manuel" &&
-				t.nature === nature &&
-				t.montant === choix.montant,
-		);
-	await encaisser(
-		attendue ?? (await ouvrirTransaction(d.commande, choix.nature, choix.montant, offre, "manuel")),
-		"",
+	const montant = await encaisserPrevu(
+		d,
+		texte((await c.req.parseBody()) as Formulaire, "nature"),
 		qui(c),
 	);
-	return retour(c, d, `${fcfa(choix.montant)} notés.`);
+	return montant
+		? retour(c, d, `${fcfa(montant)} notés.`)
+		: retour(c, d, "Ce paiement n'est plus attendu.", true);
 });
 adminCommandes.post("/commandes/:id{[0-9]+}/remboursement", async (c) => {
 	const d = await dossier(c),
@@ -225,12 +223,8 @@ adminCommandes.post("/commandes/:id{[0-9]+}/remboursement", async (c) => {
 	if (!d || !t) {
 		return c.notFound();
 	}
-	if (!Number.isInteger(montant) || montant < 1 || montant > t.montant - t.rembourse) {
-		return retour(c, d, "Ce montant dépasse ce qui a été payé.", true);
-	}
-	const gratuit = forfaits(await requeteForfaits().all()).find((x) => x.code === "decouverte");
-	const fait = await rembourser(d.commande, t, montant, gratuit, qui(c));
-	return retour(c, d, fait ? "Remboursement noté." : "Ce paiement a changé entre-temps.", !fait);
+	const refus = await rembourserPartie(d, t, montant, qui(c));
+	return retour(c, d, refus ?? "Remboursement noté.", !!refus);
 });
 
 adminCommandes.post("/commandes/:id{[0-9]+}/devis", async (c) => {
@@ -241,24 +235,9 @@ adminCommandes.post("/commandes/:id{[0-9]+}/devis", async (c) => {
 	if (!d?.commande.evenement_id) {
 		return c.notFound();
 	}
-	if (!capacite || capacite <= d.commande.capacite || !Number.isInteger(prix) || prix < 1) {
+	if (!(await proposerDevis(d, capacite ?? 0, prix, qui(c)))) {
 		return retour(c, d, "Indiquez plus d'invités que le forfait actuel, et un prix.", true);
 	}
-	const grand = d.grille.at(-1)!;
-	const devis: Offre = {
-		id: null,
-		code: "sur_mesure",
-		nom: "Sur mesure",
-		capacite,
-		prix,
-		contenu: grand.contenu,
-	};
-	await env.DB.batch([
-		env.DB.prepare(
-			"UPDATE commandes SET devis = ?, nombre_invites = MAX(nombre_invites, capacite + 1), modifie_le = ? WHERE id = ?",
-		).bind(JSON.stringify(devis), Date.now(), d.commande.id),
-		noterCommande(d.commande.id, qui(c), "Devis proposé", `${capacite} invités, ${fcfa(prix)}`),
-	]);
 	return retour(c, d, "Devis proposé. Le client le voit sur sa page « Forfait et paiement ».");
 });
 adminCommandes.post("/commandes/:id{[0-9]+}/offrir", async (c) => {
@@ -304,50 +283,10 @@ adminCommandes.post("/tarifs/:id{[0-9]+}", async (c) => {
 				corrections: entier("corrections", 20),
 			},
 		},
-		erreurs: Erreurs = {};
-	if (!neuf.nom || neuf.nom.length > 40) {
-		erreurs["nom"] = "Entre 1 et 40 caractères.";
-	}
-	if (!gratuit && !(Number.isInteger(neuf.prix) && neuf.prix >= 1 && neuf.prix <= 100_000_000)) {
-		erreurs["prix"] = "Indiquez un prix en francs, sans centimes.";
-	}
-	if (!Number.isInteger(neuf.min) || neuf.min < 1) {
-		erreurs["min"] = "Indiquez un nombre à partir de 1.";
-	}
-	if (!Number.isInteger(neuf.capacite) || neuf.capacite < neuf.min || neuf.capacite > 100_000) {
-		erreurs["max"] = "Indiquez un nombre au moins égal au minimum.";
-	}
-	if (!neuf.contenu.points.length || neuf.contenu.points.length > 20) {
-		erreurs["points"] = "Entre 1 et 20 lignes.";
-	}
-	const autre = grille.find(
-		(x) =>
-			x.id !== neuf.id && x.actif && neuf.actif && neuf.min <= x.capacite && x.min <= neuf.capacite,
-	);
-	if (autre && !erreurs["min"] && !erreurs["max"]) {
-		erreurs[autre.min < neuf.min ? "min" : "max"] =
-			`Chevauche ${autre.nom}, de ${autre.min} à ${autre.capacite} invités.`;
-	}
-	if (gratuit && neuf.min !== 1) {
-		erreurs["min"] = "Le forfait gratuit commence à 1 invité.";
-	}
+		erreurs = await ecrireForfait(grille, neuf);
 	if (Object.keys(erreurs).length) {
 		return afficher(c, <PageGrille grille={grille} faute={{ f: neuf, erreurs }} />, 422);
 	}
-	await env.DB.prepare(
-		"UPDATE forfaits SET nom = ?, min_invites = ?, max_invites = ?, prix = ?, contenu = ?, actif = ?, modifie_le = ? WHERE id = ?",
-	)
-		.bind(
-			neuf.nom,
-			neuf.min,
-			neuf.capacite,
-			neuf.prix,
-			JSON.stringify(neuf.contenu),
-			neuf.actif ? 1 : 0,
-			Date.now(),
-			neuf.id,
-		)
-		.run();
 	message(c, `Forfait ${neuf.nom} enregistré.`);
 	return c.redirect("/admin/tarifs", 303);
 });

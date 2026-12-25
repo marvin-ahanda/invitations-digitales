@@ -13,6 +13,8 @@ import { lireGrille, TOUS_DROITS } from "./forfaits.ts";
 import { exemple, jour } from "./modele.ts";
 import type { Invite, Stats } from "./modele.ts";
 import { STYLES } from "./ouvertures/index.tsx";
+import { mcp, preparer } from "./mcp/serveur.ts";
+import { autoriser, oauth } from "./oauth.tsx";
 import { invitations } from "./public.tsx";
 import { notifications } from "./saspay.ts";
 import { afficher } from "./rendu.tsx";
@@ -41,6 +43,9 @@ app.use(async (c, next) => {
 });
 // Avant la protection des formulaires : une notification vient de SasPay, et sa signature la prouve.
 app.route("/paiements", notifications);
+// Les assistants n'ont pas de cookie : un jeton, ou un code à usage unique, prouve chaque demande.
+app.route("/", oauth);
+app.route("/mcp", mcp);
 app.use(csrf());
 app.use(bodyLimit({ maxSize: 1_000_000, onError: (c) => c.text("Envoi trop volumineux.", 413) }));
 app.use(chargerUtilisateur);
@@ -81,6 +86,7 @@ app.route("/entree", entree);
 app.route("/auxiliaire", lienAuxiliaire);
 app.route("/i", invitations);
 app.route("/admin", admin);
+app.route("/oauth/authorize", autoriser);
 
 app.notFound(
 	async (c) =>
@@ -113,6 +119,7 @@ app.onError((err, c) => {
 // Les écrans courants sont affichés au démarrage, avant toute visite, et plusieurs fois pour que le moteur les
 // compile : formats de date, affichage, QR code et routeur se préparent hors des 10 ms de calcul que l'offre
 // gratuite accorde par visite. toString() et non String(), que la construction retirerait comme inutile.
+await preparer();
 app.router.match("GET", "/");
 const essai: Gere = {
 	...exemple({ code: "a".repeat(10), publie: 1, droits: JSON.stringify(TOUS_DROITS) }),

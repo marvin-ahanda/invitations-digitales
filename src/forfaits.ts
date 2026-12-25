@@ -249,3 +249,57 @@ export function bilan(c: Commande, grille: Array<Forfait>, acompte: number): Bil
 /** Le premier forfait en vente qui ouvre ce droit. */
 export const premierAvec = (grille: Array<Forfait>, droit: Droit) =>
 	grille.find((f) => f.actif && f.contenu.droits.includes(droit)) ?? null;
+
+/** Contrôle un forfait modifié et l'enregistre. Rend ce qui ne va pas ; rien n'est alors écrit. */
+export async function ecrireForfait(
+	grille: Array<Forfait>,
+	neuf: Forfait,
+): Promise<Record<string, string>> {
+	const erreurs: Record<string, string> = {};
+	if (!neuf.nom || neuf.nom.length > 40) {
+		erreurs["nom"] = "Entre 1 et 40 caractères.";
+	}
+	if (
+		neuf.code !== "decouverte" &&
+		!(Number.isInteger(neuf.prix) && neuf.prix >= 1 && neuf.prix <= 100_000_000)
+	) {
+		erreurs["prix"] = "Indiquez un prix en francs, sans centimes.";
+	}
+	if (!Number.isInteger(neuf.min) || neuf.min < 1) {
+		erreurs["min"] = "Indiquez un nombre à partir de 1.";
+	}
+	if (!Number.isInteger(neuf.capacite) || neuf.capacite < neuf.min || neuf.capacite > 100_000) {
+		erreurs["max"] = "Indiquez un nombre au moins égal au minimum.";
+	}
+	if (!neuf.contenu.points.length || neuf.contenu.points.length > 20) {
+		erreurs["points"] = "Entre 1 et 20 lignes.";
+	}
+	const autre = grille.find(
+		(x) =>
+			x.id !== neuf.id && x.actif && neuf.actif && neuf.min <= x.capacite && x.min <= neuf.capacite,
+	);
+	if (autre && !erreurs["min"] && !erreurs["max"]) {
+		erreurs[autre.min < neuf.min ? "min" : "max"] =
+			`Chevauche ${autre.nom}, de ${autre.min} à ${autre.capacite} invités.`;
+	}
+	if (neuf.code === "decouverte" && neuf.min !== 1) {
+		erreurs["min"] = "Le forfait gratuit commence à 1 invité.";
+	}
+	if (!Object.keys(erreurs).length) {
+		await env.DB.prepare(
+			"UPDATE forfaits SET nom = ?, min_invites = ?, max_invites = ?, prix = ?, contenu = ?, actif = ?, modifie_le = ? WHERE id = ?",
+		)
+			.bind(
+				neuf.nom,
+				neuf.min,
+				neuf.capacite,
+				neuf.prix,
+				JSON.stringify(neuf.contenu),
+				neuf.actif ? 1 : 0,
+				Date.now(),
+				neuf.id,
+			)
+			.run();
+	}
+	return erreurs;
+}

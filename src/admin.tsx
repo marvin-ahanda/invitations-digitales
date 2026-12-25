@@ -4,12 +4,14 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import type { Gere } from "./acces.ts";
 import { adminCommandes } from "./admin-commandes.tsx";
+import { assistants } from "./assistants.tsx";
 import { bibliotheque } from "./bibliotheque.tsx";
-import { exigerAdmin, exigerCompte } from "./comptes.tsx";
+import { exigerAdmin, exigerCompte, ouvrirAcces } from "./comptes.tsx";
+import { exportations } from "./exportations.tsx";
 import { garderApercu, numeroPage, STATS } from "./evenements.tsx";
 import { FORMULES, sansAccents } from "./modele.ts";
 import type { Evenement, Stats } from "./modele.ts";
-import { lireReglages, MAX_PAIEMENT, PHOTO_MAX } from "./reglages.ts";
+import { ecrireReglages, lireReglages, PHOTO_MAX } from "./reglages.ts";
 import type { Reglages } from "./reglages.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
@@ -33,6 +35,8 @@ admin.use(exigerCompte, exigerAdmin);
 admin.route("/", adminCommandes);
 admin.route("/bibliotheque", bibliotheque);
 admin.route("/studio", studio);
+admin.route("/assistants", assistants);
+admin.route("/export", exportations);
 
 const PAR_PAGE = 50;
 async function lister<T>(
@@ -117,7 +121,7 @@ admin.get("/evenements/:code/photo", (c) =>
 admin.post("/evenements/:code/apercu-lien", async (c) => garderApercu(c, await evenementDe(c)));
 
 const CLIENT =
-	"id, prenom, email, telephone, formule, date(cree_le / 1000, 'unixepoch', '+1 hour') inscription"; // heure de Douala
+	"id, prenom, email, telephone, formule, admin, desactive_le, date(cree_le / 1000, 'unixepoch', '+1 hour') inscription"; // heure de Douala
 
 admin.get("/clients", async (c) => {
 	const q = recherche(c);
@@ -148,6 +152,15 @@ admin.post("/clients/:id{[0-9]+}", async (c) => {
 		message(c, bon ? "Numéro enregistré." : "Ce numéro n'est pas valable.", !bon);
 		return c.redirect(c.req.path, 303);
 	}
+	const acces = texte(f, "acces");
+	if (acces) {
+		const nom = await ouvrirAcces(Number(c.req.param("id")), acces === "oui");
+		if (!nom) {
+			return c.notFound();
+		}
+		message(c, `${nom} : compte ${acces === "oui" ? "réactivé" : "désactivé"}.`);
+		return c.redirect(c.req.path, 303);
+	}
 	const u = Object.hasOwn(FORMULES, formule)
 		? await env.DB.prepare("UPDATE utilisateurs SET formule = ? WHERE id = ? RETURNING prenom")
 				.bind(formule, Number(c.req.param("id")))
@@ -175,28 +188,15 @@ admin.get("/reglages", async (c) => pageReglages(c, await lireReglages()));
 admin.post("/reglages", async (c) => {
 	const f = (await c.req.parseBody()) as Formulaire,
 		r: Reglages = {
+			...(await lireReglages()),
 			paiement: texte(f, "paiement"),
 			acompte: Number(texte(f, "acompte")),
 			photo_max: Number(texte(f, "photo_max") || PHOTO_MAX),
 		},
-		erreurs: Erreurs = {};
-	if (r.paiement.length > MAX_PAIEMENT) {
-		erreurs["paiement"] = `${MAX_PAIEMENT} caractères au maximum.`;
-	}
-	if (!Number.isInteger(r.acompte) || r.acompte < 10 || r.acompte > 100) {
-		erreurs["acompte"] = "Entre 10 et 100.";
-	}
-	if (!Number.isInteger(r.photo_max) || r.photo_max < 1 || r.photo_max > 20) {
-		erreurs["photo_max"] = "Entre 1 et 20.";
-	}
+		erreurs = await ecrireReglages(r);
 	if (Object.keys(erreurs).length) {
 		return pageReglages(c, r, erreurs);
 	}
-	await env.DB.batch(
-		Object.entries(r).map(([cle, valeur]) =>
-			env.DB.prepare("INSERT OR REPLACE INTO reglages VALUES (?, ?)").bind(cle, String(valeur)),
-		),
-	);
 	message(c, "Réglages enregistrés. Vos clients les voient déjà.");
 	return c.redirect("/admin/reglages", 303);
 });

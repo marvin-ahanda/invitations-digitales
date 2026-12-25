@@ -52,8 +52,8 @@ import {
 import type { Evenement, Invite, Ligne, Stats } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
-import { lireEvenement, lireInvite, lireListe, Presents, texte } from "./saisie.ts";
-import type { Formulaire, SaisieInvite } from "./saisie.ts";
+import { lireEvenement, lireInvite, lireListe, texte } from "./saisie.ts";
+import type { Formulaire } from "./saisie.ts";
 import { cleAffiche, nomModele } from "./themes.ts";
 import { Apercu, Editeur } from "./vues/editeur.tsx";
 import {
@@ -70,6 +70,16 @@ import type { Depasse } from "./vues/forfait.tsx";
 import { PagePhoto } from "./vues/photo.tsx";
 import { qrCode } from "./vues/carton.tsx";
 import { validation } from "./validation.tsx";
+import {
+	changerInvite,
+	compterPersonnes,
+	csvInvites,
+	doublon,
+	inscrire,
+	lireReponse,
+	nouveaux,
+	SEUL,
+} from "./invites.ts";
 
 const db = () => env.DB;
 
@@ -531,19 +541,6 @@ evenements.post("/:code/restaurer", async (c) => {
 
 // ---------- Invités ----------
 
-const CHAMPS_INVITE =
-	"evenement_id, jeton, nom, telephone, places, numero_table, cherche, cle_nom, cle_tel";
-
-/** Le nom de qui, dans la liste, est la même personne : même numéro, ou même nom quand l'un des deux n'a pas de numéro. */
-export const doublon = (id: number, i: Pick<SaisieInvite, "cle_nom" | "cle_tel">, sauf = 0) =>
-	db()
-		.prepare(
-			`SELECT nom FROM invites WHERE evenement_id = ?1 AND id <> ?4 AND ((?3 <> '' AND cle_tel = ?3)
-			OR (cle_nom = ?2 AND (cle_tel = '' OR ?3 = ''))) LIMIT 1`,
-		)
-		.bind(id, i.cle_nom, i.cle_tel, sauf)
-		.first<string>("nom");
-
 /** Ce qu'il faudrait pour accueillir ce nombre de personnes : le forfait suivant et son complément. */
 async function depassement(e: Gere, personnes: number): Promise<Depasse> {
 	const d = await lireDossier(e.id);
@@ -553,9 +550,6 @@ async function depassement(e: Gere, personnes: number): Promise<Depasse> {
 		bilan: bilan({ ...d.commande, nombre_invites: personnes }, d.grille, d.r.acompte),
 	};
 }
-/** Les accompagnateurs sur une même invitation sont réservés au forfait qui les gère. */
-const SEUL =
-	"Votre forfait prévoit une personne par invitation : ajoutez chaque accompagnateur à part.";
 /** L'événement et l'invité de l'adresse, désigné par son numéro ou par le jeton de son lien. */
 async function monInvite(c: C, par: "id" | "jeton"): Promise<{ e: Gere; i: Invite } | null> {
 	const {
@@ -603,25 +597,7 @@ evenements.post("/:code/invites/ajouter", async (c) => {
 		}
 	}
 	if (!Object.keys(erreurs).length) {
-		const r = await db()
-			.prepare(
-				`INSERT INTO invites (${CHAMPS_INVITE}) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
-				WHERE (SELECT COALESCE(SUM(places), 0) FROM invites WHERE evenement_id = ?1) + ?5
-					<= (SELECT capacite FROM evenements WHERE id = ?1)`,
-			)
-			.bind(
-				e.id,
-				jeton(16),
-				i.nom,
-				i.telephone,
-				i.places,
-				i.numero_table,
-				i.cherche,
-				i.cle_nom,
-				i.cle_tel,
-			)
-			.run();
-		if (r.meta.changes) {
+		if (await inscrire(e.id, [i])) {
 			await noter(e, "ajout");
 			message(c, `${i.nom} : ajouté à la liste.`);
 			return c.redirect(
@@ -658,21 +634,8 @@ evenements.post("/:code/invites/importer", async (c) => {
 	}
 	let trop: Depasse | undefined;
 	if (!erreurs.length) {
-		// Une personne déjà dans la liste, ou écrite deux fois, n'est ajoutée qu'une fois.
-		const presents = new Presents();
-		const { results: deja } = await db()
-			.prepare("SELECT cle_nom, cle_tel FROM invites WHERE evenement_id = ?")
-			.bind(e.id)
-			.all<Pick<SaisieInvite, "cle_nom" | "cle_tel">>();
-		for (const i of deja) {
-			presents.ajouter(i);
-		}
-		const invites = lus.filter((i) => {
-				const nouveau = !presents.connait(i);
-				presents.ajouter(i);
-				return nouveau;
-			}),
-			personnes = invites.reduce((n, i) => n + i.places, 0),
+		const invites = await nouveaux(e.id, lus),
+			personnes = compterPersonnes(invites),
 			doubles = lus.length - invites.length,
 			ecartes = doubles
 				? ` ${doubles} doublon${doubles > 1 ? "s" : ""} laissé${doubles > 1 ? "s" : ""} de côté.`
@@ -681,16 +644,7 @@ evenements.post("/:code/invites/importer", async (c) => {
 			message(c, `Tous ces invités sont déjà dans la liste.`);
 			return c.redirect(`/evenements/${e.code}`, 303);
 		}
-		// Un seul paramètre JSON : D1 limite une requête à 100 paramètres.
-		const r = await db()
-			.prepare(
-				`INSERT INTO invites (${CHAMPS_INVITE}) SELECT ?1, value->>'jeton', value->>'nom', value->>'telephone', value->>'places', value->>'numero_table', value->>'cherche', value->>'cle_nom', value->>'cle_tel'
-				FROM json_each(?2) WHERE (SELECT COALESCE(SUM(places), 0) FROM invites WHERE evenement_id = ?1) + ?3
-					<= (SELECT capacite FROM evenements WHERE id = ?1)`,
-			)
-			.bind(e.id, JSON.stringify(invites.map((i) => ({ ...i, jeton: jeton(16) }))), personnes)
-			.run();
-		if (r.meta.changes) {
+		if (await inscrire(e.id, invites)) {
 			await noter(e, "ajout", { nombre: invites.length });
 			message(
 				c,
@@ -707,23 +661,6 @@ evenements.post("/:code/invites/importer", async (c) => {
 	);
 });
 
-/** Empêche Excel d'exécuter un texte saisi par un invité. */
-const cellule = (texteSaisi: string) => {
-	const s = /^(?:[=@\t\r]|[+-](?![\d\s]+$))/.test(texteSaisi) ? `'${texteSaisi}` : texteSaisi;
-	return /[";\n\r]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
-};
-type LigneExport = [
-	string,
-	string,
-	number,
-	string,
-	string,
-	number | null,
-	number,
-	number,
-	string,
-	string,
-];
 evenements.get("/:code/invites/export.csv", async (c) => {
 	const e = await monEvenement(c);
 	if (!e) {
@@ -733,35 +670,7 @@ evenements.get("/:code/invites/export.csv", async (c) => {
 	if (refus) {
 		return refus;
 	}
-	const lignes = await db()
-		.prepare(
-			`SELECT nom, telephone, places, numero_table, CASE reponse WHEN 'oui' THEN 'Présent' WHEN 'non' THEN 'Absent' ELSE 'En attente' END,
-			repondu_le, presents, arrives, message, jeton FROM invites WHERE evenement_id = ? ORDER BY nom COLLATE NOCASE`,
-		)
-		.bind(e.id)
-		.raw<LigneExport>();
-	const lien = new URL(`/i/${e.code}/`, c.req.url).href;
-	// Le suédois écrit « 2027-02-21 15:00 », qu'Excel reconnaît comme une date.
-	const quand = format("sv-SE", {
-		timeZone: e.fuseau,
-		dateStyle: "short",
-		timeStyle: "short",
-	});
-	let csv = "\uFEFFNom;Téléphone;Places;Table;Réponse;Répondu le;Présents;Arrivés;Message;Lien\r\n";
-	for (const [
-		nom,
-		tel,
-		places,
-		table,
-		reponse,
-		le,
-		presents,
-		arrives,
-		mot,
-		jetonInvite,
-	] of lignes) {
-		csv += `${cellule(nom)};${cellule(tel)};${places};${cellule(table)};${reponse};${le ? quand.format(le) : ""};${presents};${arrives};${cellule(mot)};${lien}${jetonInvite}\r\n`;
-	}
+	const csv = await csvInvites(e, new URL(c.req.url).origin);
 	return c.body(csv, 200, {
 		"Content-Type": "text/csv; charset=utf-8",
 		"Content-Disposition": `attachment; filename="invites-${e.code}.csv"`,
@@ -842,14 +751,13 @@ evenements.post("/:code/invites/:id{[0-9]+}", async (c) => {
 	const actuelle = String(ancien.presents || ancien.reponse),
 		saisie = texte(f, "reponse"),
 		choix = !saisie || saisie === texte(f, "reponse_vue") ? actuelle : saisie,
-		presents = Math.max(0, Math.min(Math.trunc(Number(choix)) || 0, i.places)),
-		reponse = presents ? "oui" : choix === "non" ? "non" : "attente";
+		lue = lireReponse(choix, i.places);
 	const refuser = () =>
 		afficher(
 			c,
 			<FicheInvite
 				e={e}
-				valeurs={{ ...i, reponse, presents }}
+				valeurs={{ ...i, ...lue }}
 				reponseVue={actuelle}
 				id={ancien.id}
 				erreurs={erreurs}
@@ -860,29 +768,7 @@ evenements.post("/:code/invites/:id{[0-9]+}", async (c) => {
 	if (Object.keys(erreurs).length) {
 		return refuser();
 	}
-	const r = await db()
-		.prepare(
-			`UPDATE invites SET nom = ?1, telephone = ?2, places = ?3, numero_table = ?4, cherche = ?9, arrives = MIN(arrives, ?3),
-			repondu_le = CASE WHEN reponse = ?5 AND presents = ?6 THEN repondu_le ELSE ?7 END, reponse = ?5, presents = ?6,
-			cle_nom = ?10, cle_tel = ?11 WHERE id = ?8 AND (?3 <= places OR ?3 +
-			(SELECT COALESCE(SUM(places), 0) FROM invites WHERE evenement_id = ?12 AND id <> ?8) <= (SELECT capacite FROM evenements WHERE id = ?12))`,
-		)
-		.bind(
-			i.nom,
-			i.telephone,
-			i.places,
-			i.numero_table,
-			reponse,
-			presents,
-			reponse === "attente" ? null : Date.now(),
-			ancien.id,
-			i.cherche,
-			i.cle_nom,
-			i.cle_tel,
-			e.id,
-		)
-		.run();
-	if (!r.meta.changes) {
+	if (!(await changerInvite(ancien, i, lue))) {
 		const inscrits = (await stats(e.id).first<number>("inscrits"))!;
 		trop = await depassement(e, inscrits - ancien.places + i.places);
 		return refuser();

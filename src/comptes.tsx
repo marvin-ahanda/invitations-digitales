@@ -21,7 +21,7 @@ export const DUREE_APPAREIL = 180 * JOUR;
 const hex = (b: ArrayBuffer | Uint8Array) =>
 	[...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const octets = (h: string) => new Uint8Array(h.match(/../g)!.map((x) => Number.parseInt(x, 16)));
-const empreinte = async (s: string) =>
+export const empreinte = async (s: string) =>
 	hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
 
 /**
@@ -46,7 +46,7 @@ async function verifier(cle: string, stocke: string): Promise<boolean> {
 // Comparé quand le compte n'existe pas : la durée de réponse ne trahit pas les adresses inscrites.
 const LEURRE = `${"00".repeat(16)}$${"00".repeat(32)}`;
 
-const secret = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+export const secret = () => hex(crypto.getRandomValues(new Uint8Array(32)));
 
 async function ouvrirSession(c: Context<Env>, id: number) {
 	const s = secret();
@@ -86,7 +86,7 @@ export const chargerUtilisateur: MiddlewareHandler<Env> = async (c, next) => {
 		"utilisateur",
 		s
 			? await env.DB.prepare(
-					"SELECT u.id, email, prenom, formule, admin FROM sessions s JOIN utilisateurs u ON u.id = utilisateur_id WHERE empreinte = ? AND expire_le > ?",
+					"SELECT u.id, email, prenom, formule, admin FROM sessions s JOIN utilisateurs u ON u.id = utilisateur_id WHERE empreinte = ? AND expire_le > ? AND desactive_le IS NULL",
 				)
 					.bind(await empreinte(s), Date.now())
 					.first<Utilisateur>()
@@ -114,7 +114,20 @@ export const exigerAcces = exiger((c) => !!c.var.utilisateur || !!c.var.appareil
 export const exigerAdmin: MiddlewareHandler<Env> = async (c, next) =>
 	c.var.utilisateur!.admin ? next() : c.notFound();
 
-const adresseIp = (c: Context<Env>) => c.req.header("CF-Connecting-IP") ?? "local";
+/** Ouvre ou ferme un compte. Fermé, il est déconnecté partout ; ses cartons et ses données restent. Jamais l'administrateur. */
+export async function ouvrirAcces(id: number, oui: boolean): Promise<string | null> {
+	const [r] = await env.DB.batch([
+		env.DB.prepare(
+			"UPDATE utilisateurs SET desactive_le = ? WHERE id = ? AND admin = 0 RETURNING prenom",
+		).bind(oui ? null : Date.now(), id),
+		env.DB.prepare(
+			"DELETE FROM sessions WHERE utilisateur_id = (SELECT id FROM utilisateurs WHERE id = ? AND desactive_le IS NOT NULL)",
+		).bind(id),
+	]);
+	return (r.results[0] as { prenom: string } | undefined)?.prenom ?? null;
+}
+
+export const adresseIp = (c: Context<Env>) => c.req.header("CF-Connecting-IP") ?? "local";
 /** 20 envois par minute, pour la connexion et l'inscription, depuis une même adresse IP. */
 const tropDEssais = async (c: Context<Env>) =>
 	!(await env.LIMITE.limit({ key: `compte:${adresseIp(c)}` })).success;
@@ -225,12 +238,17 @@ comptes.post("/connexion", async (c) => {
 	if (!cle) {
 		return refus(SANS_CLE);
 	}
-	const u = await env.DB.prepare("SELECT id, mot_de_passe FROM utilisateurs WHERE email = ?")
+	const u = await env.DB.prepare(
+		"SELECT id, mot_de_passe, desactive_le FROM utilisateurs WHERE email = ?",
+	)
 		.bind(email)
-		.first<{ id: number; mot_de_passe: string }>();
+		.first<{ id: number; mot_de_passe: string; desactive_le: number | null }>();
 	const bon = await verifier(cle, u?.mot_de_passe ?? LEURRE);
 	if (!u || !bon) {
 		return refus("Adresse ou mot de passe incorrect.");
+	}
+	if (u.desactive_le) {
+		return refus("Ce compte est désactivé. Écrivez-nous sur WhatsApp pour le retrouver.");
 	}
 	await ouvrirSession(c, u.id);
 	return c.redirect(lireSuite(c) ?? "/evenements", 303);

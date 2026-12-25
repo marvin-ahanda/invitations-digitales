@@ -23,6 +23,8 @@ export default defineConfig((ctx) => {
 				}),
 				// Essais de connexion, inscriptions et réponses : par adresse IP et par minute.
 				LIMITE: bindings.rateLimit({ namespace: "7301", simple: { limit: 20, period: 60 } }),
+				// Appels d'un assistant relié : par connexion et par minute.
+				LIMITE_MCP: bindings.rateLimit({ namespace: "7302", simple: { limit: 120, period: 60 } }),
 				NOM_SITE: bindings.text("Carton"),
 				// Numéro qui reçoit les fichiers des clients (international, sans +) : posé sur Cloudflare,
 				// hors du dépôt. Fictif en local.
