@@ -7,6 +7,7 @@ import { fournisseurDe } from "../src/oauth.tsx";
 import { png } from "./images.ts";
 import {
 	accorder,
+	carton,
 	creer,
 	dossier,
 	evenement,
@@ -913,6 +914,86 @@ describe("Journal et révocation", () => {
 		expect(page).toContain(`${ORIGINE}/mcp`);
 		expect(await admin.lire("/admin/assistants?q=delete_guest")).toContain("Avec votre accord");
 		expect(page).not.toContain(claude);
+	});
+	it("personnalise le style dans le brouillon, sans choix inventé", async () => {
+		const n = await creer(client, { mot: "Venez nombreux" });
+		const r = await outil(claude, "update_invitation_style", {
+			order: n,
+			palette: "sauge",
+			font: "plume",
+			sections: [
+				{ id: "mot", visible: false },
+				{ id: "libre1", title: "Hébergement", text: "À l'hôtel voisin." },
+			],
+		});
+		expect(r.refus).toBeNull();
+		expect(r.d.live_card_changed).toBe(false);
+		expect((await evenement(n)).style).toBe("");
+		// Le reste est gardé d'une demande à l'autre.
+		await outil(claude, "update_invitation_style", { order: n, floating: "petales" });
+		const v = await env.DB.prepare(
+			"SELECT contenu->>'$.style' style FROM versions WHERE evenement_id = ? AND statut = 'brouillon'",
+		)
+			.bind((await evenement(n)).id)
+			.first<string>("style");
+		expect(JSON.parse(v!)).toMatchObject({
+			palette: "sauge",
+			ecriture: "plume",
+			ambiance: "petales",
+			caches: ["mot"],
+			titres: { libre1: "Hébergement" },
+		});
+		const fautes: Array<Record<string, unknown>> = [
+			{ palette: "fluo" },
+			{ custom_colors: { background: "red", text: "#000000", accent: "#111111" } },
+			{ sections: [{ id: "reponse", visible: false }] },
+			{ sections: [{ id: "mot", text: "Autre texte" }] },
+		];
+		for (const x of fautes) {
+			const f = await outil(claude, "update_invitation_style", { order: n, ...x });
+			expect(f.refus, JSON.stringify(x)).not.toBeNull();
+		}
+		const options = await outil(claude, "list_invitation_options");
+		expect(options.d.style.palettes).toContainEqual({ id: "sauge", name: "Sauge" });
+	});
+	it("lit le plan de table, si le forfait le comprend", async () => {
+		const n = await creer(client);
+		await client.envoyer(`/evenements/${n}/invites/importer`, { liste: "Awa Diop\nBob Kamga" });
+		await client.envoyer(`/evenements/${n}/tables/ajouter`, {
+			nom: "Baobab",
+			places: "8",
+			nombre: "1",
+		});
+		const [awa] = await invites(n);
+		await outil(claude, "update_guest", { order: n, guest_id: awa.id, table: "Baobab" });
+		const { d } = await outil(claude, "get_seating_plan", { order: n });
+		expect(d.tables).toHaveLength(1);
+		expect(d.tables[0]).toMatchObject({ name: "Baobab", seats: 8, free: 7 });
+		expect(d.unseated).toMatchObject([{ name: "Bob Kamga" }]);
+		const petit = await creer(client, {}, false, "essentiel");
+		expect((await outil(claude, "get_seating_plan", { order: petit })).refus).toContain(
+			"Essentiel",
+		);
+	});
+	it("montre les cartons en double, et ne permet rien sans accord", async () => {
+		const [a, b] = [await organisateur(), await organisateur()],
+			champs = { titre: "Zita & Oscar", lieu: "Salle Beau Séjour, Douala", nombre: "20" };
+		await creer(a, champs, false, "decouverte");
+		expect((await b.envoyer("/evenements/nouveau", carton(champs))).status).toBe(409);
+		const { d } = await outil(claude, "list_duplicate_attempts"),
+			essai = (d.attempts as Array<any>).find((x) => x.new_card.title === "Zita & Oscar");
+		expect(essai).toMatchObject({ status: "refuse", same_client: false });
+		const r = await outil(claude, "resolve_duplicate", {
+			attempt_id: essai.attempt_id,
+			decision: "allow",
+		});
+		expect(r.d.status).toBe("a_confirmer");
+		expect((await b.envoyer("/evenements/nouveau", carton(champs))).status).toBe(409);
+		await admin.envoyer(`/admin/assistants/demandes/${r.d.confirmation_id}`, { accord: "oui" });
+		expect((await b.envoyer("/evenements/nouveau", carton(champs))).status).toBe(303);
+		expect(
+			(await outil(claude, "resolve_duplicate", { attempt_id: 99_999, decision: "seen" })).refus,
+		).toContain("n'existe pas");
 	});
 	it("une panne interne n'est pas montrée à l'assistant", async () => {
 		const erreurs = vi.spyOn(console, "error").mockImplementation(() => undefined);

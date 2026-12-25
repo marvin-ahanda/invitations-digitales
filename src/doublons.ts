@@ -242,16 +242,21 @@ export interface LigneDoublon {
 	autre_email: string;
 	trouves: number;
 }
-/** Les derniers essais. `statuts` : une liste de statuts, tous s'il est vide. */
-export const lireDoublons = async (statuts: Array<string>, page: number, parPage: number) =>
+/** Les derniers essais. `statuts` : une liste de statuts, tous s'il est vide. `seul` : un seul essai. */
+export const lireDoublons = async (
+	statuts: Array<string>,
+	page: number,
+	parPage: number,
+	seul = 0,
+) =>
 	(
 		await env.DB.prepare(
 			`SELECT d.*, u.prenom, u.email, e.titre autre_titre, e.code autre_code, e.heure autre_heure, e.lieu autre_lieu,
 			v.id autre_compte, v.prenom autre_prenom, v.email autre_email, COUNT(*) OVER () trouves
 			FROM doublons d JOIN utilisateurs u ON u.id = d.utilisateur_id JOIN evenements e ON e.id = autre_id JOIN utilisateurs v ON v.id = e.utilisateur_id
-			WHERE ?1 = '[]' OR statut IN (SELECT value FROM json_each(?1)) ORDER BY d.le DESC LIMIT ?2 OFFSET ?3`,
+			WHERE (?1 = '[]' OR statut IN (SELECT value FROM json_each(?1))) AND ?4 IN (0, d.id) ORDER BY d.le DESC LIMIT ?2 OFFSET ?3`,
 		)
-			.bind(JSON.stringify(statuts), parPage, (page - 1) * parPage)
+			.bind(JSON.stringify(statuts), parPage, (page - 1) * parPage, seul)
 			.all<LigneDoublon>()
 	).results;
 /** Autorise ce compte à créer le carton refusé, ou revient sur cet accord. */

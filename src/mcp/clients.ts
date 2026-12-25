@@ -14,6 +14,8 @@ import {
 } from "../commandes.ts";
 import type { Dossier } from "../commandes.ts";
 import { chercheClient, ouvrirAcces } from "../comptes.tsx";
+import { lireDoublons, trancherDoublon } from "../doublons.ts";
+import type { LigneDoublon } from "../doublons.ts";
 import { Refus } from "../fichiers.ts";
 import {
 	bilan,
@@ -106,7 +108,90 @@ const evenementVivant = async (saisie: string) => {
 };
 const grilleEntiere = async () => forfaits(await requeteForfaits().all());
 
+async function doublonDe(id: number): Promise<LigneDoublon> {
+	const d = (await lireDoublons([], 1, 1, id))[0];
+	if (!d) {
+		throw new Refus("Cet essai n'existe pas, ou l'un des deux cartons a été supprimé.");
+	}
+	return d;
+}
+const VERDICTS = { allow: "autorise", block: "refuse", seen: "vu" } as const;
+
 export const OUTILS_CLIENTS = [
+	outil(
+		"list_duplicate_attempts",
+		"Cartons en double",
+		"Les essais de créer un carton pour un événement qui en a déjà un, ce qui permettrait d'éviter un forfait payant. Statuts : refuse (création bloquée), suspect (créé, mais ressemblant), autorise, vu.",
+		{
+			status: z.enum(["to_review", "allowed", "all"]).optional(),
+			page: PAGE,
+		},
+		"lecture",
+		async (a) => {
+			const page = a.page ?? 1,
+				l = await lireDoublons(
+					{ to_review: ["refuse", "suspect"], allowed: ["autorise"], all: [] }[
+						a.status ?? "to_review"
+					],
+					page,
+					PAR_PAGE,
+				),
+				trouves = l[0]?.trouves ?? 0;
+			return {
+				donnees: {
+					attempts: l.map((d) => ({
+						attempt_id: d.id,
+						status: d.statut,
+						reason: d.raison,
+						tries: d.essais,
+						last: quand(d.le),
+						new_card: {
+							client_id: d.utilisateur_id,
+							client: d.prenom,
+							title: d.titre,
+							date: d.date,
+							time: d.heure,
+							place: d.lieu,
+						},
+						existing_card: {
+							client_id: d.autre_compte,
+							client: d.autre_prenom,
+							invitation: d.autre_code,
+							title: d.autre_titre,
+							time: d.autre_heure,
+							place: d.autre_lieu,
+						},
+						same_client: d.utilisateur_id === d.autre_compte,
+					})),
+					...pagination({ trouves, page, pages: Math.max(1, Math.ceil(trouves / PAR_PAGE)) }),
+				},
+			};
+		},
+	),
+	outil(
+		"resolve_duplicate",
+		"Trancher un carton en double",
+		"allow : ce client pourra créer le carton refusé, après votre accord sur le site. block : retire cette permission. seen : classe l'essai sans rien permettre.",
+		{
+			attempt_id: z.number().int().min(1).describe("Donné par list_duplicate_attempts."),
+			decision: z.enum(["allow", "block", "seen"]),
+		},
+		"sensible",
+		async (a) => {
+			await doublonDe(a.attempt_id);
+			await trancherDoublon(a.attempt_id, VERDICTS[a.decision]);
+			return {
+				ressource: `Doublon ${a.attempt_id}`,
+				donnees: { attempt_id: a.attempt_id, status: VERDICTS[a.decision] },
+			};
+		},
+		async (a) => {
+			const d = await doublonDe(a.attempt_id);
+			return a.decision === "allow"
+				? `Permettre à ${d.prenom} (${d.email}) de créer « ${d.titre} » le ${d.date}, malgré le carton « ${d.autre_titre} » de ${d.autre_prenom}.`
+				: null;
+		},
+	),
 	// ---------- Clients ----------
 	outil(
 		"search_clients",

@@ -22,7 +22,7 @@ Sur la fiche d'un carton :
 
 1. **Importer la couverture** faite ailleurs, ou la choisir dans la bibliothèque. Un aperçu s'affiche avant d'enregistrer.
 2. **Gérer les quatre photos** de la galerie.
-3. **Modifier** les textes, le modèle et les couleurs.
+3. **Modifier** les textes et le modèle, ou **Personnaliser le style**.
 4. **Voir l'aperçu**, puis **Envoyer au client pour validation**, avec un mot.
 5. Le client accepte ou demande une correction depuis son espace. Une fois acceptée, la version se publie.
 

@@ -31,6 +31,25 @@ import { lireOuverture, CLES } from "../ouvertures/index.tsx";
 import { lireEvenement } from "../saisie.ts";
 import type { Formulaire } from "../saisie.ts";
 import { chercherProductions, presenter } from "../studio.tsx";
+import {
+	AMBIANCES,
+	APPARITIONS,
+	CADRES,
+	DISPOSITIONS,
+	ecrireStyle,
+	ECRITURES,
+	LIBRES,
+	lireStyle,
+	MAX_TEXTE_RUBRIQUE,
+	MAX_TITRE_RUBRIQUE,
+	nettoyer,
+	ORIGINE,
+	PALETTES,
+	PRESENTATIONS,
+	resumeStyle,
+	RUBRIQUES,
+} from "../style.ts";
+import type { Style } from "../style.ts";
 import { MODELES, nomModele } from "../themes.ts";
 import {
 	abandonner,
@@ -71,6 +90,37 @@ const IMAGE = z
 const VOIR = z.boolean().optional().describe("Joindre l'image en petit pour la regarder.");
 const VERSION = z.number().int().min(1).describe("Numéro de version, donné par list_versions.");
 
+/** Une liste de choix, pour un assistant : l'identifiant et le nom. */
+const choix = (x: Record<string, { nom: string } | string>) =>
+	Object.entries(x).map(([id, v]) => ({ id, name: typeof v === "string" ? v : v.nom }));
+const parmi = (x: object, description: string) =>
+	z
+		.enum(["", ...Object.keys(x)])
+		.optional()
+		.describe(`${description} Vide : comme le modèle.`);
+const TEINTE = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+const styleLisible = (s: Style) => ({
+	palette: s.palette,
+	custom_colors: s.couleurs && {
+		background: s.couleurs.fond,
+		text: s.couleurs.encre,
+		accent: s.couleurs.accent,
+	},
+	font: s.ecriture,
+	large_text: s.grand,
+	entrance: s.apparition,
+	floating: s.ambiance,
+	photo_layout: s.disposition,
+	photo_frame: s.cadre,
+	section_look: s.presentation,
+	sections: s.ordre.map((id) => ({
+		id,
+		visible: !s.caches.includes(id),
+		title: s.titres[id] ?? RUBRIQUES[id].titre ?? "",
+		...(LIBRES.includes(id) && { text: s.textes[id] ?? "" }),
+	})),
+});
+
 /** Ce que voit l'invité, en clair. */
 const lisible = (c: Contenu) => ({
 	event_type: c.type,
@@ -96,6 +146,7 @@ const lisible = (c: Contenu) => ({
 	open_registration: oui(c.inscription_libre),
 	whatsapp_message: c.message_envoi,
 	program: programme(c).map((y) => ({ time: y.heure, title: y.titre, place: y.lieu })),
+	style: styleLisible(lireStyle(c)),
 	cover_asset_id: c.couverture_id,
 	gallery: { title: c.galerie_titre, visible: oui(c.galerie_active), photos: c.galerie },
 });
@@ -354,8 +405,112 @@ export const OUTILS_CARTONS = [
 				openings: CLES.map((id) => ({ id, name: lireOuverture(id).nom })),
 				theme_colors: Object.entries(COULEURS).map(([id, c]) => ({ id, name: c.nom })),
 				timezones: Object.entries(FUSEAUX).map(([id, name]) => ({ id, name })),
+				style: {
+					palettes: choix(PALETTES),
+					fonts: choix(ECRITURES),
+					entrances: choix(APPARITIONS),
+					floating: choix(AMBIANCES),
+					photo_layouts: choix(DISPOSITIONS),
+					photo_frames: choix(CADRES),
+					section_looks: choix(PRESENTATIONS),
+					sections: choix(RUBRIQUES),
+				},
 			},
 		}),
+	),
+	outil(
+		"update_invitation_style",
+		"Personnaliser le style d'un carton",
+		"Change les couleurs, l'écriture, les animations, la place des photos ou les rubriques d'un carton, dans le brouillon. Ne donnez que ce qui change. Les choix sont dans list_invitation_options, à « style ». Sur une affiche, seuls les noms changent d'écriture et de couleur ; une couverture importée ne change pas.",
+		{
+			order: COMMANDE,
+			reset: z.boolean().optional().describe("Repartir du style du modèle, avant le reste."),
+			palette: parmi(PALETTES, "Couleurs toutes prêtes."),
+			custom_colors: z
+				.object({ background: TEINTE, text: TEINTE, accent: TEINTE })
+				.optional()
+				.describe("Trois couleurs libres (#rrggbb), à la place d'une palette."),
+			font: parmi(ECRITURES, "Écriture."),
+			large_text: z.boolean().optional(),
+			entrance: parmi(APPARITIONS, "Arrivée des rubriques."),
+			floating: parmi(AMBIANCES, "Ce qui flotte sur la page. Vide : rien."),
+			photo_layout: parmi(DISPOSITIONS, "Place des photos de la galerie."),
+			photo_frame: parmi(CADRES, "Cadre des photos."),
+			section_look: parmi(PRESENTATIONS, "Présentation des rubriques."),
+			section_order: z
+				.array(z.enum(Object.keys(RUBRIQUES)))
+				.max(20)
+				.optional()
+				.describe("Les rubriques, de haut en bas."),
+			sections: z
+				.array(
+					z.object({
+						id: z.enum(Object.keys(RUBRIQUES)),
+						visible: z.boolean().optional(),
+						title: z.string().max(MAX_TITRE_RUBRIQUE).optional(),
+						text: z
+							.string()
+							.max(MAX_TEXTE_RUBRIQUE)
+							.optional()
+							.describe(`Seulement pour ${LIBRES.join(", ")}.`),
+					}),
+				)
+				.max(20)
+				.optional()
+				.describe("Montrer, cacher, renommer ou écrire des rubriques."),
+		},
+		"modification",
+		async (a, x) => {
+			const t = await atelierDe(a.order),
+				actuel = travail(t).style,
+				s = structuredClone(a.reset ? ORIGINE : lireStyle({ style: actuel }));
+			for (const y of a.sections ?? []) {
+				if (y.visible === false && RUBRIQUES[y.id].fixe) {
+					throw new Refus(
+						`« ${RUBRIQUES[y.id].nom} » ne se cache pas ici${y.id === "galerie" ? " : passez par update_gallery_title" : ""}.`,
+					);
+				}
+				if (y.text !== undefined && !LIBRES.includes(y.id)) {
+					throw new Refus(
+						`Le texte de « ${RUBRIQUES[y.id].nom} » se change avec update_invitation.`,
+					);
+				}
+				if (y.visible !== undefined) {
+					s.caches = [...s.caches.filter((k) => k !== y.id), ...(y.visible ? [] : [y.id])];
+				}
+				s.titres[y.id] = y.title ?? s.titres[y.id] ?? "";
+				s.textes[y.id] = y.text ?? s.textes[y.id] ?? "";
+			}
+			const style = ecrireStyle(
+				nettoyer({
+					...s,
+					palette: a.custom_colors ? "libre" : (a.palette ?? s.palette),
+					couleurs: a.custom_colors
+						? {
+								fond: a.custom_colors.background,
+								encre: a.custom_colors.text,
+								accent: a.custom_colors.accent,
+							}
+						: s.couleurs,
+					ecriture: a.font ?? s.ecriture,
+					grand: a.large_text ?? s.grand,
+					apparition: a.entrance ?? s.apparition,
+					ambiance: a.floating ?? s.ambiance,
+					disposition: a.photo_layout ?? s.disposition,
+					cadre: a.photo_frame ?? s.cadre,
+					presentation: a.section_look ?? s.presentation,
+					ordre: a.section_order ?? s.ordre,
+				}),
+			);
+			if (style === actuel) {
+				return {
+					ressource: CT(t.e.commande),
+					donnees: { order: CT(t.e.commande), changed: false },
+				};
+			}
+			await modifierBrouillon(t, x.auteur, `Style : ${resumeStyle({ style })}`, { style });
+			return brouillon(t, x, { changed: true, style: resumeStyle({ style }) });
+		},
 	),
 	outil(
 		"update_invitation",

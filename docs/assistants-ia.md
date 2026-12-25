@@ -37,6 +37,10 @@ Si le site répond que l'adresse de retour n'est pas permise, l'assistant passe 
 - « Quels clients ont demandé une correction, et laquelle ? »
 - « Importe ces vingt invités dans CT-00012. »
 - « Combien ai-je encaissé ce mois-ci, par forfait ? »
+- « Mets CT-00012 en vert sauge, écriture Plume, avec des pétales. »
+- « Remonte la galerie juste après le mot aux invités. »
+- « Qui n'a pas encore de table au mariage CT-00012 ? »
+- « Y a-t-il des essais de cartons en double cette semaine ? »
 - « Note que CT-00012 a payé 7 000 FCFA. » Vous approuvez ensuite sur le site.
 
 ### Donner une image à l'assistant
@@ -51,41 +55,44 @@ L'assistant prépare l'opération et vous donne un lien. Rien n'est fait tant qu
 - désactiver un compte client ;
 - noter un paiement ou un remboursement, offrir un forfait, proposer un devis ;
 - changer un tarif ou un réglage ;
+- permettre à un client de créer un carton refusé comme doublon ;
 - publier sur un carton déjà partagé, ou sans la réponse du client sur le site.
 
 Tout changement de carton va d'abord dans un brouillon. Les limites des forfaits s'appliquent aussi à l'assistant.
 
-## Les 60 outils
+## Les 64 outils
 
 L = lecture, M = modification directe, A = votre accord est demandé.
 
 ### Clients, commandes, ventes et tarifs
 
-| Outil                    | Rôle                               |     |
-| ------------------------ | ---------------------------------- | --- |
-| `search_clients`         | Chercher un client                 | L   |
-| `get_client`             | Profil d'un client                 | L   |
-| `get_client_history`     | Historique d'un client             | L   |
-| `update_client`          | Modifier un client                 | M   |
-| `set_client_access`      | Désactiver ou réactiver un compte  | A   |
-| `search_orders`          | Chercher des commandes             | L   |
-| `get_order`              | Consulter une commande             | L   |
-| `get_order_history`      | Historique d'une commande          | L   |
-| `update_order`           | Changer le nombre d'invités        | M   |
-| `set_order_status`       | Changer l'étape de production      | M   |
-| `add_internal_note`      | Ajouter une note interne           | M   |
-| `prepare_client_message` | Préparer un message pour le client | L   |
-| `list_payments`          | Consulter les paiements            | L   |
-| `record_payment`         | Noter un paiement reçu             | A   |
-| `refund_payment`         | Noter un remboursement             | A   |
-| `offer_plan`             | Offrir un forfait                  | A   |
-| `propose_quote`          | Proposer un devis                  | A   |
-| `get_sales_report`       | Rapport des ventes et statistiques | L   |
-| `export_csv`             | Préparer un export CSV             | L   |
-| `list_plans`             | Consulter les tarifs               | L   |
-| `update_plan`            | Modifier un tarif                  | A   |
-| `get_settings`           | Consulter les réglages             | L   |
-| `update_settings`        | Modifier les réglages              | A   |
+| Outil                     | Rôle                               |     |
+| ------------------------- | ---------------------------------- | --- |
+| `search_clients`          | Chercher un client                 | L   |
+| `get_client`              | Profil d'un client                 | L   |
+| `get_client_history`      | Historique d'un client             | L   |
+| `update_client`           | Modifier un client                 | M   |
+| `set_client_access`       | Désactiver ou réactiver un compte  | A   |
+| `search_orders`           | Chercher des commandes             | L   |
+| `get_order`               | Consulter une commande             | L   |
+| `get_order_history`       | Historique d'une commande          | L   |
+| `update_order`            | Changer le nombre d'invités        | M   |
+| `set_order_status`        | Changer l'étape de production      | M   |
+| `add_internal_note`       | Ajouter une note interne           | M   |
+| `prepare_client_message`  | Préparer un message pour le client | L   |
+| `list_payments`           | Consulter les paiements            | L   |
+| `record_payment`          | Noter un paiement reçu             | A   |
+| `refund_payment`          | Noter un remboursement             | A   |
+| `offer_plan`              | Offrir un forfait                  | A   |
+| `propose_quote`           | Proposer un devis                  | A   |
+| `get_sales_report`        | Rapport des ventes et statistiques | L   |
+| `export_csv`              | Préparer un export CSV             | L   |
+| `list_plans`              | Consulter les tarifs               | L   |
+| `update_plan`             | Modifier un tarif                  | A   |
+| `get_settings`            | Consulter les réglages             | L   |
+| `update_settings`         | Modifier les réglages              | A   |
+| `list_duplicate_attempts` | Voir les cartons en double         | L   |
+| `resolve_duplicate`       | Trancher un carton en double       | A   |
 
 ### Cartons, couvertures, galeries, fichiers et production
 
@@ -95,6 +102,7 @@ L = lecture, M = modification directe, A = votre accord est demandé.
 | `get_invitation`           | Consulter un carton               | L   |
 | `list_invitation_options`  | Modèles et options                | L   |
 | `update_invitation`        | Modifier un carton                | M   |
+| `update_invitation_style`  | Personnaliser le style            | M   |
 | `create_draft`             | Créer une version de travail      | M   |
 | `preview_invitation`       | Prévisualiser un carton           | L   |
 | `list_versions`            | Versions d'un carton              | L   |
@@ -125,6 +133,7 @@ L = lecture, M = modification directe, A = votre accord est demandé.
 | -------------------- | ----------------------------- | --- |
 | `search_guests`      | Chercher des invités          | L   |
 | `get_rsvp_summary`   | Suivi des réponses            | L   |
+| `get_seating_plan`   | Consulter le plan de table    | L   |
 | `add_guest`          | Ajouter un invité             | M   |
 | `update_guest`       | Modifier un invité            | M   |
 | `delete_guest`       | Supprimer un invité           | A   |
@@ -139,7 +148,7 @@ L = lecture, M = modification directe, A = votre accord est demandé.
 | `get_confirmation`   | Suivre une demande d'accord | L   |
 | `list_assistant_log` | Journal des assistants      | L   |
 
-`publish_version` et `set_client_access` ne demandent votre accord que dans les cas cités plus haut.
+`publish_version`, `set_client_access` et `resolve_duplicate` ne demandent votre accord que dans les cas cités plus haut.
 
 **Ce qui n'existe pas :** codes promotionnels, suppression d'un compte client, envoi automatique de messages WhatsApp, remboursement chez SasPay (il se fait chez SasPay, puis se note ici). Les rôles d'administrateur ne se changent jamais par un assistant.
 

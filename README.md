@@ -184,41 +184,50 @@ Sur la page de son carton, le créateur touche « Ajouter un auxiliaire », écr
 
 Toute page de gestion lit l'événement par `lireGere` ou `monCarton` (`src/acces.ts`), qui vérifient les droits. Une nouvelle page doit faire de même, et une nouvelle action se noter avec `noter`.
 
+## Notifications, contacts, plan de table, style et doublons
+
+Le guide est dans [docs/outils-organisateur.md](docs/outils-organisateur.md).
+
 ## Organisation du code
 
-| Fichier                   | Contenu                                                      |
-| ------------------------- | ------------------------------------------------------------ |
-| `src/index.tsx`           | Point d'entrée, en-têtes de sécurité, pages d'erreur         |
-| `src/comptes.tsx`         | Inscription, connexion, mot de passe oublié                  |
-| `src/evenements.tsx`      | Espace de l'organisateur : cartons, invités, envois, entrée  |
-| `src/acces.ts`            | Qui gère un carton, et le suivi de ce que chacun a fait      |
-| `src/auxiliaires.tsx`     | Les auxiliaires d'un carton et leur lien personnel           |
-| `src/public.tsx`          | Pages vues par les invités : carton, réponse, agenda         |
-| `src/admin.tsx`           | Administration : événements, comptes et réglages             |
-| `src/studio.tsx`          | Studio : productions, montages et envoi au client            |
-| `src/versions.ts`         | Versions d'un carton : brouillon, validation, publication    |
-| `src/validation.tsx`      | Réponse du client à une version                              |
-| `src/galerie.tsx`         | Galerie photos du client                                     |
-| `src/bibliotheque.tsx`    | Fichiers du propriétaire du site                             |
-| `src/images.ts`           | Reconnaît une image à son contenu                            |
-| `src/invites.ts`          | Ajout, doublons, réponses et export des invités              |
-| `src/oauth.tsx`           | Connexion des assistants                                     |
-| `src/mcp/`                | Serveur MCP et ses outils                                    |
-| `src/assistants.tsx`      | Administration : assistants, accords et journal              |
-| `src/forfait.tsx`         | Forfait et paiement, côté client                             |
-| `src/forfaits.ts`         | Grille, droits et calcul du forfait                          |
-| `src/commandes.ts`        | Commandes, transactions, remboursements et historique        |
-| `src/saspay.ts`           | Paiement en ligne et notifications SasPay                    |
-| `src/admin-commandes.tsx` | Administration : commandes et tarifs                         |
-| `src/modele.ts`           | Règles métier : formules, dates, fuseaux, numéros WhatsApp   |
-| `src/saisie.ts`           | Lecture et contrôle des formulaires et des listes importées  |
-| `src/themes.ts`           | Les 11 affiches et les 10 décors libres, avec leurs couleurs |
-| `src/affiches/`           | Le dessin des 11 affiches, qui sont des cartons complets     |
-| `src/exemples.ts`         | Les 11 modèles de l'accueil, à recréer                       |
-| `src/ouvertures/`         | Les 11 ouvertures : ce que l'invité touche                   |
-| `src/vues/`               | Écrans                                                       |
-| `public/`                 | Styles, polices, décors et scripts du navigateur             |
-| `migrations/`             | Structure de la base                                         |
+| Fichier                          | Contenu                                                      |
+| -------------------------------- | ------------------------------------------------------------ |
+| `src/index.tsx`                  | Point d'entrée, en-têtes de sécurité, pages d'erreur         |
+| `src/comptes.tsx`                | Inscription, connexion, mot de passe oublié                  |
+| `src/evenements.tsx`             | Espace de l'organisateur : cartons, invités, envois, entrée  |
+| `src/acces.ts`                   | Qui gère un carton, et le suivi de ce que chacun a fait      |
+| `src/auxiliaires.tsx`            | Les auxiliaires d'un carton et leur lien personnel           |
+| `src/public.tsx`                 | Pages vues par les invités : carton, réponse, agenda         |
+| `src/admin.tsx`                  | Administration : événements, comptes et réglages             |
+| `src/studio.tsx`                 | Studio : productions, montages et envoi au client            |
+| `src/versions.ts`                | Versions d'un carton : brouillon, validation, publication    |
+| `src/validation.tsx`             | Réponse du client à une version                              |
+| `src/galerie.tsx`                | Galerie photos du client                                     |
+| `src/bibliotheque.tsx`           | Fichiers du propriétaire du site                             |
+| `src/images.ts`                  | Reconnaît une image à son contenu                            |
+| `src/alertes.tsx`, `src/push.ts` | Notifications à chaque réponse                               |
+| `src/tables.tsx`                 | Plan de table                                                |
+| `src/style.ts`                   | Style d'un carton : tous les choix possibles                 |
+| `src/personnaliser.tsx`          | Page « Personnaliser » et son aperçu                         |
+| `src/doublons.ts`                | Refuse un second carton pour un même événement               |
+| `src/invites.ts`                 | Ajout, doublons, réponses et export des invités              |
+| `src/oauth.tsx`                  | Connexion des assistants                                     |
+| `src/mcp/`                       | Serveur MCP et ses outils                                    |
+| `src/assistants.tsx`             | Administration : assistants, accords et journal              |
+| `src/forfait.tsx`                | Forfait et paiement, côté client                             |
+| `src/forfaits.ts`                | Grille, droits et calcul du forfait                          |
+| `src/commandes.ts`               | Commandes, transactions, remboursements et historique        |
+| `src/saspay.ts`                  | Paiement en ligne et notifications SasPay                    |
+| `src/admin-commandes.tsx`        | Administration : commandes et tarifs                         |
+| `src/modele.ts`                  | Règles métier : formules, dates, fuseaux, numéros WhatsApp   |
+| `src/saisie.ts`                  | Lecture et contrôle des formulaires et des listes importées  |
+| `src/themes.ts`                  | Les 11 affiches et les 10 décors libres, avec leurs couleurs |
+| `src/affiches/`                  | Le dessin des 11 affiches, qui sont des cartons complets     |
+| `src/exemples.ts`                | Les 11 modèles de l'accueil, à recréer                       |
+| `src/ouvertures/`                | Les 11 ouvertures : ce que l'invité touche                   |
+| `src/vues/`                      | Écrans                                                       |
+| `public/`                        | Styles, polices, décors et scripts du navigateur             |
+| `migrations/`                    | Structure de la base                                         |
 
 ## Ouvertures
 

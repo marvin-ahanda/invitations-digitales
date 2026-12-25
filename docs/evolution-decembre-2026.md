@@ -1,5 +1,7 @@
 # Compte rendu : galerie, Studio et assistants (décembre 2026)
 
+La suite (notifications, contacts, plan de table, style, doublons) est dans [outils-organisateur.md](outils-organisateur.md).
+
 ## Architecture
 
 Le site n'utilise pas Supabase, mais Cloudflare Workers et une base D1. Les règles d'accès (RLS) que Supabase met dans la base sont donc dans le code : chaque page lit le carton par une fonction qui vérifie à qui il appartient, et un test parcourt toutes les routes pour le prouver.
@@ -57,7 +59,7 @@ Le parcours complet a aussi été joué dans un navigateur, sur téléphone et o
 
 ## Limites connues
 
-- **Jamais essayé en vrai :** la connexion depuis les applications Claude et Grok elles-mêmes, qui demande votre compte.
+- **Grok :** la connexion depuis l'application elle-même n'a pas été essayée. Celle de Claude fonctionne, vérifiée avec une lecture des tarifs.
 - **E-mails :** inactifs tant qu'un domaine n'est pas vérifié chez Resend. L'annonce dans l'espace du client et le message WhatsApp marchent sans.
 - **WhatsApp :** le message est prêt, mais c'est vous qui l'envoyez.
 - **Paiement en ligne :** inactif tant que les deux secrets SasPay ne sont pas posés.

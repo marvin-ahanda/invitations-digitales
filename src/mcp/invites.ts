@@ -18,6 +18,7 @@ import {
 import { sansAccents } from "../modele.ts";
 import type { Invite, Stats } from "../modele.ts";
 import { lireInvite, lireListe } from "../saisie.ts";
+import { lirePlan } from "../tables.tsx";
 import type { Atelier } from "../versions.ts";
 import { atelierDe, COMMANDE, CT, outil, PAGE, pagination, quand, RECHERCHE } from "./commun.ts";
 
@@ -129,6 +130,47 @@ export const OUTILS_INVITES = [
 					people_attending: s.personnes,
 					people_arrived: s.arrives,
 					not_sent_yet: s.a_envoyer,
+				},
+			};
+		},
+	),
+	outil(
+		"get_seating_plan",
+		"Consulter le plan de table",
+		"Les tables d'un carton, les invités placés à chacune, les places libres et ceux qui n'ont pas de table. Une invitation refusée ne prend pas de place. Pour placer quelqu'un : update_guest.",
+		{ order: COMMANDE },
+		"lecture",
+		async (a) => {
+			const e = await carton(a.order, "gestion_avancee"),
+				p = JSON.parse(await lirePlan(e.id)) as {
+					visibles: number;
+					tables: Array<[number, string, number, number]>;
+					invites: Array<[number, string, number, string, number, number | null]>;
+				},
+				places = new Map<number | null, Array<{ guest_id: number; name: string; seats: number }>>();
+			for (const [id, nom, prevues, reponse, presents, table] of p.invites) {
+				if (reponse !== "non") {
+					const l = places.get(table) ?? [];
+					l.push({ guest_id: id, name: nom, seats: reponse === "oui" ? presents : prevues });
+					places.set(table, l);
+				}
+			}
+			return {
+				ressource: CT(e.commande),
+				donnees: {
+					order: CT(e.commande),
+					guests_see_their_table: !!p.visibles,
+					tables: p.tables.map(([id, nom, capacite, reservee]) => {
+						const l = places.get(id) ?? [];
+						return {
+							name: nom,
+							seats: capacite,
+							free: capacite - l.reduce((n, i) => n + i.seats, 0),
+							reserved: !!reservee,
+							guests: l,
+						};
+					}),
+					unseated: places.get(null) ?? [],
 				},
 			};
 		},
