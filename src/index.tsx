@@ -119,7 +119,7 @@ app.onError((err, c) => {
 // Les écrans courants sont affichés au démarrage, avant toute visite, et plusieurs fois pour que le moteur les
 // compile : formats de date, affichage, QR code et routeur se préparent hors des 10 ms de calcul que l'offre
 // gratuite accorde par visite. toString() et non String(), que la construction retirerait comme inutile.
-await preparer();
+preparer();
 app.router.match("GET", "/");
 const essai: Gere = {
 	...exemple({ code: "a".repeat(10), publie: 1, droits: JSON.stringify(TOUS_DROITS) }),

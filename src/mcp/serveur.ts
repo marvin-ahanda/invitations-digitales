@@ -64,6 +64,17 @@ function installer(s: McpServer, o: Outil, q: Connexion, origine: string) {
 	);
 }
 
+function serveurDe(outils: Array<Outil>, q: Connexion, origine: string): McpServer {
+	const s = new McpServer(
+		{ name: "carton-administration", title: `${env.NOM_SITE}, administration`, version: "1.0.0" },
+		{ instructions: CONSIGNES },
+	);
+	for (const o of outils) {
+		installer(s, o, q, origine);
+	}
+	return s;
+}
+
 /** Seul l'outil appelé est installé, sauf quand l'assistant demande la liste : c'est dix fois moins de calcul. */
 function servir(demande: Request, corps: unknown, q: Connexion, origine: string) {
 	const messages = (Array.isArray(corps) ? corps : [corps]) as Array<{
@@ -79,16 +90,7 @@ function servir(demande: Request, corps: unknown, q: Connexion, origine: string)
 				: messages.some((m) => m?.method?.startsWith("tools/"))
 					? OUTILS
 					: OUTILS.slice(0, 1);
-	const h = createMcpHandler(() => {
-		const s = new McpServer(
-			{ name: "carton-administration", title: `${env.NOM_SITE}, administration`, version: "1.0.0" },
-			{ instructions: CONSIGNES },
-		);
-		for (const o of utiles) {
-			installer(s, o, q, origine);
-		}
-		return s;
-	});
+	const h = createMcpHandler(() => serveurDe(utiles, q, origine));
 	return h.fetch(demande, { parsedBody: corps });
 }
 
@@ -138,21 +140,10 @@ mcp.all(
 	},
 );
 
-/** Fait tourner une fois la liste des outils au démarrage, hors des 10 ms de calcul d'une visite. */
-export async function preparer(): Promise<void> {
-	const corps = { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} };
-	const r = await servir(
-		new Request("https://exemple.workers.dev/mcp", {
-			method: "POST",
-			headers: {
-				"Content-Type": "application/json",
-				Accept: "application/json, text/event-stream",
-			},
-			body: JSON.stringify(corps),
-		}),
-		corps,
-		{ id: 0, fournisseur: "", prenom: "" } as Connexion,
-		"",
-	);
-	await r.text();
+/**
+ * Installe une fois tous les outils au démarrage, hors des 10 ms de calcul d'une visite. Aucune demande n'est jouée :
+ * Cloudflare y interdit le hasard et les minuteries, dont le protocole a besoin.
+ */
+export function preparer(): void {
+	serveurDe(OUTILS, { id: 0, fournisseur: "", prenom: "" } as Connexion, "");
 }
