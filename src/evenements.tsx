@@ -52,12 +52,13 @@ import {
 import type { Evenement, Invite, Ligne, Stats } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
-import { lireEvenement, lireInvite, lireListe, texte } from "./saisie.ts";
+import { lireEvenement, lireContacts, lireInvite, lireListe, texte } from "./saisie.ts";
 import type { Formulaire } from "./saisie.ts";
 import { cleAffiche, nomModele } from "./themes.ts";
 import { Apercu, Editeur } from "./vues/editeur.tsx";
 import {
 	Confirmer,
+	Contacts,
 	FicheInvite,
 	Importer,
 	PageEvenement,
@@ -660,6 +661,66 @@ evenements.post("/:code/invites/ajouter", async (c) => {
 	);
 });
 
+/** « 12 invités ajoutés. 2 doublons laissés de côté. » */
+const bilanAjout = (ajoutes: number, doubles: number) =>
+	`${ajoutes} invité${ajoutes > 1 ? "s ajoutés" : " ajouté"}.${
+		doubles
+			? ` ${doubles} doublon${doubles > 1 ? "s" : ""} laissé${doubles > 1 ? "s" : ""} de côté.`
+			: ""
+	}`;
+
+/** Les contacts du téléphone, ou d'un fichier : public/js/contacts.js n'envoie que ceux qui sont cochés. */
+evenements.get("/:code/invites/contacts", async (c) => {
+	const { e, autres } = await lireGere(
+		c,
+		db()
+			.prepare(`SELECT ${STATS} FROM invites i WHERE ${DE_CE_CARTON}`)
+			.bind(...cles(c)),
+	);
+	if (!e) {
+		return c.notFound();
+	}
+	const reste = e.capacite - (autres[0].results[0] as Stats).inscrits;
+	return reserve(c, e, "liste") ?? afficher(c, <Contacts e={e} reste={reste} />);
+});
+evenements.post("/:code/invites/contacts", async (c) => {
+	const e = await monEvenement(c);
+	if (!e) {
+		return c.notFound();
+	}
+	const refus = reserve(c, e, "liste");
+	if (refus) {
+		return refus;
+	}
+	const brut = texte((await c.req.parseBody()) as Formulaire, "contacts").slice(0, 200_000),
+		lus = lireContacts(brut, e.indicatif),
+		invites = await nouveaux(e.id, lus);
+	if (!invites.length) {
+		message(
+			c,
+			lus.length ? "Tous ces contacts sont déjà dans la liste." : "Choisissez au moins un contact.",
+			!lus.length,
+		);
+		return c.redirect(`/evenements/${e.code}${lus.length ? "" : "/invites/contacts"}`, 303);
+	}
+	if (await inscrire(e.id, invites)) {
+		await noter(e, "ajout", { nombre: invites.length });
+		message(c, bilanAjout(invites.length, lus.length - invites.length));
+		return c.redirect(`/evenements/${e.code}`, 303);
+	}
+	const inscrits = (await stats(e.id).first<number>("inscrits"))!;
+	return afficher(
+		c,
+		<Contacts
+			e={e}
+			reste={e.capacite - inscrits}
+			choisis={invites.map((i) => [i.nom, i.telephone])}
+			trop={await depassement(e, inscrits + invites.length)}
+		/>,
+		422,
+	);
+});
+
 evenements.get("/:code/invites/importer", async (c) => {
 	const e = await monEvenement(c);
 	return e ? (reserve(c, e, "import_export") ?? afficher(c, <Importer e={e} />)) : c.notFound();
@@ -681,21 +742,14 @@ evenements.post("/:code/invites/importer", async (c) => {
 	let trop: Depasse | undefined;
 	if (!erreurs.length) {
 		const invites = await nouveaux(e.id, lus),
-			personnes = compterPersonnes(invites),
-			doubles = lus.length - invites.length,
-			ecartes = doubles
-				? ` ${doubles} doublon${doubles > 1 ? "s" : ""} laissé${doubles > 1 ? "s" : ""} de côté.`
-				: "";
+			personnes = compterPersonnes(invites);
 		if (!invites.length) {
 			message(c, `Tous ces invités sont déjà dans la liste.`);
 			return c.redirect(`/evenements/${e.code}`, 303);
 		}
 		if (await inscrire(e.id, invites)) {
 			await noter(e, "ajout", { nombre: invites.length });
-			message(
-				c,
-				`${invites.length} invité${invites.length > 1 ? "s ajoutés" : " ajouté"}.${ecartes}`,
-			);
+			message(c, bilanAjout(invites.length, lus.length - invites.length));
 			return c.redirect(`/evenements/${e.code}`, 303);
 		}
 		trop = await depassement(e, (await stats(e.id).first<number>("inscrits"))! + personnes);

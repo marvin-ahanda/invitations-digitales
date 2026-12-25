@@ -98,6 +98,15 @@ const activer = async () => {
 	}
 };
 function proposer() {
+	// Sur la page d'un carton, rien à dire si cet appareil ne peut pas ou ne veut pas.
+	if (
+		bloc?.dataset.alertes === "compact" &&
+		!iphone &&
+		(!possible || Notification.permission === "denied")
+	) {
+		bloc.hidden = true;
+		return;
+	}
 	if (!possible) {
 		montrer(
 			iphone

@@ -5,6 +5,7 @@ import { peut } from "../forfaits.ts";
 import type { Forfait } from "../forfaits.ts";
 import { dateLongue, heureLongue, jour, lienWhatsapp, titreComplet } from "../modele.ts";
 import type { Evenement, Invite, Ligne, Stats } from "../modele.ts";
+import { MAX_CONTACTS } from "../saisie.ts";
 import type { Erreurs, SaisieInvite } from "../saisie.ts";
 import { cleAffiche } from "../themes.ts";
 import { Equipe } from "./auxiliaires.tsx";
@@ -357,6 +358,9 @@ export function PageEvenement({
 											<a class="bouton petit" href={`${base}/invites/ajouter`}>
 												Ajouter
 											</a>
+											<a class="bouton petit second" href={`${base}/invites/contacts`}>
+												Mes contacts
+											</a>
 											{fichier && (
 												<a class="bouton petit second" href={`${base}/invites/importer`}>
 													Importer une liste
@@ -408,8 +412,8 @@ export function PageEvenement({
 							) : (
 								<p class="vide">
 									{fichier
-										? "Ajoutez vos invités un par un, ou collez votre liste Excel. Chacun aura son lien personnel."
-										: "Ajoutez vos invités. Chacun aura son lien personnel."}
+										? "Choisissez vos invités dans vos contacts, ajoutez-les un par un, ou collez votre liste Excel. Chacun aura son lien personnel."
+										: "Choisissez vos invités dans vos contacts, ou ajoutez-les un par un. Chacun aura son lien personnel."}
 								</p>
 							)}
 							<p class={reste > 0 ? undefined : "message erreur"}>
@@ -593,6 +597,93 @@ export const FicheInvite = ({
 					<button class="lien danger">Retirer de la liste</button>
 				</form>
 			)}
+		</section>
+	</Page>
+);
+
+/** Où trouver le fichier de contacts. */
+const EXPORTER = {
+	iPhone:
+		"Dans Contacts, touchez Listes en haut, appuyez longuement sur une liste, puis « Exporter ». Enregistrez dans Fichiers.",
+	Android: "Dans Contacts, ouvrez Réglages ou « Corriger et gérer », puis « Exporter ».",
+	Ordinateur: "Sur contacts.google.com, touchez « Exporter », puis « vCard » ou « CSV Google ».",
+};
+export const Contacts = ({
+	e,
+	reste,
+	choisis,
+	trop,
+}: {
+	e: Gere;
+	reste: number;
+	choisis?: Array<[string, string]>;
+	trop?: Depasse;
+}) => (
+	<Page titre="Mes contacts" scripts={["contacts"]}>
+		<section class="etroit">
+			<p class="retour">
+				<a href={`/evenements/${e.code}`}>{e.titre}</a>
+			</p>
+			<h1>Inviter mes contacts</h1>
+			<p>
+				Votre répertoire reste sur votre appareil. Seuls les contacts que vous choisissez rejoignent
+				la liste.
+			</p>
+			{trop && <Depassement e={e} trop={trop} />}
+			<form method="post" class="pile" data-contacts data-reste={reste} data-max={MAX_CONTACTS}>
+				<div class="panneau pile" data-repertoire hidden>
+					<p>
+						<strong>Depuis ce téléphone</strong>
+						<br />
+						Cochez vos invités dans votre répertoire. Vous pourrez y revenir.
+					</p>
+					<button type="button" class="bouton">
+						Ouvrir mon répertoire
+					</button>
+				</div>
+				<details class="panneau" data-fichier>
+					<summary>Depuis un fichier de contacts</summary>
+					<div class="pile">
+						<label class="depot">
+							<strong>Choisir un fichier .vcf ou .csv</strong>
+							<small>Il n'est pas envoyé : il est lu ici, sur votre appareil.</small>
+							<input type="file" accept=".vcf,.csv,text/vcard,text/x-vcard,text/csv" />
+						</label>
+						<dl class="exporter">
+							{Object.entries(EXPORTER).map(([appareil, quoi]) => (
+								<>
+									<dt>{appareil}</dt>
+									<dd>{quoi}</dd>
+								</>
+							))}
+						</dl>
+					</div>
+				</details>
+				<p role="status" />
+				<input
+					type="hidden"
+					name="contacts"
+					value={choisis ? JSON.stringify(choisis) : ""}
+					autocomplete="off"
+				/>
+				<div class="choix-contacts pile" hidden>
+					<div class="recherche">
+						<input
+							type="search"
+							placeholder="Chercher un contact"
+							aria-label="Chercher un contact"
+						/>
+						<button type="button" class="bouton petit second" data-tout>
+							Tout cocher
+						</button>
+					</div>
+					<ul />
+					<div class="valider">
+						<p data-compte />
+						<button class="bouton">Ajouter</button>
+					</div>
+				</div>
+			</form>
 		</section>
 	</Page>
 );

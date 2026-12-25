@@ -258,3 +258,22 @@ export function lireListe(
 	}
 	return { invites, erreurs };
 }
+
+export const MAX_CONTACTS = 500;
+/** Les contacts choisis dans un répertoire : [[nom, numéro], …]. Un numéro illisible ne fait pas perdre le nom. */
+export function lireContacts(brut: string, indicatif: string): Array<SaisieInvite> {
+	let lus: unknown = null;
+	try {
+		lus = JSON.parse(brut);
+	} catch {
+		// envoi abîmé : aucun contact
+	}
+	return (Array.isArray(lus) ? lus : []).slice(0, MAX_CONTACTS).flatMap((x: unknown) => {
+		const [nom = "", tel = ""] = (Array.isArray(x) ? x : []).map((y) =>
+			typeof y === "string" ? y : "",
+		);
+		const lu = lireInvite(nom, tel, "1", "", indicatif),
+			{ i, erreurs } = lu.erreurs["telephone"] ? lireInvite(nom, "", "1", "", indicatif) : lu;
+		return Object.keys(erreurs).length ? [] : [i];
+	});
+}
