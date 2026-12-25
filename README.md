@@ -156,14 +156,15 @@ Une commande par événement, créée avec lui (`migrations/0008_forfaits.sql`) 
 - **Complément :** prix du nouveau forfait moins ce qui est déjà versé. Rien n'est remboursé d'office quand le nombre baisse.
 - **Acompte :** il ouvre le forfait. Le filigrane part avec le solde.
 
-### Paiement en ligne SasPay
+### Paiement en ligne Flutterwave
 
 Sans clé, le client règle avec vous sur WhatsApp, et vous touchez « Paiement reçu » dans **Administration > Commandes**. Pour encaisser en ligne :
 
-1. dans Cloudflare, **Settings > Variables and Secrets > Add**, ajouter deux variables de type **Secret** : `SASPAY_SECRET_KEY` et `SASPAY_WEBHOOK_SECRET` ;
-2. chez SasPay, déclarer l'adresse de notification `https://VOTRE-SITE/paiements/saspay`, que **Administration > Réglages** permet de copier.
+1. chez Flutterwave, une fois le compte validé (KYC), prendre la clé secrète **réelle** de l'API v3, qui commence par `FLWSECK-`. Une clé d'essai est refusée par le site ;
+2. au même endroit, dans la partie Webhooks, déclarer l'adresse `https://VOTRE-SITE/paiements/flutterwave`, que **Administration > Réglages** permet de copier, et choisir un mot secret (« secret hash ») long et aléatoire ;
+3. dans Cloudflare, **Settings > Variables and Secrets > Add**, ajouter deux variables de type **Secret** : `FLUTTERWAVE_SECRET_KEY`, la clé, et `FLUTTERWAVE_WEBHOOK_SECRET`, le mot secret.
 
-Une commande n'est payée qu'après vérification auprès de l'API de SasPay : ni le retour du navigateur, ni le contenu de la notification ne suffisent. Un remboursement se fait chez SasPay, puis se note sur la commande.
+Une commande n'est payée qu'après vérification auprès de l'API de Flutterwave : ni le retour du navigateur, ni le contenu de la notification ne suffisent. Un remboursement se fait chez Flutterwave, puis se note sur la commande.
 
 ## Auxiliaires
 
@@ -192,7 +193,7 @@ Toute page de gestion lit l'événement par `lireGere` ou `monCarton` (`src/acce
 | `src/forfait.tsx`         | Forfait et paiement, côté client                             |
 | `src/forfaits.ts`         | Grille, droits et calcul du forfait                          |
 | `src/commandes.ts`        | Commandes, transactions, remboursements et historique        |
-| `src/saspay.ts`           | Paiement en ligne et notifications SasPay                    |
+| `src/flutterwave.ts`      | Paiement en ligne et notifications Flutterwave               |
 | `src/admin-commandes.tsx` | Administration : commandes et tarifs                         |
 | `src/modele.ts`           | Règles métier : formules, dates, fuseaux, numéros WhatsApp   |
 | `src/saisie.ts`           | Lecture et contrôle des formulaires et des listes importées  |

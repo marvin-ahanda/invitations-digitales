@@ -27,7 +27,7 @@ import type { Forfait, Offre, Production, Transaction } from "./forfaits.ts";
 import { sansAccents } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
-import { controlerTous, enLigne } from "./saspay.ts";
+import { controlerTous, enLigne } from "./flutterwave.ts";
 import { liste as listeDe, texte } from "./saisie.ts";
 import type { Erreurs, Formulaire } from "./saisie.ts";
 import { FicheCommande, FILTRES_COMMANDES, ListeCommandes, PageGrille } from "./vues/commandes.tsx";
@@ -164,17 +164,22 @@ adminCommandes.post("/commandes/:id{[0-9]+}/paiement", async (c) => {
 	if (!d || !t) {
 		return c.notFound();
 	}
-	if (t.prestataire === "saspay") {
+	if (t.prestataire === "flutterwave") {
 		if (!enLigne() || !t.session) {
 			return retour(c, d, "Ce paiement ne peut pas être vérifié.", true);
 		}
 		const [etat] = await controlerTous([t]);
 		const DITS: Record<string, string> = {
-			paid: "SasPay confirme le paiement.",
-			failed: "SasPay indique que ce paiement n'a pas abouti.",
-			pending: "SasPay attend encore ce paiement.",
+			paid: "Flutterwave confirme le paiement.",
+			failed: "Flutterwave indique que ce paiement n'a pas abouti.",
+			pending: "Flutterwave attend encore ce paiement.",
 		};
-		return retour(c, d, DITS[etat] ?? "SasPay ne répond pas. Réessayez plus tard.", !DITS[etat]);
+		return retour(
+			c,
+			d,
+			DITS[etat] ?? "Flutterwave ne répond pas. Réessayez plus tard.",
+			!DITS[etat],
+		);
 	}
 	if (suite === "recu") {
 		const fait = await encaisser(t, "", qui(c));

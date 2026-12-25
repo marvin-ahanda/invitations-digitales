@@ -14,7 +14,7 @@ import { exemple, jour } from "./modele.ts";
 import type { Invite, Stats } from "./modele.ts";
 import { STYLES } from "./ouvertures/index.tsx";
 import { invitations } from "./public.tsx";
-import { notifications } from "./saspay.ts";
+import { notifications } from "./flutterwave.ts";
 import { afficher } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { Accueil } from "./vues/accueil.tsx";
@@ -39,7 +39,7 @@ app.use(async (c, next) => {
 		);
 	}
 });
-// Avant la protection des formulaires : une notification vient de SasPay, et sa signature la prouve.
+// Avant la protection des formulaires : une notification vient de Flutterwave, et son mot secret la prouve.
 app.route("/paiements", notifications);
 app.use(csrf());
 app.use(bodyLimit({ maxSize: 1_000_000, onError: (c) => c.text("Envoi trop volumineux.", 413) }));

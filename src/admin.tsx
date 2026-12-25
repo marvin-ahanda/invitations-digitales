@@ -16,7 +16,7 @@ import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { texte } from "./saisie.ts";
 import type { Erreurs, Formulaire } from "./saisie.ts";
-import { enLigne, webhookPret } from "./saspay.ts";
+import { etatPaiement } from "./flutterwave.ts";
 import { cleAffiche } from "./themes.ts";
 import {
 	FicheClient,
@@ -226,7 +226,7 @@ const pageReglages = (c: C, r: Reglages, erreurs: Erreurs = {}) =>
 		<PageReglages
 			r={r}
 			erreurs={erreurs}
-			saspay={{ cle: enLigne(), webhook: webhookPret() }}
+			enLigne={etatPaiement()}
 			origine={new URL(c.req.url).origin}
 		/>,
 		Object.keys(erreurs).length ? 422 : 200,

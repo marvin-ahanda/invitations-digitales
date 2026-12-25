@@ -325,12 +325,12 @@ export function PosePhoto({ e }: { e: Evenement }) {
 export const PageReglages = ({
 	r,
 	erreurs,
-	saspay,
+	enLigne,
 	origine,
 }: {
 	r: Reglages;
 	erreurs: Erreurs;
-	saspay: { cle: boolean; webhook: boolean };
+	enLigne: { actif: boolean; cleRefusee: boolean; webhook: boolean };
 	origine: string;
 }) => (
 	<Page titre="Réglages" scripts={["gestion"]}>
@@ -343,16 +343,18 @@ export const PageReglages = ({
 					<a href="/admin/tarifs">Tarifs</a>.
 				</p>
 			</div>
-			<div class={saspay.cle && saspay.webhook ? "etat" : "etat brouillon"}>
+			<div class={enLigne.actif && enLigne.webhook ? "etat" : "etat brouillon"}>
 				<p>
-					<strong>Paiement en ligne SasPay</strong> :{" "}
-					{saspay.cle
-						? saspay.webhook
-							? "actif."
-							: "actif, mais les notifications ne sont pas encore reçues (SASPAY_WEBHOOK_SECRET manque)."
-						: "pas encore branché. Vos clients paient en vous écrivant sur WhatsApp, et vous confirmez."}
+					<strong>Paiement en ligne Flutterwave</strong> :{" "}
+					{enLigne.cleRefusee
+						? "la clé posée n'est pas une clé réelle (elle doit commencer par FLWSECK-). Une clé d'essai est refusée, pour qu'aucun faux paiement n'ouvre un forfait."
+						: !enLigne.actif
+							? "pas encore branché. Vos clients paient en vous écrivant sur WhatsApp, et vous confirmez."
+							: enLigne.webhook
+								? "actif."
+								: "actif, mais les notifications ne sont pas encore reçues (FLUTTERWAVE_WEBHOOK_SECRET manque)."}
 				</p>
-				<button type="button" class="lien" data-copier={`${origine}/paiements/saspay`}>
+				<button type="button" class="lien" data-copier={`${origine}/paiements/flutterwave`}>
 					Copier l'adresse de notification
 				</button>
 			</div>
@@ -371,7 +373,7 @@ export const PageReglages = ({
 				<Champ
 					nom="paiement"
 					label="Comment vous payer hors ligne"
-					aide="Service, numéro et nom du compte. Montré tant que SasPay n'est pas branché."
+					aide="Service, numéro et nom du compte. Montré tant que Flutterwave n'est pas branché."
 					erreur={erreurs["paiement"]}
 				>
 					<textarea
