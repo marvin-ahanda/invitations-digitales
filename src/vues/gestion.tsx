@@ -211,6 +211,9 @@ export function PageEvenement({
 						Modifier le carton
 					</a>
 					<SuiviPhoto e={e} />
+					<a class="bouton second" href={`${base}/galerie`}>
+						Ma galerie photos
+					</a>
 					<button class="bouton second" type="button" data-telecharger>
 						Télécharger l'image
 					</button>

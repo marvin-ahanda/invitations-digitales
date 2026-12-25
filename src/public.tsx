@@ -5,6 +5,7 @@ import type { Context } from "hono";
 import { cles, JE_GERE, jeGere } from "./acces.ts";
 import { tropDeReponses } from "./comptes.tsx";
 import { doublon } from "./evenements.tsx";
+import { servir, taille } from "./fichiers.ts";
 import { peut } from "./forfaits.ts";
 import {
 	debut,
@@ -36,22 +37,26 @@ const visible = async (
 	c: Context<Env>,
 	e: Pick<Evenement, "id" | "code" | "publie"> | null | undefined,
 ) => !!e && (!!e.publie || (await gestion(c, e)) !== null);
-async function lire(c: Context<Env>): Promise<Evenement | null> {
-	const e = await env.DB.prepare("SELECT * FROM evenements WHERE code = ?")
+/** Un événement, et les photos de sa galerie dans l'ordre. */
+type Avec = Evenement & { galerie: string };
+const LIRE = `SELECT *, (SELECT json_group_array(fichier_id) FROM (SELECT fichier_id FROM galerie_photos
+	WHERE evenement_id = evenements.id ORDER BY position)) galerie FROM evenements WHERE code = ?`;
+async function lire(c: Context<Env>): Promise<Avec | null> {
+	const e = await env.DB.prepare(LIRE)
 		.bind(c.req.param("code") ?? "")
-		.first<Evenement>();
+		.first<Avec>();
 	return (await visible(c, e)) ? e : null;
 }
 /** Le carton et l'invité d'un lien personnel, en un seul aller-retour vers la base. */
-async function lireLien(c: Context<Env>): Promise<{ e: Evenement; i: Invite } | null> {
+async function lireLien(c: Context<Env>): Promise<{ e: Avec; i: Invite } | null> {
 	const code = c.req.param("code") ?? "";
 	const [evenement, invite] = await env.DB.batch([
-		env.DB.prepare("SELECT * FROM evenements WHERE code = ?").bind(code),
+		env.DB.prepare(LIRE).bind(code),
 		env.DB.prepare(
 			"SELECT * FROM invites WHERE jeton = ? AND evenement_id = (SELECT id FROM evenements WHERE code = ?)",
 		).bind(c.req.param("jeton") ?? "", code),
 	]);
-	const e = (evenement.results[0] ?? null) as Evenement | null,
+	const e = (evenement.results[0] ?? null) as Avec | null,
 		i = invite.results[0] as Invite | undefined;
 	return e && i && (await visible(c, e)) ? { e, i } : null;
 }
@@ -103,6 +108,19 @@ invitations.get("/:code/photo.webp", async (c) => {
 	});
 });
 
+/** Une photo de la galerie. Publique si le carton est publié, la galerie montrée et le forfait payé. */
+invitations.get("/:code/galerie/:id", async (c) => {
+	const e = await env.DB.prepare(
+		`SELECT e.id, code, publie, ${taille(c)} image FROM evenements e JOIN galerie_photos g ON g.evenement_id = e.id
+		JOIN fichiers f ON f.id = fichier_id WHERE code = ? AND fichier_id = ? AND galerie_active AND instr(droits, '"galerie"')`,
+	)
+		.bind(c.req.param("code"), c.req.param("id"))
+		.first<Pick<Evenement, "id" | "code" | "publie"> & { image: string }>();
+	return e && (await visible(c, e))
+		? servir(c, e.image, e.publie ? "public, max-age=86400" : "private, no-store")
+		: c.notFound();
+});
+
 invitations.get("/:code/agenda.ics", async (c) => {
 	const e = await lire(c);
 	if (!e) {
@@ -145,7 +163,7 @@ invitations.get("/:code/agenda.ics", async (c) => {
 
 async function page(
 	c: Context<Env>,
-	e: Evenement,
+	e: Avec,
 	invite: Invite | null,
 	extra: { erreurs?: Erreurs; valeurs?: Record<string, string> } = {},
 ) {
@@ -159,6 +177,11 @@ async function page(
 			origine={new URL(c.req.url).origin}
 			retour={(!e.publie && (await gestion(c, e))) || ""}
 			ouvert={reponsesOuvertes(e) && (!!invite || !!e.inscription_libre)}
+			album={
+				e.galerie_active && peut(e, "galerie")
+					? (JSON.parse(e.galerie) as Array<string>).map((id) => `/i/${e.code}/galerie/${id}`)
+					: []
+			}
 			direct={!!extra.erreurs || c.req.query("vu") !== undefined}
 			{...extra}
 		/>,

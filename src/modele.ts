@@ -57,6 +57,9 @@ export interface Evenement {
 	/** Copie de sa commande : personnes permises dans la liste, et droits du forfait (src/forfaits.ts) en JSON. */
 	capacite: number;
 	droits: string;
+	/** La galerie : son titre, et si le client la montre à ses invités. */
+	galerie_titre: string;
+	galerie_active: number;
 }
 
 export interface Invite {
@@ -401,6 +404,8 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		photo_modele: "",
 		capacite: 25,
 		droits: "[]",
+		galerie_titre: "Notre galerie",
+		galerie_active: 0,
 		contact: "",
 		limite_reponse: "",
 		inscription_libre: 0,

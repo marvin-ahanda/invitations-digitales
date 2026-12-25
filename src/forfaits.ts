@@ -4,6 +4,7 @@ import { env } from "cloudflare:workers";
 /** Ce qu'un forfait ouvre sur le site. Le propriétaire du site coche ces droits dans Administration > Tarifs. */
 export const DROITS = {
 	photo: "Photo personnelle sur le carton",
+	galerie: "Galerie de quatre photos",
 	sans_filigrane: "Carton sans filigrane",
 	liste: "Liste des invités, avec un lien pour chacun",
 	rsvp: "Réponses des invités",

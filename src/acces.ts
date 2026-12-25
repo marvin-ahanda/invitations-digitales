@@ -114,6 +114,7 @@ export type Action =
 	| "publie"
 	| "depublie"
 	| "photo"
+	| "galerie"
 	| "ajout"
 	| "modif"
 	| "retrait"

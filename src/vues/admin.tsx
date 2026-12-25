@@ -388,6 +388,17 @@ export const PageReglages = ({
 						{r.paiement}
 					</textarea>
 				</Champ>
+				<Champ
+					nom="photo_max"
+					label="Taille maximale d'une photo choisie, en Mo"
+					type="number"
+					min={1}
+					max={20}
+					value={r.photo_max}
+					required
+					erreur={erreurs["photo_max"]}
+					aide="Pour les galeries et la bibliothèque. Chaque image est ensuite allégée avant l'envoi."
+				/>
 				<div>
 					<button class="bouton">Enregistrer</button>
 				</div>

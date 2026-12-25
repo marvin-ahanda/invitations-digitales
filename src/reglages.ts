@@ -6,9 +6,12 @@ export interface Reglages {
 	paiement: string;
 	/** Part du prix demandée à la commande, en pourcentage. Le reste se règle après la livraison du montage. */
 	acompte: number;
+	/** Taille permise pour une photo choisie par un client ou par l'administration, en Mo. */
+	photo_max: number;
 }
 export const MAX_PAIEMENT = 400;
 export const ACOMPTE = 50;
+export const PHOTO_MAX = 5;
 
 export const requeteReglages = () => env.DB.prepare("SELECT cle, valeur FROM reglages");
 /** Les lignes de requeteReglages(), quand la page la joint à ses autres requêtes. */
@@ -19,6 +22,7 @@ export function reglages({ results }: D1Result): Reglages {
 	return {
 		paiement: lus.get("paiement") ?? "",
 		acompte: Number(lus.get("acompte") ?? ACOMPTE),
+		photo_max: Number(lus.get("photo_max") ?? PHOTO_MAX),
 	};
 }
 export const lireReglages = async () => reglages(await requeteReglages().all());

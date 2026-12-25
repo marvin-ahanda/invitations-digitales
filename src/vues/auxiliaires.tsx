@@ -164,6 +164,7 @@ const GESTES: Record<Action, [un: string, plusieurs: string]> = {
 	publie: ["carton mis en ligne", "carton mis en ligne # fois"],
 	depublie: ["carton dépublié", "carton dépublié # fois"],
 	photo: ["photo demandée", "photo demandée"],
+	galerie: ["galerie modifiée", "galerie modifiée # fois"],
 	ajout: ["1 invité ajouté", "# invités ajoutés"],
 	modif: ["1 invité modifié", "# invités modifiés"],
 	retrait: ["1 invité retiré", "# invités retirés"],

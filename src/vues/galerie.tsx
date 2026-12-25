@@ -1,0 +1,170 @@
+/** La galerie : les quatre places à remplir, et la rubrique que découvrent les invités. */
+import type { Gere } from "../acces.ts";
+import type { Evenement } from "../modele.ts";
+import { Champ, Page } from "./page.tsx";
+
+/** Les quatre places. Le navigateur envoie, déplace et remplace (public/js/cadres.js). */
+export const Cadres = ({
+	base,
+	images,
+	places,
+	poidsMax,
+}: {
+	/** Adresse qui reçoit /photos, /ordre et /retirer. */
+	base: string;
+	/** Adresse des images. */
+	images: string;
+	places: Array<string | null>;
+	/** Taille permise pour une image choisie, en Mo. */
+	poidsMax: number;
+}) => {
+	const n = places.filter(Boolean).length;
+	return (
+		<div class="mes-photos" data-cadres={base} data-max={poidsMax}>
+			<p class="compteur" aria-live="polite">
+				<b>
+					{n}/{places.length}
+				</b>{" "}
+				photos
+			</p>
+			<ol>
+				{places.map((id, i) => (
+					<li data-photo={id ?? ""} class={id ? "pleine" : undefined}>
+						{id ? (
+							<>
+								<a href={`${images}/${id}`} target="_blank" aria-label={`Voir la photo ${i + 1}`}>
+									<img src={`${images}/${id}?mini`} alt={`Photo ${i + 1}`} draggable={false} />
+								</a>
+								<div class="gestes">
+									<button type="button" data-sens="-1" aria-label={`Avancer la photo ${i + 1}`}>
+										<svg viewBox="0 0 24 24" aria-hidden="true">
+											<path d="M14.5 6 8.5 12l6 6" />
+										</svg>
+									</button>
+									<label>
+										Remplacer
+										<input type="file" accept="image/jpeg,image/png,image/webp" />
+									</label>
+									<form method="post" action={`${base}/retirer`}>
+										<button name="photo" value={id}>
+											Supprimer
+										</button>
+									</form>
+									<button type="button" data-sens="1" aria-label={`Reculer la photo ${i + 1}`}>
+										<svg viewBox="0 0 24 24" aria-hidden="true">
+											<path d="m9.5 6 6 6-6 6" />
+										</svg>
+									</button>
+								</div>
+							</>
+						) : (
+							<label class="libre">
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M12 5v14M5 12h14" />
+								</svg>
+								Ajouter une photo
+								<input type="file" accept="image/jpeg,image/png,image/webp" multiple />
+							</label>
+						)}
+					</li>
+				))}
+			</ol>
+			<p class="etat-envoi" role="status" />
+			<noscript>
+				<p class="message erreur">Activez JavaScript pour ajouter des photos.</p>
+			</noscript>
+		</div>
+	);
+};
+
+export const PageGalerie = ({
+	e,
+	places,
+	poidsMax,
+}: {
+	e: Gere;
+	places: Array<string | null>;
+	poidsMax: number;
+}) => {
+	const base = `/evenements/${e.code}/galerie`,
+		n = places.filter(Boolean).length;
+	return (
+		<Page titre="Ma galerie photos" scripts={["cadres"]}>
+			<section class="contenu ma-galerie">
+				<div>
+					<p class="retour">
+						<a href={`/evenements/${e.code}`}>{e.titre}</a>
+					</p>
+					<h1>Ma galerie photos</h1>
+					<p>
+						Quatre photos au plus, présentées sous votre carton. Votre couverture ne change pas et
+						ne compte pas dans ces quatre photos.
+					</p>
+				</div>
+				<div class={e.galerie_active && n ? "etat" : "etat brouillon"}>
+					<p>
+						{!n
+							? "Ajoutez une première photo pour commencer."
+							: !e.galerie_active
+								? "Vos invités ne voient pas encore cette galerie. Activez-la ci-dessous."
+								: e.publie
+									? "En ligne : vos invités voient cette galerie sur votre carton."
+									: "Prête : vos invités la verront dès que le carton sera publié."}
+					</p>
+					{n > 0 && !!e.galerie_active && (
+						<a href={`/i/${e.code}?vu#album`} target="_blank">
+							Voir comme un invité
+						</a>
+					)}
+				</div>
+				<Cadres base={base} images={`${base}/photos`} places={places} poidsMax={poidsMax} />
+				<small>
+					JPEG, PNG ou WebP, {poidsMax} Mo par photo au plus. Elles sont allégées dans votre
+					téléphone avant l'envoi. Pour changer l'ordre, glissez une photo ou utilisez les flèches.
+				</small>
+				<form method="post" class="panneau pile">
+					<Champ
+						nom="titre"
+						label="Titre de la galerie"
+						value={e.galerie_titre}
+						maxlength={60}
+						placeholder="Notre galerie"
+					/>
+					<label class="case">
+						<input type="checkbox" name="active" value="1" checked={!!e.galerie_active} />
+						<span>
+							Montrer la galerie à mes invités
+							<small>Vous pouvez la cacher à tout moment, vos photos restent ici.</small>
+						</span>
+					</label>
+					<div>
+						<button class="bouton">Enregistrer</button>
+					</div>
+				</form>
+			</section>
+		</Page>
+	);
+};
+
+/** Ce que les invités voient, sous le carton. Chaque photo s'ouvre en grand (public/js/visionneuse.js). */
+export const Album = ({ e, photos }: { e: Evenement; photos: Array<string> }) => (
+	<section class="album" id="album" data-nombre={photos.length}>
+		<h2>{e.galerie_titre}</h2>
+		<ul>
+			{photos.map((adresse, n) => (
+				<li>
+					<a href={adresse} data-grande>
+						<img
+							src={`${adresse}?mini`}
+							alt={`Photo ${n + 1} sur ${photos.length}`}
+							width="640"
+							height="640"
+							loading="lazy"
+							decoding="async"
+						/>
+					</a>
+				</li>
+			))}
+		</ul>
+	</section>
+);

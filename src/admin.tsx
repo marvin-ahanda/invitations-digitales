@@ -9,7 +9,7 @@ import { exigerAdmin, exigerCompte } from "./comptes.tsx";
 import { garderApercu, numeroPage, STATS } from "./evenements.tsx";
 import { FORMULES, sansAccents } from "./modele.ts";
 import type { Evenement, Stats } from "./modele.ts";
-import { lireReglages, MAX_PAIEMENT } from "./reglages.ts";
+import { lireReglages, MAX_PAIEMENT, PHOTO_MAX } from "./reglages.ts";
 import type { Reglages } from "./reglages.ts";
 import { typeImage } from "./public.tsx";
 import { afficher, message } from "./rendu.tsx";
@@ -234,13 +234,20 @@ const pageReglages = (c: C, r: Reglages, erreurs: Erreurs = {}) =>
 admin.get("/reglages", async (c) => pageReglages(c, await lireReglages()));
 admin.post("/reglages", async (c) => {
 	const f = (await c.req.parseBody()) as Formulaire,
-		r: Reglages = { paiement: texte(f, "paiement"), acompte: Number(texte(f, "acompte")) },
+		r: Reglages = {
+			paiement: texte(f, "paiement"),
+			acompte: Number(texte(f, "acompte")),
+			photo_max: Number(texte(f, "photo_max") || PHOTO_MAX),
+		},
 		erreurs: Erreurs = {};
 	if (r.paiement.length > MAX_PAIEMENT) {
 		erreurs["paiement"] = `${MAX_PAIEMENT} caractères au maximum.`;
 	}
 	if (!Number.isInteger(r.acompte) || r.acompte < 10 || r.acompte > 100) {
 		erreurs["acompte"] = "Entre 10 et 100.";
+	}
+	if (!Number.isInteger(r.photo_max) || r.photo_max < 1 || r.photo_max > 20) {
+		erreurs["photo_max"] = "Entre 1 et 20.";
 	}
 	if (Object.keys(erreurs).length) {
 		return pageReglages(c, r, erreurs);

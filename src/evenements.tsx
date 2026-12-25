@@ -20,6 +20,7 @@ import { changerProduction, lireDossier, recopierDroits, requeteCommande } from 
 import { exigerAcces, exigerCompte } from "./comptes.tsx";
 import { lireExemple, recreer } from "./exemples.ts";
 import { forfait } from "./forfait.tsx";
+import { galerie } from "./galerie.tsx";
 import {
 	bilan,
 	contenuDe,
@@ -152,6 +153,7 @@ export const evenements = new Hono<Env>();
 evenements.use(exigerAcces);
 evenements.route("/:code/auxiliaires", auxiliaires);
 evenements.route("/:code/forfait", forfait);
+evenements.route("/:code/galerie", galerie);
 
 /** Une page que le forfait n'ouvre pas : on dit laquelle, et on mène aux forfaits. */
 function reserve(c: C, e: Gere, droit: Droit): Response | null {
@@ -514,9 +516,11 @@ evenements.post("/:code/supprimer", async (c) => {
 	await db().batch([
 		// La commande reste, avec ses paiements : c'est la trace comptable. Elle garde le titre.
 		db().prepare("UPDATE commandes SET titre = ? WHERE evenement_id = ?").bind(e.titre, e.id),
-		...["apercus", "photos", "invites", "auxiliaires", "journal"].map((t) =>
+		...["apercus", "photos", "galerie_photos", "invites", "auxiliaires", "journal"].map((t) =>
 			db().prepare(`DELETE FROM ${t} WHERE evenement_id = ?`).bind(e.id),
 		),
+		// Ses photos partent avec lui. Les fichiers du propriétaire du site restent dans sa bibliothèque.
+		db().prepare("DELETE FROM fichiers WHERE evenement_id = ? AND origine = 'client'").bind(e.id),
 		db().prepare("DELETE FROM evenements WHERE id = ?").bind(e.id),
 	]);
 	message(c, "Événement supprimé.");

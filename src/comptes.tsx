@@ -117,6 +117,9 @@ const adresseIp = (c: Context<Env>) => c.req.header("CF-Connecting-IP") ?? "loca
 /** 20 envois par minute, pour la connexion et l'inscription, depuis une même adresse IP. */
 const tropDEssais = async (c: Context<Env>) =>
 	!(await env.LIMITE.limit({ key: `compte:${adresseIp(c)}` })).success;
+/** 20 images par minute pour un compte ou un appareil. */
+export const tropDEnvois = async (c: Context<Env>) =>
+	!(await env.LIMITE.limit({ key: `envoi:${c.var.utilisateur?.id ?? c.var.appareil}` })).success;
 /** Un invité a sa propre limite : beaucoup partagent l'adresse IP de leur opérateur mobile. */
 export const tropDeReponses = async (c: Context<Env>, code: string, jeton: string | undefined) =>
 	!(

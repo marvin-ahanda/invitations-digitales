@@ -14,6 +14,7 @@ import { peut } from "../forfaits.ts";
 import { Ouverture, styleOuverture } from "../ouvertures/index.tsx";
 import type { Erreurs } from "../saisie.ts";
 import { Carte, styleTheme } from "./carte.tsx";
+import { Album } from "./galerie.tsx";
 import { Champ, Html, Message } from "./page.tsx";
 
 /** Masque imposé : départager les huit prend sept fois plus de calcul, et tous se lisent. Une bande par suite de cases noires. */
@@ -41,6 +42,7 @@ export function Carton({
 	retour,
 	ouvert,
 	direct,
+	album = [],
 	erreurs = {},
 	valeurs = {},
 }: {
@@ -51,6 +53,8 @@ export function Carton({
 	retour: string;
 	ouvert: boolean;
 	direct: boolean;
+	/** Adresses des photos de la galerie, quand les invités la voient. */
+	album?: Array<string>;
 	erreurs?: Erreurs;
 	valeurs?: Record<string, string>;
 }) {
@@ -88,6 +92,7 @@ export function Carton({
 					</noscript>
 					{!direct && <style>{raw(styleOuverture(e.ouverture))}</style>}
 					<script src="/js/carton.js" type="module" />
+					{album.length > 0 && <script src="/js/visionneuse.js" type="module" />}
 				</>
 			}
 		>
@@ -181,6 +186,7 @@ export function Carton({
 							</p>
 						</section>
 					)}
+					{album.length > 0 && <Album e={e} photos={album} />}
 					{e.contact && (
 						<section class="infos">
 							<h2>Contact</h2>

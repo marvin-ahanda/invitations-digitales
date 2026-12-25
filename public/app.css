@@ -1457,6 +1457,191 @@ h1 + p {
 	font-weight: 600;
 }
 
+/* Ma galerie photos : quatre places, toujours visibles */
+.ma-galerie {
+	display: grid;
+	gap: 24px;
+	max-width: 1040px;
+}
+.ma-galerie h1 {
+	margin-bottom: 14px;
+}
+.ma-galerie > .panneau {
+	max-width: 620px;
+}
+.mes-photos {
+	display: grid;
+	gap: 14px;
+}
+.compteur b {
+	font-size: 1.35em;
+	color: var(--fort);
+	font-variant-numeric: tabular-nums;
+}
+.mes-photos ol {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 16px;
+}
+.mes-photos li {
+	position: relative;
+	display: grid;
+	grid-template-rows: auto 1fr;
+	border: 1px solid var(--bord-panneau);
+	border-radius: 18px;
+	background: var(--panneau);
+	overflow: hidden;
+}
+.mes-photos li > a,
+.mes-photos .libre {
+	display: grid;
+	aspect-ratio: 4/5;
+	touch-action: pan-y;
+	-webkit-touch-callout: none;
+}
+.mes-photos li > a {
+	cursor: grab;
+}
+.mes-photos img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 30%;
+	user-select: none;
+}
+.mes-photos li:not(.pleine) {
+	border: 1px dashed var(--bord-fort);
+	background: var(--creux);
+}
+.libre {
+	place-content: center;
+	justify-items: center;
+	gap: 10px;
+	padding: 12px;
+	text-align: center;
+	color: var(--gris);
+	cursor: pointer;
+}
+.libre svg {
+	width: 34px;
+	fill: none;
+	stroke: var(--trait);
+	stroke-width: 1.8;
+	stroke-linecap: round;
+}
+.mes-photos li:not(.pleine):hover {
+	border-color: var(--trait);
+}
+.mes-photos input[type="file"] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	min-height: 0;
+	padding: 0;
+	opacity: 0;
+}
+.mes-photos label:focus-within {
+	outline: 2px solid var(--trait);
+	outline-offset: -4px;
+	border-radius: 14px;
+}
+.gestes {
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr) 44px;
+	grid-template-areas: "a b c" "a d c";
+	align-items: center;
+}
+.gestes > :nth-child(1) {
+	grid-area: a;
+}
+.gestes > :nth-child(2) {
+	grid-area: b;
+}
+.gestes > :nth-child(3) {
+	grid-area: d;
+}
+.gestes > :nth-child(4) {
+	grid-area: c;
+}
+.gestes :is(button, label) {
+	display: grid;
+	place-items: center;
+	width: 100%;
+	min-height: 44px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--craie);
+	font: inherit;
+	font-size: 15px;
+	font-weight: 500;
+	cursor: pointer;
+}
+.gestes > button {
+	height: 100%;
+}
+.gestes :is(button, label):hover {
+	background: var(--touche-survol);
+}
+.gestes form button {
+	color: var(--refus);
+}
+.gestes svg {
+	width: 22px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.mes-photos li:first-child [data-sens="-1"],
+.mes-photos li:last-child [data-sens="1"] {
+	opacity: 0.25;
+	pointer-events: none;
+}
+.mes-photos .saisie {
+	z-index: 2;
+	scale: 1.03;
+	box-shadow: 0 18px 44px rgb(var(--ombre) / 0.5);
+	pointer-events: none;
+}
+.mes-photos .visee {
+	outline: 3px solid var(--trait);
+	outline-offset: 2px;
+}
+.mes-photos .en-cours::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%)
+		0 0/220% 100% var(--creux);
+	opacity: 0.86;
+	animation: envoi-photo 1.2s linear infinite;
+}
+@keyframes envoi-photo {
+	from {
+		background-position: 160% 0;
+	}
+	to {
+		background-position: -60% 0;
+	}
+}
+.etat-envoi:empty {
+	display: none;
+}
+@media (max-width: 760px) {
+	.mes-photos ol {
+		grid-template-columns: 1fr 1fr;
+		gap: 12px;
+	}
+	.gestes {
+		grid-template-columns: 38px minmax(0, 1fr) 38px;
+	}
+}
+
 /* Forfaits : page des tarifs, choix dans le formulaire et commande */
 .panneau {
 	display: grid;
