@@ -142,9 +142,9 @@ const Bord = ({ st, base }: { st: Stats; base: string }) => (
 );
 
 /** Précédents et suivants, quand la liste ne tient pas sur une page. */
-export function Pages({ page, pages, q, filtre }: Pagination & { q: string; filtre?: string }) {
-	const vers = (n: number) =>
-		`?${new URLSearchParams({ ...(q && { q }), ...(filtre && { filtre }), page: String(n) })}`;
+export function Pages({ page, pages, ...criteres }: Pagination & Record<string, string | number>) {
+	const gardes = Object.entries(criteres).filter(([, v]) => v !== "") as Array<[string, string]>;
+	const vers = (n: number) => `?${new URLSearchParams([...gardes, ["page", String(n)]])}`;
 	return pages > 1 ? (
 		<nav class="pages" aria-label="Pages">
 			{page > 1 && <a href={vers(page - 1)}>Précédents</a>}

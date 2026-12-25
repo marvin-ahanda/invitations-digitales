@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import type { Gere } from "./acces.ts";
 import { adminCommandes } from "./admin-commandes.tsx";
+import { bibliotheque } from "./bibliotheque.tsx";
 import { changerProduction, lireDossier } from "./commandes.ts";
 import { exigerAdmin, exigerCompte } from "./comptes.tsx";
 import { garderApercu, numeroPage, STATS } from "./evenements.tsx";
@@ -34,6 +35,7 @@ type C = Context<Env>;
 export const admin = new Hono<Env>();
 admin.use(exigerCompte, exigerAdmin);
 admin.route("/", adminCommandes);
+admin.route("/bibliotheque", bibliotheque);
 
 const PAR_PAGE = 50;
 async function lister<T>(

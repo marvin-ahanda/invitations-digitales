@@ -25,6 +25,8 @@ export const COLONNES_FICHIER =
 
 /** Ce que la base garde. Le navigateur réduit d'abord l'image choisie (public/js/photos.js), d'après le réglage « photo_max ». */
 export const POIDS_MAX = 900_000;
+/** Offre gratuite de D1 : 500 Mo par base. */
+export const ESPACE = 500_000_000;
 const POIDS_MINI = 120_000;
 
 export interface Envoi {

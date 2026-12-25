@@ -1642,6 +1642,121 @@ h1 + p {
 	}
 }
 
+/* Bibliothèque de l'administration */
+.zone-depot {
+	position: relative;
+	display: grid;
+	justify-items: center;
+	gap: 6px;
+	padding: 28px 18px;
+	border: 1px dashed var(--bord-fort);
+	border-radius: 18px;
+	background: var(--creux);
+	text-align: center;
+	cursor: pointer;
+}
+.zone-depot:is(:hover, .visee, :focus-within) {
+	border-color: var(--trait);
+}
+.zone-depot svg {
+	width: 34px;
+	fill: none;
+	stroke: var(--trait);
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.zone-depot input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+.zone-depot.en-cours {
+	opacity: 0.6;
+}
+[data-importer] {
+	max-width: none;
+}
+[data-importer] > * {
+	width: 100%;
+	max-width: none;
+}
+.vignettes {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 16px;
+}
+.vignettes a {
+	display: grid;
+	gap: 2px;
+	color: inherit;
+	text-decoration: none;
+}
+.vignettes img {
+	width: 100%;
+	aspect-ratio: 3/4;
+	object-fit: contain;
+	border: 1px solid var(--bord-panneau);
+	border-radius: 14px;
+	background: var(--creux);
+	margin-bottom: 6px;
+}
+.vignettes a:hover img {
+	border-color: var(--trait);
+}
+.vignettes b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 500;
+}
+.jauge {
+	display: grid;
+	gap: 8px;
+	font-size: 15px;
+}
+.jauge progress {
+	width: 100%;
+}
+.fichier {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 28px 40px;
+	align-items: start;
+}
+.fichier > .large {
+	grid-column: 1/-1;
+}
+.fichier h1 {
+	margin-bottom: 10px;
+	overflow-wrap: anywhere;
+}
+.fichier figure {
+	margin: 0;
+}
+.fichier img {
+	width: 100%;
+	height: auto;
+	max-height: 78vh;
+	object-fit: contain;
+	border-radius: 18px;
+	background: var(--creux);
+}
+@media (max-width: 760px) {
+	.fichier {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.vignettes {
+		grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+	}
+}
+
 /* Forfaits : page des tarifs, choix dans le formulaire et commande */
 .panneau {
 	display: grid;

@@ -70,6 +70,7 @@ const ONGLETS = {
 	evenements: ["/admin", "Événements"],
 	commandes: ["/admin/commandes", "Commandes"],
 	photos: ["/admin/photos", "Photos"],
+	bibliotheque: ["/admin/bibliotheque", "Bibliothèque"],
 	clients: ["/admin/clients", "Clients"],
 	tarifs: ["/admin/tarifs", "Tarifs"],
 	reglages: ["/admin/reglages", "Réglages"],
