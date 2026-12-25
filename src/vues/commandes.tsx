@@ -103,7 +103,7 @@ const LignePaiement = ({ t, base }: { t: Transaction; base: string }) => {
 			</b>
 			<span>{nomStatut(t)}</span>
 			<small>
-				{t.prestataire === "flutterwave" ? "Flutterwave" : "Hors ligne"}, {t.reference}
+				{t.prestataire === "saspay" ? "SasPay" : "Hors ligne"}, {t.reference}
 				{t.transaction_externe && `, transaction ${t.transaction_externe}`}
 				{t.rembourse > 0 && `, ${fcfa(t.rembourse)} remboursés`}
 			</small>
@@ -118,11 +118,11 @@ const LignePaiement = ({ t, base }: { t: Transaction; base: string }) => {
 					</button>
 				</form>
 			)}
-			{t.statut === "pending" && t.prestataire === "flutterwave" && (
+			{t.statut === "pending" && t.prestataire === "saspay" && (
 				<form method="post" action={`${base}/paiement`} class="outils">
 					<input type="hidden" name="transaction" value={t.id} />
 					<button class="bouton petit second" name="suite" value="verifier">
-						Vérifier chez Flutterwave
+						Vérifier chez SasPay
 					</button>
 				</form>
 			)}

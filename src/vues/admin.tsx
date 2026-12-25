@@ -345,16 +345,16 @@ export const PageReglages = ({
 			</div>
 			<div class={enLigne.actif && enLigne.webhook ? "etat" : "etat brouillon"}>
 				<p>
-					<strong>Paiement en ligne Flutterwave</strong> :{" "}
+					<strong>Paiement en ligne SasPay</strong> :{" "}
 					{enLigne.cleRefusee
-						? "la clé posée n'est pas une clé réelle (elle doit commencer par FLWSECK-). Une clé d'essai est refusée, pour qu'aucun faux paiement n'ouvre un forfait."
+						? "la clé posée n'est pas une clé réelle : elle doit commencer par sk_live_."
 						: !enLigne.actif
 							? "pas encore branché. Vos clients paient en vous écrivant sur WhatsApp, et vous confirmez."
 							: enLigne.webhook
 								? "actif."
-								: "actif, mais les notifications ne sont pas encore reçues (FLUTTERWAVE_WEBHOOK_SECRET manque)."}
+								: "actif, mais les notifications ne sont pas encore reçues (SASPAY_WEBHOOK_SECRET manque)."}
 				</p>
-				<button type="button" class="lien" data-copier={`${origine}/paiements/flutterwave`}>
+				<button type="button" class="lien" data-copier={`${origine}/paiements/saspay`}>
 					Copier l'adresse de notification
 				</button>
 			</div>
@@ -373,7 +373,7 @@ export const PageReglages = ({
 				<Champ
 					nom="paiement"
 					label="Comment vous payer hors ligne"
-					aide="Service, numéro et nom du compte. Montré tant que Flutterwave n'est pas branché."
+					aide="Service, numéro et nom du compte. Montré tant que SasPay n'est pas branché."
 					erreur={erreurs["paiement"]}
 				>
 					<textarea

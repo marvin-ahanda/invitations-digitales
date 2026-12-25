@@ -149,7 +149,7 @@ export interface Transaction {
 	devise: string;
 	statut: "pending" | "paid" | "failed" | "refunded" | "partially_refunded";
 	rembourse: number;
-	prestataire: "flutterwave" | "manuel";
+	prestataire: "saspay" | "manuel";
 	session: string;
 	adresse: string;
 	transaction_externe: string;

@@ -485,7 +485,7 @@ export function PageForfait({
 						<small>
 							{UNIQUE}.{" "}
 							{enLigne
-								? "Vous payez par mobile money ou par carte sur la page sécurisée de Flutterwave."
+								? "Vous payez par mobile money ou par carte sur la page sécurisée de SasPay."
 								: "WhatsApp s'ouvre pour convenir du paiement avec nous. Votre forfait s'active dès que nous l'avons reçu."}
 						</small>
 					)}

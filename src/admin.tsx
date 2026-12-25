@@ -16,7 +16,7 @@ import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { texte } from "./saisie.ts";
 import type { Erreurs, Formulaire } from "./saisie.ts";
-import { etatPaiement } from "./flutterwave.ts";
+import { etatPaiement } from "./saspay.ts";
 import { cleAffiche } from "./themes.ts";
 import {
 	FicheClient,

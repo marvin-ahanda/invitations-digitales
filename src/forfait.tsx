@@ -18,7 +18,7 @@ import type { Offre, Transaction } from "./forfaits.ts";
 import { lienWhatsapp, messageCommande } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
-import { controlerTous, enLigne, ouvrirSession } from "./flutterwave.ts";
+import { controlerTous, enLigne, ouvrirSession } from "./saspay.ts";
 import { texte } from "./saisie.ts";
 import type { Formulaire } from "./saisie.ts";
 import { PageForfait } from "./vues/forfait.tsx";
@@ -26,11 +26,11 @@ import { PageForfait } from "./vues/forfait.tsx";
 type C = Context<Env>;
 const base = (e: Gere) => `/evenements/${e.code}/forfait`;
 const enAttente = (t: Transaction) =>
-	t.prestataire === "flutterwave" && t.statut === "pending" && !!t.session;
+	t.prestataire === "saspay" && t.statut === "pending" && !!t.session;
 
 export const forfait = new Hono<Env>();
 
-/** Le retour de la page de paiement passe aussi par ici : c'est Flutterwave qu'on interroge, pas l'adresse. */
+/** Le retour de la page de paiement passe aussi par ici : c'est SasPay qu'on interroge, pas l'adresse. */
 forfait.get("/", async (c) => {
 	const e = await monEvenement(c);
 	if (!e) {
@@ -42,7 +42,7 @@ forfait.get("/", async (c) => {
 	if (suites.some((x) => x === "paid" || x === "failed")) {
 		d = await lireDossier(e.id);
 	}
-	const retour = d.transactions.find((t) => t.reference === c.req.query("tx_ref"));
+	const retour = d.transactions.find((t) => t.reference === c.req.query("paiement"));
 	return afficher(
 		c,
 		<PageForfait e={e} d={d} {...(retour ? { retour } : {})} enLigne={enLigne()} />,
@@ -114,27 +114,27 @@ async function payerEnLigne(
 	{ nature, montant }: { nature: Transaction["nature"]; montant: number },
 	offre: Offre | null,
 ) {
-	const ouverte = reprendre(d, { nature, montant }, offre, "flutterwave");
+	const ouverte = reprendre(d, { nature, montant }, offre, "saspay");
 	if (ouverte?.adresse && Date.now() - ouverte.cree_le < REPRISE) {
 		return c.redirect(ouverte.adresse, 303);
 	}
 	const client = await env.DB.prepare("SELECT email, prenom FROM utilisateurs WHERE id = ?")
 		.bind(e.utilisateur_id)
 		.first<{ email: string; prenom: string }>();
-	const t = await ouvrirTransaction(d.commande, nature, montant, offre, "flutterwave");
+	const t = await ouvrirTransaction(d.commande, nature, montant, offre, "saspay");
 	try {
 		return c.redirect(
 			await ouvrirSession(
 				t,
 				client!,
 				`${env.NOM_SITE}, commande ${numero(d.commande)} : ${NATURES[nature].toLowerCase()}, forfait ${offre?.nom ?? d.commande.forfait_nom}`,
-				new URL(base(e), c.req.url).href,
+				new URL(`${base(e)}?paiement=${t.reference}`, c.req.url).href,
 			),
 			303,
 		);
 	} catch (error) {
 		console.error(error);
-		await echouer(t, "Flutterwave", "page de paiement indisponible");
+		await echouer(t, "SasPay", "page de paiement indisponible");
 		message(
 			c,
 			"La page de paiement ne répond pas. Rien n'a été prélevé : réessayez dans un instant.",
