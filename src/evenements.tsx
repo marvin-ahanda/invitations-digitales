@@ -19,7 +19,7 @@ import type { Gere } from "./acces.ts";
 import { auxiliaires } from "./auxiliaires.tsx";
 import { changerProduction, lireDossier, recopierDroits, requeteCommande } from "./commandes.ts";
 import { exigerAcces, exigerCompte } from "./comptes.tsx";
-import { lireExemple, recreer } from "./exemples.ts";
+import { lireExemple, recreer, reprendre } from "./exemples.ts";
 import { forfait } from "./forfait.tsx";
 import { galerie } from "./galerie.tsx";
 import {
@@ -70,6 +70,8 @@ import type { Depasse } from "./vues/forfait.tsx";
 import { PagePhoto } from "./vues/photo.tsx";
 import { qrCode } from "./vues/carton.tsx";
 import { validation } from "./validation.tsx";
+import { noterDoublons, semblables } from "./doublons.ts";
+import type { Semblable } from "./doublons.ts";
 import {
 	changerInvite,
 	compterPersonnes,
@@ -102,8 +104,11 @@ const COLONNES = [...SAISIS, "modifie_le", "cherche"] as const;
 /** Ceux qui comptent dans la limite du compte : à venir, et sans paiement. */
 const COMPTES = `SELECT COUNT(*) FROM evenements WHERE utilisateur_id = ? AND date >= ?
 	AND NOT EXISTS (SELECT 1 FROM commandes WHERE evenement_id = evenements.id AND paye > 0)`;
-/** Crée l'événement et sa commande, si le compte n'en a pas déjà trop (contrôle et insertion en une requête). */
-async function creer(c: C, e: Evenement, nombre: number): Promise<string | null> {
+/**
+ * Crée l'événement et sa commande, si le compte n'en a pas déjà trop (contrôle et insertion en une requête).
+ * Rend son code, null si le compte est plein, ou le carton qui existe déjà pour cet événement.
+ */
+async function creer(c: C, e: Evenement, nombre: number): Promise<string | Semblable | null> {
 	const code = jeton(10),
 		pro = moi(c).formule === "pro";
 	const [r] = await db().batch([
@@ -123,7 +128,22 @@ async function creer(c: C, e: Evenement, nombre: number): Promise<string | null>
 		requeteCommande(code, nombre, pro),
 		...(pro ? [recopierDroits(code)] : []),
 	]);
-	return r.meta.changes ? code : null;
+	if (!r.meta.changes) {
+		return null;
+	}
+	// Deux envois au même instant passeraient tous deux le premier contrôle : le dernier arrivé se retire.
+	const id = r.meta.last_row_id,
+		autres = await semblables(e, moi(c).id, { id }),
+		avant = autres.find((x) => x.refus && x.id < id);
+	if (avant) {
+		await db().batch([
+			db().prepare("DELETE FROM commandes WHERE evenement_id = ?").bind(id),
+			db().prepare("DELETE FROM evenements WHERE id = ?").bind(id),
+		]);
+		return avant;
+	}
+	await noterDoublons(e, moi(c).id, autres);
+	return code;
 }
 const refusEvenement = (c: C) => {
 	const n = limites(moi(c).formule).evenements;
@@ -200,6 +220,17 @@ evenements.get("/nouveau", exigerCompte, async (c) => {
 	if ((aVenir.results[0] as { n: number }).n >= limites(moi(c).formule).evenements) {
 		return refusEvenement(c);
 	}
+	// « Réutiliser ce carton » : tout le style et les textes, pour un autre événement.
+	const copie = c.req.query("copie"),
+		source = copie
+			? await db()
+					.prepare("SELECT * FROM evenements WHERE code = ? AND utilisateur_id = ?")
+					.bind(copie, moi(c).id)
+					.first<Evenement>()
+			: null;
+	if (copie && !source) {
+		return c.notFound();
+	}
 	const modele = lireExemple(c.req.query("comme")),
 		grille = forfaits(regles),
 		nombre = lireNombre(c.req.query("invites") ?? "") ?? undefined,
@@ -216,10 +247,11 @@ evenements.get("/nouveau", exigerCompte, async (c) => {
 			/>
 		) : (
 			<Editeur
-				e={exemple({ titre: "", lieu: "" })}
+				e={source ? reprendre(source) : exemple({ titre: "", lieu: "" })}
 				grille={grille}
 				nombre={nombre}
 				offert={offert}
+				reprise={source?.titre}
 			/>
 		),
 	);
@@ -284,6 +316,34 @@ async function enregistrer(c: C, ancien: Gere | null) {
 			409,
 		);
 	}
+	const compte = ancien?.utilisateur_id ?? moi(c).id;
+	const dejaPris = async (doublon: Semblable) => {
+		if (ancien) {
+			e.modifie_le = ancien.modifie_le;
+		}
+		return afficher(
+			c,
+			<Editeur
+				e={e}
+				grille={await lireGrille()}
+				nombre={nombre ?? undefined}
+				offert={offert}
+				photo={!!texte(f, "photo")}
+				doublon={{ ...doublon, ouvrir: doublon.memeCompte && !ancien?.auxiliaire_id }}
+			/>,
+			409,
+		);
+	};
+	const proches = await semblables(e, compte, ancien ? { id: ancien.id, avant: ancien } : {}),
+		doublon = proches.find((x) => x.refus);
+	if (doublon) {
+		await noterDoublons(
+			e,
+			compte,
+			proches.filter((x) => x.refus),
+		);
+		return dejaPris(doublon);
+	}
 	e.modifie_le = Date.now();
 	if (ancien) {
 		// Repousser un événement passé le fait compter de nouveau dans la limite du compte.
@@ -308,6 +368,7 @@ async function enregistrer(c: C, ancien: Gere | null) {
 			const date = `Limite atteinte : ${max} événements à venir sans forfait payé.`;
 			return afficher(c, <Editeur e={e} grille={await lireGrille()} erreurs={{ date }} />, 422);
 		}
+		await noterDoublons(e, compte, proches);
 		await noter(ancien, "carton", { le: e.modifie_le });
 	} else {
 		// La photo demande un forfait payant : le nombre d'invités monte au minimum du premier qui la comprend.
@@ -315,6 +376,9 @@ async function enregistrer(c: C, ancien: Gere | null) {
 			code = await creer(c, e, Math.max(nombre!, premier && !offert ? premier.min : 1));
 		if (!code) {
 			return refusEvenement(c);
+		}
+		if (typeof code !== "string") {
+			return dejaPris(code);
 		}
 		e.code = code;
 	}
@@ -467,24 +531,6 @@ evenements.post("/:code/publier", async (c) => {
 		e.publie ? "Votre carton n'est plus visible par les invités." : "Votre carton est en ligne.",
 	);
 	return c.redirect(`/evenements/${e.code}`, 303);
-});
-
-evenements.post("/:code/dupliquer", async (c) => {
-	const e = await monCarton(c);
-	if (!e) {
-		return c.notFound();
-	}
-	const { commande } = await lireDossier(e.id);
-	const copie = await creer(
-		c,
-		{ ...e, titre: `${e.titre.slice(0, 51)} (copie)`, modifie_le: Date.now() },
-		commande.nombre_invites,
-	);
-	if (!copie) {
-		return refusEvenement(c);
-	}
-	message(c, "Copie créée, sans les invités ni le forfait payé.");
-	return c.redirect(`/evenements/${copie}/modifier`, 303);
 });
 
 evenements.get("/:code/supprimer", async (c) => {

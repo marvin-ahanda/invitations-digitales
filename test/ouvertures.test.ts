@@ -57,9 +57,9 @@ describe("ouverture de l'invitation", () => {
 		);
 		await n.envoyer(`/evenements/${code}/modifier`, carton({ ouverture: "ballons" }));
 		expect(scenes(await n.lire(`/i/${code}`))).toEqual(["ballons"]);
-		const r = await n.envoyer(`/evenements/${code}/dupliquer`);
-		const copie = r.headers.get("Location")!.split("/")[2];
-		expect((await evenement(copie)).ouverture).toBe("ballons");
+		expect(await n.lire(`/evenements/nouveau?copie=${code}`)).toMatch(
+			/<input[^>]*name="ouverture"[^>]*value="ballons"[^>]*checked/,
+		);
 	});
 	it("laisse place au carton quand l'invité revient de sa réponse", async () => {
 		const { code } = await recevoir({ ouverture: "porte" });

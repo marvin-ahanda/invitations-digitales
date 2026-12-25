@@ -2771,3 +2771,22 @@ details.panneau > summary + * {
 	border-radius: 12px;
 	background: #fff;
 }
+
+/* Administration > Doublons */
+.doublon p:first-child small,
+.doublon dd small {
+	display: block;
+}
+.doublon dl {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.5rem 1rem;
+	margin: 0;
+}
+.doublon dt {
+	opacity: 0.7;
+}
+.doublon dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+}

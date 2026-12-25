@@ -107,7 +107,12 @@ export async function creer(
 	publier = true,
 	forfait = "ultra",
 ): Promise<string> {
-	const r = await n.envoyer("/evenements/nouveau", carton(champs));
+	let r = await n.envoyer("/evenements/nouveau", carton(champs));
+	// Les essais reprennent souvent les mêmes noms : l'administration autorise, comme en vrai (doublons.test.ts).
+	for (let k = 0; r.status === 409 && k < 40; k++) {
+		await env.DB.prepare("UPDATE doublons SET statut = 'autorise'").run();
+		r = await n.envoyer("/evenements/nouveau", carton(champs));
+	}
 	const code = /^\/evenements\/([a-z0-9]{10})(\/forfait|\/fichiers)?$/.exec(
 		r.headers.get("Location") ?? "",
 	)?.[1];

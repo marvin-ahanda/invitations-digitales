@@ -6,6 +6,7 @@ import type { Gere } from "./acces.ts";
 import { adminCommandes } from "./admin-commandes.tsx";
 import { assistants } from "./assistants.tsx";
 import { bibliotheque } from "./bibliotheque.tsx";
+import { lireDoublons, trancherDoublon } from "./doublons.ts";
 import { exigerAdmin, exigerCompte, ouvrirAcces } from "./comptes.tsx";
 import { exportations } from "./exportations.tsx";
 import { garderApercu, numeroPage, STATS } from "./evenements.tsx";
@@ -23,6 +24,7 @@ import {
 	FicheClient,
 	FicheEvenement,
 	ListeClients,
+	ListeDoublons,
 	ListeEvenements,
 	PageReglages,
 } from "./vues/admin.tsx";
@@ -37,6 +39,43 @@ admin.route("/bibliotheque", bibliotheque);
 admin.route("/studio", studio);
 admin.route("/assistants", assistants);
 admin.route("/export", exportations);
+
+const FILTRES_DOUBLONS = { a_voir: ["refuse", "suspect"], autorises: ["autorise"], tous: [] };
+admin.get("/doublons", async (c) => {
+	const q = c.req.query("filtre") ?? "",
+		filtre = q in FILTRES_DOUBLONS ? (q as keyof typeof FILTRES_DOUBLONS) : "a_voir",
+		page = numeroPage(c),
+		lignes = await lireDoublons(FILTRES_DOUBLONS[filtre], page, PAR_PAGE),
+		trouves = lignes[0]?.trouves ?? 0;
+	return afficher(
+		c,
+		<ListeDoublons
+			lignes={lignes}
+			trouves={trouves}
+			page={page}
+			pages={Math.max(1, Math.ceil(trouves / PAR_PAGE))}
+			filtre={filtre}
+		/>,
+	);
+});
+admin.post("/doublons/:id{[0-9]+}", async (c) => {
+	const choix = texte((await c.req.parseBody()) as Formulaire, "statut");
+	if (choix !== "autorise" && choix !== "refuse" && choix !== "vu") {
+		return c.notFound();
+	}
+	if (!(await trancherDoublon(Number(c.req.param("id")), choix))) {
+		return c.notFound();
+	}
+	message(
+		c,
+		{
+			autorise: "Autorisé. Dites à ce client d'enregistrer de nouveau son carton.",
+			refuse: "L'autorisation est retirée.",
+			vu: "Classé.",
+		}[choix],
+	);
+	return c.redirect("/admin/doublons", 303);
+});
 
 const PAR_PAGE = 50;
 async function lister<T>(

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
 import { numero } from "../src/forfaits.ts";
+import { jour } from "../src/modele.ts";
 import {
 	carton,
 	creer,
@@ -67,7 +68,10 @@ describe("fenêtre des forfaits", () => {
 		);
 		expect(refus.status).toBe(422);
 		expect(await refus.text()).toContain('<input type="hidden" name="photo" value="1"');
-		const r = await n.envoyer("/evenements/nouveau", carton({ ...OCRE, photo: "1" }));
+		const r = await n.envoyer(
+			"/evenements/nouveau",
+			carton({ ...OCRE, photo: "1", date: jour(50) }),
+		);
 		const suite = r.headers.get("Location")!,
 			code = suite.split("/")[2];
 		expect(suite).toBe(`/evenements/${code}/forfait`);
@@ -243,15 +247,10 @@ describe("photo posée par le propriétaire du site", () => {
 			code = await creer(n, OCRE);
 		await poser(p, code);
 		await valider(p, n, code);
-		const { id } = await evenement(code),
-			r = await n.envoyer(`/evenements/${code}/dupliquer`),
-			copie = r.headers.get("Location")!.split("/")[2];
-		expect(await evenement(copie)).toMatchObject({
-			modele: "affiche-ocre",
-			photo_demandee_le: null,
-			calque_id: null,
-			photo_modele: "",
-		});
+		const { id, calque_id } = await evenement(code),
+			copie = await n.lire(`/evenements/nouveau?copie=${code}`);
+		expect(copie).toMatch(/<input[^>]*value="affiche-ocre"[^>]*checked/);
+		expect(copie).not.toContain(calque_id);
 		await n.envoyer(`/evenements/${code}/supprimer`);
 		expect(await evenement(code)).toBeNull();
 		expect(

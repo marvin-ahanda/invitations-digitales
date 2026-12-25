@@ -46,7 +46,6 @@ describe("cloisonnement entre comptes", () => {
 		const actions = [
 			`${base}/modifier`,
 			`${base}/publier`,
-			`${base}/dupliquer`,
 			`${base}/supprimer`,
 			`${base}/apercu-lien`,
 			`${base}/invites/ajouter`,
@@ -93,10 +92,10 @@ describe("limite des événements sans forfait payé", () => {
 		for (let k = 0; k < 10; k++) {
 			codes.push(await creer(n, {}, false, "decouverte"));
 		}
-		const refus = await n.envoyer("/evenements/nouveau", carton());
+		const refus = await n.envoyer("/evenements/nouveau", carton({ date: jour(31) }));
 		expect(refus.headers.get("Location")).toBe("/evenements");
 		expect(await n.lire("/evenements")).toContain("10 événements à venir sans forfait payé");
-		expect((await n.envoyer(`/evenements/${codes[0]}/dupliquer`)).headers.get("Location")).toBe(
+		expect((await n.aller(`/evenements/nouveau?copie=${codes[0]}`)).headers.get("Location")).toBe(
 			"/evenements",
 		);
 		// Repousser un événement passé le ferait compter de nouveau.
@@ -173,15 +172,18 @@ describe("carton", () => {
 		expect(html).toContain("Awa");
 		expect(html).toContain("/decors/nuit-minuit.webp");
 	});
-	it("se duplique sans les invités et revient en brouillon", async () => {
+	it("se réutilise pour un autre événement, avec son style et ses textes seulement", async () => {
 		const n = await organisateur("pro"),
-			code = await creer(n);
-		await inviter(n, code, "Awa\nPaul");
-		const r = await n.envoyer(`/evenements/${code}/dupliquer`);
-		const copie = r.headers.get("Location")!.split("/")[2];
-		expect((await evenement(copie)).titre).toBe("Aïcha & Samuel (copie)");
-		expect((await evenement(copie)).publie).toBe(0);
-		expect(await invites(copie)).toHaveLength(0);
+			code = await creer(n, { phrase: "Venez danser", ouverture: "livre" });
+		const page = await n.lire(`/evenements/nouveau?copie=${code}`);
+		expect(page).toContain("Venez danser");
+		expect(page).toMatch(/<input[^>]*name="ouverture"[^>]*value="livre"[^>]*checked/);
+		expect(page).toMatch(/<input[^>]*name="titre"[^>]*value=""/);
+		expect(page).not.toContain('value="Domaine des Manguiers"');
+		expect(page).not.toContain('name="code"');
+		expect((await (await organisateur()).aller(`/evenements/nouveau?copie=${code}`)).status).toBe(
+			404,
+		);
 	});
 	it("disparaît entièrement quand on le supprime", async () => {
 		const n = await organisateur(),
@@ -217,9 +219,7 @@ describe("événement nommé par le client", () => {
 		expect(decodeURIComponent(envoi.headers.get("Location")!)).toContain(
 			"Départ à la retraite, Rose Mballa",
 		);
-		const copie = await n.envoyer(`/evenements/${code}/dupliquer`);
-		const double = copie.headers.get("Location")!.split("/")[2];
-		expect((await evenement(double)).nom_type).toBe(autre.nom_type);
+		expect(await n.lire(`/evenements/nouveau?copie=${code}`)).toContain(autre.nom_type);
 		// Le titre le dit déjà : pas de répétition.
 		const titre = "Le départ à la retraite de Rose";
 		expect(await n.lire(`/i/${await creer(n, { ...autre, titre })}`)).not.toContain('occasion"');
@@ -260,9 +260,8 @@ describe("thème de la fête", () => {
 		}
 		const hommage = await n.lire(`/i/${await creer(n, { ...champs, type: "hommage" })}`);
 		expect(hommage).toContain("Si vous le pouvez");
-		const copie = await n.envoyer(`/evenements/${code}/dupliquer`);
-		const autre = copie.headers.get("Location")!.split("/")[2];
-		expect((await evenement(autre)).couleurs).toBe("blanc,or");
+		const copie = await n.lire(`/evenements/nouveau?copie=${code}`);
+		expect(copie.match(/name="couleurs\[\]" value="\w+" checked/g)).toHaveLength(2);
 	});
 	it("n'affiche rien sans thème et refuse plus de quatre couleurs", async () => {
 		const n = await organisateur();

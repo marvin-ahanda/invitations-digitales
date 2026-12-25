@@ -1,3 +1,5 @@
+import { env } from "cloudflare:workers";
+import type { Semblable } from "../doublons.ts";
 import { EXEMPLES } from "../exemples.ts";
 import type { Modele } from "../exemples.ts";
 import { raw } from "hono/html";
@@ -5,10 +7,12 @@ import type { Child } from "hono/jsx";
 import {
 	aCouverture,
 	COULEURS,
+	dateLongue,
 	etatPhoto,
 	exemple,
 	FUSEAUX,
 	IDEES_THEME,
+	lienWhatsapp,
 	MAX_COULEURS,
 	programme,
 	ton,
@@ -204,6 +208,45 @@ export function Apercu({ e }: { e: Evenement }) {
 	);
 }
 
+/** Un événement n'a qu'un carton : où est l'autre, et quoi faire. */
+const DejaUnCarton = ({ e, d }: { e: Evenement; d: Semblable & { ouvrir: boolean } }) => (
+	<div class="message erreur pile" role="alert">
+		<p>
+			<strong>
+				{d.ouvrir
+					? `Vous avez déjà un carton pour cet événement : «\u00A0${d.titre}\u00A0».`
+					: "Un carton existe déjà pour cet événement."}
+			</strong>{" "}
+			Un événement n'a qu'un seul carton. Rien n'est enregistré.
+		</p>
+		{d.ouvrir ? (
+			<p>
+				Ajoutez-y vos invités, ou une autre cérémonie du même jour dans son programme.{" "}
+				<a href={`/evenements/${d.code}`}>Ouvrir ce carton</a> ou{" "}
+				<a href={`/evenements/${d.code}/forfait`}>accueillir plus d'invités</a>.
+			</p>
+		) : (
+			<p>
+				Si vous l'organisez à plusieurs, demandez à la personne qui l'a créé de vous ajouter comme
+				auxiliaire.
+			</p>
+		)}
+		<p>
+			Ce n'est pas le même événement ?{" "}
+			<a
+				href={lienWhatsapp(
+					env.WHATSAPP,
+					`Bonjour, le site refuse mon carton « ${e.titre} » du ${dateLongue(e.date)}, à ${e.lieu} : il le prend pour un autre événement. Pouvez-vous l'autoriser ?`,
+				)}
+				target="_blank"
+				rel="noopener"
+			>
+				Demander une vérification sur WhatsApp
+			</a>
+		</p>
+	</div>
+);
+
 export function Editeur({
 	e,
 	grille,
@@ -214,6 +257,8 @@ export function Editeur({
 	modele,
 	autre,
 	studio,
+	doublon,
+	reprise,
 }: {
 	e: Evenement;
 	grille: Array<Forfait>;
@@ -230,11 +275,15 @@ export function Editeur({
 	autre?: string;
 	/** Page du Studio, quand le propriétaire du site travaille sur le carton d'un client. */
 	studio?: string;
+	/** Le carton qui existe déjà pour cet événement. */
+	doublon?: Semblable & { ouvrir: boolean };
+	/** Titre du carton dont celui-ci reprend le style. */
+	reprise?: string | undefined;
 }) {
 	const etapes = programme(e),
 		modifier = !!e.code,
 		// Un modèle choisi n'attend que les noms, la date et le lieu : le reste se replie.
-		ouvert = !modifier && !modele && !Object.keys(erreurs).length;
+		ouvert = !modifier && !modele && !doublon && !reprise && !Object.keys(erreurs).length;
 	const zone = (
 		nom: keyof Evenement,
 		label: string,
@@ -299,6 +348,13 @@ export function Editeur({
 							lieu : l'aperçu suit chaque mot.
 						</p>
 					)}
+					{reprise && (
+						<p class="message">
+							Le style et les textes de «&nbsp;{reprise}&nbsp;» sont repris. Écrivez les noms, la
+							date et le lieu du nouvel événement.
+						</p>
+					)}
+					{doublon && <DejaUnCarton e={e} d={doublon} />}
 					{Object.keys(erreurs).length > 0 && (
 						<p class="message erreur" role="alert">
 							Rien n'est enregistré : corrigez les champs signalés.

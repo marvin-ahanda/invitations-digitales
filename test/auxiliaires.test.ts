@@ -312,7 +312,7 @@ describe("un auxiliaire supprime l'événement", () => {
 });
 
 describe("un auxiliaire ne peut pas", () => {
-	it("choisir les auxiliaires, ni dupliquer ou restaurer le carton", async () => {
+	it("choisir les auxiliaires, ni réutiliser ou restaurer le carton", async () => {
 		const n = await organisateur("pro"),
 			code = await creer(n),
 			a = await auxiliaire(n, code);
@@ -320,7 +320,6 @@ describe("un auxiliaire ne peut pas", () => {
 		const marie = await idDe("Marie"),
 			base = `/evenements/${code}`;
 		for (const chemin of [
-			`${base}/dupliquer`,
 			`${base}/restaurer`,
 			`${base}/auxiliaires/${marie}/retirer`,
 			`${base}/auxiliaires/${marie}/lien`,
@@ -336,7 +335,7 @@ describe("un auxiliaire ne peut pas", () => {
 			.bind(code)
 			.first<number>("n");
 		expect(compte).toBe(1);
-		expect(await a.lire(base)).not.toContain("/dupliquer");
+		expect(await a.lire(base)).not.toContain("?copie=");
 	});
 
 	it("lire le lien ou le numéro des autres", async () => {

@@ -296,3 +296,22 @@ export const recreer = (m: Modele) => ({
 	age: 0,
 	...m.neuf,
 });
+/** Un carton neuf qui garde le style et les textes d'un ancien, pour un autre événement. */
+export const reprendre = (e: Evenement): Evenement => ({
+	...e,
+	id: 0,
+	code: "",
+	publie: 0,
+	titre: "",
+	lieu: "",
+	adresse: "",
+	lien_carte: "",
+	date: samedi(),
+	limite_reponse: "",
+	age: 0,
+	photo_demandee_le: null,
+	calque_id: null,
+	couverture_id: null,
+	photo_modele: "",
+	droits: "[]",
+});

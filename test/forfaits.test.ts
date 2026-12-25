@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { bilan, fcfa, forfaitPour, lireGrille, lireNombre, numero } from "../src/forfaits.ts";
+import { jour } from "../src/modele.ts";
 import type { Transaction } from "../src/forfaits.ts";
 import {
 	carton,
@@ -72,7 +73,9 @@ describe("forfait selon le nombre d'invités", () => {
 	it("mène au paiement au-delà de 25, au carton sinon", async () => {
 		const n = await organisateur();
 		const suite = async (nombre: string) =>
-			(await n.envoyer("/evenements/nouveau", carton({ nombre }))).headers.get("Location")!;
+			(
+				await n.envoyer("/evenements/nouveau", carton({ nombre, date: jour(Number(nombre)) }))
+			).headers.get("Location")!;
 		expect(await suite("25")).toMatch(/^\/evenements\/\w{10}$/);
 		expect(await suite("26")).toMatch(/^\/evenements\/\w{10}\/forfait$/);
 	});

@@ -2,6 +2,7 @@
 import { html } from "hono/html";
 import type { Child } from "hono/jsx";
 import type { Gere } from "../acces.ts";
+import type { LigneDoublon } from "../doublons.ts";
 import { A_FAIRE, PRODUCTION } from "../forfaits.ts";
 import type { Paiement, Production } from "../forfaits.ts";
 import {
@@ -78,6 +79,7 @@ const ONGLETS = {
 	studio: ["/admin/studio", "Studio"],
 	bibliotheque: ["/admin/bibliotheque", "Bibliothèque"],
 	clients: ["/admin/clients", "Clients"],
+	doublons: ["/admin/doublons", "Doublons"],
 	tarifs: ["/admin/tarifs", "Tarifs"],
 	assistants: ["/admin/assistants", "Assistants IA"],
 	reglages: ["/admin/reglages", "Réglages"],
@@ -168,6 +170,90 @@ export const ListeEvenements = ({
 				</p>
 			)}
 			<Pages {...pages} q={q} />
+		</section>
+	</Page>
+);
+
+const FILTRES_DOUBLONS = { a_voir: "À voir", autorises: "Autorisés", tous: "Tous" };
+/** Les essais de créer un deuxième carton pour le même événement. */
+export const ListeDoublons = ({
+	lignes,
+	trouves,
+	filtre,
+	...pages
+}: Liste<LigneDoublon> & { filtre: string }) => (
+	<Page titre="Doublons">
+		<section class="contenu pile">
+			<Onglets actif="doublons" />
+			<h1>{nombre(trouves, "doublon")}</h1>
+			<p>
+				Un événement n'a qu'un carton, pour que personne n'évite de payer avec plusieurs cartons
+				gratuits. Autorisez un essai seulement s'il s'agit vraiment de deux événements.
+			</p>
+			<nav class="filtres" aria-label="Filtrer">
+				{Object.entries(FILTRES_DOUBLONS).map(([cle, nom]) => (
+					<a href={`?filtre=${cle}`} aria-current={filtre === cle ? "page" : undefined}>
+						{nom}
+					</a>
+				))}
+			</nav>
+			{lignes.map((d) => (
+				<div class="panneau pile doublon">
+					<p>
+						<strong>
+							{
+								{
+									refuse: `Refusé${d.essais > 1 ? `, ${d.essais} essais` : ""}`,
+									suspect: "Créé, mais il ressemble à un autre",
+									autorise: "Autorisé",
+									vu: "Classé",
+								}[d.statut]
+							}
+						</strong>
+						<small>
+							{d.raison}. Le {dateLongue(new Date(d.le + 3_600_000).toISOString().slice(0, 10))}.
+						</small>
+					</p>
+					<dl>
+						<dt>Nouveau</dt>
+						<dd>
+							{d.titre}, {dateLongue(d.date)} à {d.heure}, {d.lieu}
+							<small>
+								<a href={`/admin/clients/${d.utilisateur_id}`}>{d.prenom}</a> ({d.email})
+							</small>
+						</dd>
+						<dt>Existant</dt>
+						<dd>
+							<a href={`/admin/evenements/${d.autre_code}`}>{d.autre_titre}</a>, à {d.autre_heure},{" "}
+							{d.autre_lieu}
+							<small>
+								{d.autre_compte === d.utilisateur_id
+									? "Même compte"
+									: `${d.autre_prenom} (${d.autre_email})`}
+							</small>
+						</dd>
+					</dl>
+					<form method="post" action={`/admin/doublons/${d.id}`} class="actions">
+						{d.statut === "refuse" && (
+							<button class="bouton petit" name="statut" value="autorise">
+								Autoriser ce carton
+							</button>
+						)}
+						{d.statut === "autorise" && (
+							<button class="bouton petit second" name="statut" value="refuse">
+								Retirer l'autorisation
+							</button>
+						)}
+						{(d.statut === "refuse" || d.statut === "suspect") && (
+							<button class="lien" name="statut" value="vu">
+								Classer
+							</button>
+						)}
+					</form>
+				</div>
+			))}
+			{!lignes.length && <p class="vide">Rien à voir ici.</p>}
+			<Pages {...pages} filtre={filtre} />
 		</section>
 	</Page>
 );

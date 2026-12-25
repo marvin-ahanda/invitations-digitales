@@ -425,9 +425,7 @@ export function PageEvenement({
 
 					<div class="fin">
 						{!e.auxiliaire_id && (
-							<form method="post" action={`${base}/dupliquer`}>
-								<button class="lien">Dupliquer ce carton</button>
-							</form>
+							<a href={`/evenements/nouveau?copie=${e.code}`}>Réutiliser pour un autre événement</a>
 						)}
 						<a class="danger" href={`${base}/supprimer`}>
 							Supprimer l'événement
