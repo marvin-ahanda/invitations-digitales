@@ -30,13 +30,14 @@ export type Range = Fichier & {
 	code: string | null;
 	titre: string | null;
 	commande: number | null;
-	/** Nombre de cartons qui le montrent, ou dont une version le garde. */
+	/** Combien de fois son carton, ou l'une de ses versions, s'en sert. */
 	usages: number;
 };
 const LIRE = `${COLONNES_FICHIER.split(", ")
 	.map((x) => `f.${x}`)
 	.join(", ")}, e.code, e.titre, c.id commande,
-	(SELECT COUNT(DISTINCT evenement_id) FROM galerie_photos WHERE fichier_id = f.id) usages`;
+	(SELECT COUNT(*) FROM galerie_photos WHERE fichier_id = f.id) + (SELECT COUNT(*) FROM evenements WHERE f.id IN (couverture_id, calque_id))
+	+ (SELECT COUNT(*) FROM versions WHERE evenement_id = f.evenement_id AND (instr(contenu, f.id) OR instr(etapes, f.id))) usages`;
 const DEPUIS =
 	"fichiers f LEFT JOIN evenements e ON e.id = f.evenement_id LEFT JOIN commandes c ON c.evenement_id = f.evenement_id";
 
@@ -132,7 +133,7 @@ export async function ajouterFichier(
 }
 
 export async function modifierFichier(
-	f: Fichier,
+	f: Range,
 	x: { nom?: string; dossier?: string; evenement?: number | null },
 ): Promise<void> {
 	const nom = (x.nom ?? f.nom).trim(),
@@ -142,6 +143,9 @@ export async function modifierFichier(
 	}
 	if (dossier.length > MAX_DOSSIER) {
 		throw new Refus(`Le nom du dossier compte ${MAX_DOSSIER} caractères au maximum.`);
+	}
+	if (x.evenement !== undefined && x.evenement !== f.evenement_id && f.usages) {
+		throw new Refus("Un carton utilise ce fichier : il reste rattaché à sa commande.");
 	}
 	await env.DB.prepare(
 		"UPDATE fichiers SET nom = ?, dossier = ?, evenement_id = ?, cherche = ? WHERE id = ?",

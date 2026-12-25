@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { envoiActif, envoyerCourriel } from "./courriel.ts";
 import { sansAccents } from "./modele.ts";
 import type { Utilisateur } from "./modele.ts";
 import { texte } from "./saisie.ts";
@@ -134,8 +135,14 @@ const lireSuite = (c: Context<Env>) => {
 	const s = c.req.query("suite");
 	return s && /^\/[a-z0-9]/i.test(s) ? s : undefined;
 };
-const cleResend = () => (env as unknown as { RESEND_CLE?: string }).RESEND_CLE;
-const envoiActif = () => import.meta.env.DEV || !!(cleResend() && env.EXPEDITEUR);
+/** En développement, le lien s'écrit dans la console. */
+const lienPossible = () => import.meta.env.DEV || envoiActif();
+
+/** Facultatif : vide convient aussi. */
+export const telephoneValable = (t: string) => !t || /^\+?[\d\s().-]{6,30}$/.test(t);
+/** Ce qui retrouve un client dans l'administration. */
+export const chercheClient = (prenom: string, email: string, telephone: string) =>
+	sansAccents(`${prenom} ${email} ${telephone.replaceAll(/\D/g, "")}`).trim();
 
 export const comptes = new Hono<Env>();
 
@@ -148,6 +155,7 @@ comptes.post("/inscription", async (c) => {
 	const f = (await c.req.parseBody()) as Formulaire;
 	const prenom = texte(f, "prenom"),
 		email = texte(f, "email").toLowerCase(),
+		telephone = texte(f, "telephone"),
 		cle = lireCle(f);
 	const erreurs: Erreurs = {};
 	if (!prenom || prenom.length > 60) {
@@ -155,6 +163,9 @@ comptes.post("/inscription", async (c) => {
 	}
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) {
 		erreurs["email"] = "Cette adresse n'est pas valide.";
+	}
+	if (!telephoneValable(telephone)) {
+		erreurs["telephone"] = "Ce numéro n'est pas valable.";
 	}
 	if (!cle) {
 		erreurs["mdp"] = SANS_CLE;
@@ -164,9 +175,16 @@ comptes.post("/inscription", async (c) => {
 	}
 	if (cle && !Object.keys(erreurs).length) {
 		const r = await env.DB.prepare(
-			"INSERT INTO utilisateurs (email, prenom, mot_de_passe, cree_le, cherche) VALUES (?, ?, ?, ?, ?) ON CONFLICT (email) DO NOTHING RETURNING id",
+			"INSERT INTO utilisateurs (email, prenom, mot_de_passe, cree_le, telephone, cherche) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (email) DO NOTHING RETURNING id",
 		)
-			.bind(email, prenom, await hacher(cle), Date.now(), sansAccents(`${prenom} ${email}`))
+			.bind(
+				email,
+				prenom,
+				await hacher(cle),
+				Date.now(),
+				telephone,
+				chercheClient(prenom, email, telephone),
+			)
 			.first<{ id: number }>();
 		if (r) {
 			await ouvrirSession(c, r.id);
@@ -178,7 +196,7 @@ comptes.post("/inscription", async (c) => {
 		c,
 		<PageCompte
 			page="inscription"
-			valeurs={{ prenom, email }}
+			valeurs={{ prenom, email, telephone }}
 			erreurs={erreurs}
 			suite={lireSuite(c)}
 		/>,
@@ -233,10 +251,10 @@ comptes.post("/deconnexion", async (c) => {
 	return c.redirect("/", 303);
 });
 
-comptes.get("/oubli", (c) => afficher(c, <PageCompte page="oubli" actif={envoiActif()} />));
+comptes.get("/oubli", (c) => afficher(c, <PageCompte page="oubli" actif={lienPossible()} />));
 comptes.post("/oubli", async (c) => {
 	const email = texte((await c.req.parseBody()) as Formulaire, "email").toLowerCase();
-	if (!envoiActif()) {
+	if (!lienPossible()) {
 		return c.redirect("/compte/oubli", 303);
 	}
 	if (await tropDEssais(c)) {
@@ -269,21 +287,12 @@ comptes.post("/oubli", async (c) => {
 	return afficher(c, <PageCompte page="envoye" />);
 });
 
-async function envoyerLien(email: string, lien: string) {
-	const r = await fetch("https://api.resend.com/emails", {
-		method: "POST",
-		headers: { Authorization: `Bearer ${cleResend()}`, "Content-Type": "application/json" },
-		body: JSON.stringify({
-			from: env.EXPEDITEUR,
-			to: [email],
-			subject: "Votre nouveau mot de passe",
-			text: `Bonjour,\n\nPour choisir un nouveau mot de passe ${env.NOM_SITE}, ouvrez ce lien (valable une heure) :\n\n${lien}\n\nSi vous n'avez rien demandé, ignorez ce message : votre mot de passe reste inchangé.`,
-		}),
-	});
-	if (!r.ok) {
-		console.error("Envoi de l'e-mail refusé par Resend :", r.status, await r.text());
-	}
-}
+const envoyerLien = (email: string, lien: string) =>
+	envoyerCourriel(
+		email,
+		"Votre nouveau mot de passe",
+		`Bonjour,\n\nPour choisir un nouveau mot de passe ${env.NOM_SITE}, ouvrez ce lien (valable une heure) :\n\n${lien}\n\nSi vous n'avez rien demandé, ignorez ce message : votre mot de passe reste inchangé.`,
+	);
 
 /** Adresse du compte visé par un lien de réinitialisation encore valable. */
 const compteDuLien = async (c: Context<Env>) =>

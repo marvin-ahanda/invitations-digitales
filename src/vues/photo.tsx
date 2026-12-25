@@ -3,11 +3,11 @@ import type { Child } from "hono/jsx";
 import type { Dossier } from "../commandes.ts";
 import { contenuDe, fcfa, numero, peut, premierAvec, PRODUCTION } from "../forfaits.ts";
 import type { Forfait, Production } from "../forfaits.ts";
-import { etatPhoto } from "../modele.ts";
+import { aCouverture, etatPhoto } from "../modele.ts";
 import type { Evenement } from "../modele.ts";
 import { AFFICHES, cleAffiche } from "../themes.ts";
 import { Carte } from "./carte.tsx";
-import { Champ, Page } from "./page.tsx";
+import { Page } from "./page.tsx";
 
 const Appareil = () => (
 	<svg viewBox="0 0 24 24" aria-hidden="true">
@@ -127,45 +127,62 @@ export const FenetrePhoto = ({
 };
 
 /** Ce que le client lit selon l'avancement du montage : titre, explication, et le bouton qui ouvre WhatsApp. */
+const ECRIRE = "Nous écrire sur WhatsApp";
 const SUIVI: Record<Production, [titre: string, texte: string, bouton: string]> = {
-	"": [
+	received: [
 		"Envoyez-nous votre photo",
-		"Votre forfait comprend le montage. Votre photo ne passe pas par ce site : vous l'envoyez sur WhatsApp.",
+		"Votre forfait comprend le montage. Envoyez-nous votre photo sur WhatsApp, nous nous occupons du reste.",
 		"Envoyer ma photo sur WhatsApp",
 	],
-	attente: [
+	awaiting_assets: [
 		"Nous attendons votre photo",
 		"Envoyez-la sur WhatsApp, si ce n'est pas déjà fait.",
 		"Ouvrir WhatsApp",
 	],
-	recue: [
+	assets_received: [
 		"Votre photo est bien reçue",
 		"Le montage commence bientôt. Vous suivez son avancement ici.",
-		"Nous écrire sur WhatsApp",
+		ECRIRE,
 	],
-	en_cours: [
-		"Le montage est en cours",
-		"Un graphiste travaille sur votre carton.",
-		"Nous écrire sur WhatsApp",
-	],
-	termine: [
+	in_production: ["Le montage est en cours", "Un graphiste travaille sur votre carton.", ECRIRE],
+	draft_ready: [
 		"Le montage est terminé",
 		"Nous le relisons une dernière fois avant de vous le présenter.",
-		"Nous écrire sur WhatsApp",
+		ECRIRE,
 	],
-	envoye: [
-		"Votre montage est prêt",
-		"Regardez votre carton, puis validez-le ou demandez une correction.",
-		"Nous écrire sur WhatsApp",
+	awaiting_client_approval: [
+		"Votre invitation est prête",
+		"Regardez votre nouveau carton, puis acceptez-le ou demandez une correction.",
+		ECRIRE,
 	],
-	valide: [
+	revision_requested: [
+		"Votre demande est bien reçue",
+		"Nous corrigeons votre carton, puis nous vous le représentons.",
+		ECRIRE,
+	],
+	approved: [
 		"Votre carton est validé",
-		"Vos invités découvrent votre photo en ouvrant leur invitation.",
-		"Nous écrire sur WhatsApp",
+		"Il ne reste qu'à le publier pour que vos invités le découvrent.",
+		ECRIRE,
 	],
+	published: [
+		"Votre nouveau carton est en place",
+		"Vos invités le découvrent en ouvrant leur invitation.",
+		ECRIRE,
+	],
+	completed: ["Votre carton est terminé", "Merci de votre confiance.", ECRIRE],
 };
-const ETAPES = Object.keys(SUIVI).slice(1) as Array<Production>;
+const ETAPES: Array<Production> = [
+	"awaiting_assets",
+	"assets_received",
+	"in_production",
+	"draft_ready",
+	"awaiting_client_approval",
+	"approved",
+	"published",
+];
 const A_REPLACER = "Votre photo est à replacer";
+const aReplacer = (e: Evenement) => !aCouverture(e) && etatPhoto(e) === "a_replacer";
 
 /** Sous le carton, sur la page de l'événement. */
 export const SuiviPhoto = ({ e }: { e: Evenement }) => {
@@ -175,7 +192,11 @@ export const SuiviPhoto = ({ e }: { e: Evenement }) => {
 			class={etat ? "bouton second suivi" : "bouton second"}
 			href={`/evenements/${e.code}/${peut(e, "photo") ? "fichiers" : "forfait"}`}
 		>
-			{etat === "a_replacer" ? A_REPLACER : etat ? "Suivre ma photo" : "Ajouter ma photo"}
+			{etat === "a_replacer" && aReplacer(e)
+				? A_REPLACER
+				: etat
+					? "Suivre ma photo"
+					: "Ajouter ma photo"}
 		</a>
 	);
 };
@@ -185,10 +206,11 @@ export function PagePhoto({ e, d }: { e: Evenement; d: Dossier }) {
 	const { commande: c } = d,
 		contenu = contenuDe(c),
 		cle = cleAffiche(e.modele),
-		replacer = etatPhoto(e) === "a_replacer",
+		replacer = aReplacer(e),
+		debut = c.production === "received",
+		finie = c.production === "published" || c.production === "completed",
 		[titre, texte, bouton] = SUIVI[c.production],
-		rang = ETAPES.indexOf(c.production),
-		corrections = contenu.corrections - c.corrections,
+		rang = ETAPES.indexOf(c.production === "revision_requested" ? "in_production" : c.production),
 		solde = Math.max(0, c.prix - c.paye - c.rembourse);
 	return (
 		<Page titre={replacer ? A_REPLACER : titre}>
@@ -198,7 +220,7 @@ export function PagePhoto({ e, d }: { e: Evenement; d: Dossier }) {
 						<Carte e={e} />
 						<figcaption>Votre carton</figcaption>
 					</figure>
-					{!c.production && cle && (
+					{debut && cle && (
 						<figure class="apres">
 							<ImageModele cle={cle} differee={false} />
 							<figcaption>Avec une photo</figcaption>
@@ -215,13 +237,13 @@ export function PagePhoto({ e, d }: { e: Evenement; d: Dossier }) {
 					</p>
 					{!cle && (
 						<p class="message">
-							Votre décor n'a pas de place prévue pour une photo.{" "}
-							<a href={`/evenements/${e.code}/modifier`}>Choisissez un modèle avec photo</a>, ou
-							écrivez-nous.
+							Votre décor n'a pas de place prévue pour une photo : nous composerons une première
+							page à part. Vous pouvez aussi{" "}
+							<a href={`/evenements/${e.code}/modifier`}>choisir un modèle avec photo</a>.
 						</p>
 					)}
-					{!c.production && <Promesses photos={contenu.photos} />}
-					{(!c.production || c.production === "attente") && (
+					{debut && <Promesses photos={contenu.photos} />}
+					{(debut || c.production === "awaiting_assets") && (
 						<ol>
 							<li>Ouvrez WhatsApp : le message est déjà écrit, avec votre numéro de commande.</li>
 							<li>
@@ -234,49 +256,24 @@ export function PagePhoto({ e, d }: { e: Evenement; d: Dossier }) {
 							</li>
 						</ol>
 					)}
-					{c.production && (
+					{!debut && (
 						<ol>
 							{ETAPES.map((x, n) => (
 								<li
-									class={n < rang || c.production === "valide" ? "fait" : undefined}
-									aria-current={n === rang && c.production !== "valide" ? "step" : undefined}
+									class={n < rang || finie ? "fait" : undefined}
+									aria-current={n === rang && !finie ? "step" : undefined}
 								>
-									{PRODUCTION[x]}
+									{x === "awaiting_client_approval" ? "À valider par vous" : PRODUCTION[x]}
 								</li>
 							))}
 						</ol>
 					)}
-					{c.production === "envoye" && (
-						<div class="avis-montage">
-							<form method="post" action={`/evenements/${e.code}/forfait/montage`}>
-								<button class="bouton" name="avis" value="valide">
-									Valider le montage
-								</button>
-							</form>
-							{corrections > 0 ? (
-								<details class="panneau">
-									<summary>
-										Demander une correction ({corrections} restante{corrections > 1 ? "s" : ""})
-									</summary>
-									<form class="pile" method="post" action={`/evenements/${e.code}/forfait/montage`}>
-										<Champ nom="correction" label="Que faut-il changer ?">
-											<textarea
-												id="correction"
-												name="correction"
-												rows={4}
-												maxlength={1000}
-												required
-											/>
-										</Champ>
-										<button class="bouton second">Envoyer ma demande</button>
-									</form>
-								</details>
-							) : (
-								<small>Toutes les corrections de votre forfait sont utilisées.</small>
-							)}
-						</div>
+					{["awaiting_client_approval", "approved"].includes(c.production) && (
+						<a class="bouton" href={`/evenements/${e.code}/validation`}>
+							{c.production === "approved" ? "Publier mon carton" : "Voir et valider mon carton"}
+						</a>
 					)}
-					{solde > 0 && ["envoye", "valide"].includes(c.production) && (
+					{solde > 0 && (rang > 3 || finie) && (
 						<p class="message">
 							Il reste {fcfa(solde)} à régler.{" "}
 							<a href={`/evenements/${e.code}/forfait`}>Payer le solde</a>

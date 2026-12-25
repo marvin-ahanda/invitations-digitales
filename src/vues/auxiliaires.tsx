@@ -165,6 +165,7 @@ const GESTES: Record<Action, [un: string, plusieurs: string]> = {
 	depublie: ["carton dépublié", "carton dépublié # fois"],
 	photo: ["photo demandée", "photo demandée"],
 	galerie: ["galerie modifiée", "galerie modifiée # fois"],
+	version: ["nouvelle version examinée", "nouvelle version examinée # fois"],
 	ajout: ["1 invité ajouté", "# invités ajoutés"],
 	modif: ["1 invité modifié", "# invités modifiés"],
 	retrait: ["1 invité retiré", "# invités retirés"],
@@ -350,7 +351,7 @@ export const Bienvenue = ({
 					<h1>{titre}</h1>
 					<div class="confie">
 						{/* La photo d'un brouillon ne se montre qu'à ceux qui le gèrent déjà. */}
-						<Carte e={a.publie ? a : { ...a, photo_posee_le: null }} mini />
+						<Carte e={a.publie ? a : { ...a, calque_id: null, couverture_id: null }} mini />
 						<div>
 							<h2>{a.titre}</h2>
 							<p>{dateLongue(a.date)}</p>

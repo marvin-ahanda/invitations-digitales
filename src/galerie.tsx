@@ -80,11 +80,12 @@ export const ecrirePlaces = (evenement: number, p: Places) => [
 		AND EXISTS (SELECT 1 FROM evenements WHERE id = ?1 AND instr(droits, '"galerie"'))`,
 	).bind(evenement, JSON.stringify(p)),
 ];
-/** Efface pour de bon les photos du client qui ne servent plus. */
+/** Efface pour de bon les photos du client qui ne servent plus : ni dans la galerie, ni dans une version gardée. */
 export const effacerInutiles = (evenement: number) =>
 	env.DB.prepare(
 		`DELETE FROM fichiers WHERE evenement_id = ?1 AND origine = 'client'
-		AND id NOT IN (SELECT fichier_id FROM galerie_photos WHERE evenement_id = ?1)`,
+		AND id NOT IN (SELECT fichier_id FROM galerie_photos WHERE evenement_id = ?1)
+		AND NOT EXISTS (SELECT 1 FROM versions WHERE evenement_id = ?1 AND (instr(contenu, fichiers.id) OR instr(etapes, fichiers.id)))`,
 	).bind(evenement);
 
 export const galerie = new Hono<Env>();

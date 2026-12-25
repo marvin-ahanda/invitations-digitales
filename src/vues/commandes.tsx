@@ -11,14 +11,14 @@ import {
 	PRODUCTION,
 	TOUS_DROITS,
 } from "../forfaits.ts";
-import type { Commande, Forfait, Production, Transaction } from "../forfaits.ts";
+import type { Commande, Forfait, Transaction } from "../forfaits.ts";
 import type { Erreurs } from "../saisie.ts";
-import { cleAffiche } from "../themes.ts";
 import { Onglets } from "./admin.tsx";
 import type { Liste } from "./admin.tsx";
 import { classePaiement, Historique, nomPaiement, nomStatut } from "./forfait.tsx";
 import { Pages } from "./gestion.tsx";
 import { Champ, Page } from "./page.tsx";
+import { EtapeProduction } from "./studio.tsx";
 
 export type LigneCommande = Pick<
 	Commande,
@@ -80,7 +80,7 @@ export const ListeCommandes = ({
 								{!c.code && ", événement supprimé"}
 							</small>
 							{c.attente > 0 && <small class="a-faire">Paiement en attente</small>}
-							{c.production && c.production !== "valide" && (
+							{!["received", "published", "completed"].includes(c.production) && (
 								<small class="a-faire">{PRODUCTION[c.production]}</small>
 							)}
 						</div>
@@ -153,18 +153,16 @@ export function FicheCommande({
 	d,
 	client,
 	evenement: e,
-	origine,
 }: {
 	d: Dossier;
 	client: { id: number; prenom: string; email: string } | null;
-	evenement: { code: string; titre: string; modele: string; photo_posee_le: number | null } | null;
-	origine: string;
+	evenement: { code: string; titre: string } | null;
 }) {
 	const { commande: c } = d,
 		contenu = contenuDe(c),
 		base = `/admin/commandes/${c.id}`,
 		b = bilan(c, d.grille, d.r.acompte),
-		demandes = d.historique.filter((h) => h.detail.startsWith("Correction demandée"));
+		demandes = d.historique.filter((h) => /^(Correction demandée|Erreur signalée)/.test(h.detail));
 	return (
 		<Page titre={numero(c)} scripts={["gestion"]}>
 			<section class="contenu commande">
@@ -199,7 +197,7 @@ export function FicheCommande({
 					</dl>
 					{e && (
 						<div class="panneau">
-							<h2>Montage de la photo</h2>
+							<h2>Production du carton</h2>
 							<p>
 								<strong>{PRODUCTION[c.production]}</strong>. {contenu.photos} photo
 								{contenu.photos > 1 ? "s" : ""} et {contenu.corrections} correction
@@ -216,50 +214,14 @@ export function FicheCommande({
 									))}
 								</ul>
 							)}
-							<form method="post" action={`${base}/production`} class="pile">
-								<Champ nom="production" label="Étape">
-									<select id="production" name="production">
-										{(Object.entries(PRODUCTION) as Array<[Production, string]>).map(([x, nom]) => (
-											<option value={x} selected={x === c.production}>
-												{nom}
-											</option>
-										))}
-									</select>
-								</Champ>
-								<Champ
-									nom="note"
-									label="Note interne"
-									aide="Facultative. Votre client ne la voit jamais."
-								>
-									<textarea id="note" name="note" rows={2} maxlength={1000} />
-								</Champ>
-								<div class="actions">
-									<button class="bouton">Enregistrer l'étape</button>
-									{cleAffiche(e.modele) && (
-										<a class="bouton second" href={`/admin/evenements/${e.code}/photo`}>
-											{e.photo_posee_le ? "Changer la photo" : "Poser la photo"}
-										</a>
-									)}
-								</div>
-							</form>
-							{c.production === "envoye" && (
-								<button
-									type="button"
-									class="lien"
-									data-copier={`Bonjour ${client?.prenom ?? ""}, votre montage est prêt. Validez-le ou demandez une correction ici : ${origine}/evenements/${e.code}/fichiers`}
-								>
-									Copier le message pour le client
-								</button>
-							)}
-							{!!e.photo_posee_le && (
-								<form method="post" action={`/admin/evenements/${e.code}/suivi`}>
-									<button class="lien" name="photo" value="retirer">
-										Retirer la photo du carton
-									</button>
-								</form>
-							)}
+							<div>
+								<a class="bouton" href={`/admin/studio/${e.code}`}>
+									Ouvrir dans le Studio
+								</a>
+							</div>
 						</div>
 					)}
+					{e && <EtapeProduction d={d} />}
 					<div class="panneau suivi-commande">
 						<Historique lignes={d.historique} avecNotes />
 					</div>

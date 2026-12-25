@@ -24,7 +24,12 @@ export interface Gere extends Evenement {
 	supprime_par: string | null;
 	/** Version du carton que montre l'image pour WhatsApp. */
 	version_apercu: number | null;
+	/** Une version préparée par le propriétaire du site attend son avis (envoyee) ou sa publication (acceptee). */
+	a_valider: string | null;
 }
+/** Cette attente, dans une requête sur evenements. */
+export const A_VALIDER =
+	"(SELECT statut FROM versions WHERE evenement_id = evenements.id AND statut IN ('envoyee', 'acceptee')) a_valider";
 export const nomsEquipe = (e: Gere) => e.equipe?.split("\n") ?? [];
 /** Qui agit, tel que l'historique de la commande le nomme. */
 export const acteur = (e: Gere) => e.auxiliaire ?? e.createur;
@@ -55,7 +60,7 @@ export async function lireGere(
 	const [evenement, ...reste] = await env.DB.batch([
 		env.DB.prepare(
 			`SELECT evenements.*, formule, prenom createur, a.id auxiliaire_id, a.nom auxiliaire, a.vu_le visite,
-			(SELECT version FROM apercus WHERE evenement_id = evenements.id) version_apercu,
+			(SELECT version FROM apercus WHERE evenement_id = evenements.id) version_apercu, ${A_VALIDER},
 			(SELECT group_concat(nom, char(10)) FROM auxiliaires WHERE evenement_id = evenements.id) equipe
 			FROM evenements JOIN utilisateurs u ON u.id = utilisateur_id
 			LEFT JOIN auxiliaires a ON a.evenement_id = evenements.id AND a.id IN (${ICI})
@@ -115,6 +120,7 @@ export type Action =
 	| "depublie"
 	| "photo"
 	| "galerie"
+	| "version"
 	| "ajout"
 	| "modif"
 	| "retrait"

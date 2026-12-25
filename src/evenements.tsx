@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import {
+	A_VALIDER,
 	accesPerdu,
 	acteur,
 	cles,
@@ -37,7 +38,6 @@ import type { Droit } from "./forfaits.ts";
 import {
 	exemple,
 	format,
-	etatPhoto,
 	heureLongue,
 	jeton,
 	jour,
@@ -45,6 +45,7 @@ import {
 	limites,
 	messagePhoto,
 	numeroWhatsapp,
+	SAISIS,
 	sansAccents,
 	titreComplet,
 } from "./modele.ts";
@@ -68,6 +69,7 @@ import type { Confie } from "./vues/gestion.tsx";
 import type { Depasse } from "./vues/forfait.tsx";
 import { PagePhoto } from "./vues/photo.tsx";
 import { qrCode } from "./vues/carton.tsx";
+import { validation } from "./validation.tsx";
 
 const db = () => env.DB;
 
@@ -85,33 +87,7 @@ type C = Context<Env>;
 /** Le compte connecté, sur les pages qui en demandent un. Un auxiliaire peut ne pas en avoir. */
 const moi = (c: C) => c.var.utilisateur!;
 
-const COLONNES = [
-	"type",
-	"nom_type",
-	"modele",
-	"ouverture",
-	"surtitre",
-	"titre",
-	"phrase",
-	"date",
-	"heure",
-	"fuseau",
-	"lieu",
-	"adresse",
-	"lien_carte",
-	"mot",
-	"tenue",
-	"couleurs",
-	"age",
-	"contact",
-	"limite_reponse",
-	"inscription_libre",
-	"indicatif",
-	"message_envoi",
-	"programme",
-	"modifie_le",
-	"cherche",
-] as const;
+const COLONNES = [...SAISIS, "modifie_le", "cherche"] as const;
 
 /** Ceux qui comptent dans la limite du compte : à venir, et sans paiement. */
 const COMPTES = `SELECT COUNT(*) FROM evenements WHERE utilisateur_id = ? AND date >= ?
@@ -154,6 +130,7 @@ evenements.use(exigerAcces);
 evenements.route("/:code/auxiliaires", auxiliaires);
 evenements.route("/:code/forfait", forfait);
 evenements.route("/:code/galerie", galerie);
+evenements.route("/:code/validation", validation);
 
 /** Une page que le forfait n'ouvre pas : on dit laquelle, et on mène aux forfaits. */
 function reserve(c: C, e: Gere, droit: Droit): Response | null {
@@ -168,7 +145,7 @@ function reserve(c: C, e: Gere, droit: Droit): Response | null {
 evenements.get("/", async (c) => {
 	const { results } = await db()
 		.prepare(
-			`SELECT evenements.*, ${STATS},
+			`SELECT evenements.*, ${STATS}, ${A_VALIDER},
 			(SELECT prenom FROM utilisateurs WHERE utilisateurs.id = utilisateur_id AND utilisateur_id <> ?2) confie_par
 			FROM evenements LEFT JOIN invites i ON i.evenement_id = evenements.id
 			WHERE ${JE_GERE} GROUP BY evenements.id ORDER BY date DESC, evenements.id DESC`,
@@ -181,14 +158,23 @@ evenements.get("/", async (c) => {
 
 evenements.post("/apercu", async (c) => {
 	const f = (await c.req.parseBody()) as Formulaire;
-	const { e } = lireEvenement(f);
-	// La photo déjà posée se voit aussi dans l'aperçu : le formulaire rappelle où elle est.
+	const { e } = lireEvenement(f),
+		code = texte(f, "code"),
+		studio = c.var.utilisateur?.admin && texte(f, "studio"),
+		image = (nom: string) => (/^[a-z0-9]{16}$/.test(texte(f, nom)) ? texte(f, nom) : null);
+	if (!/^([a-z0-9]{10})?$/.test(code)) {
+		return c.notFound();
+	}
+	// Les images déjà posées se voient aussi dans l'aperçu : le formulaire rappelle lesquelles.
 	return c.html(
 		<Apercu
 			e={{
 				...e,
-				code: texte(f, "code"),
-				photo_posee_le: Number(texte(f, "photo_posee_le")) || null,
+				code,
+				...(studio ? { images: `/admin/studio/${code}/image` } : null),
+				calque_id: image("calque_id"),
+				couverture_id: image("couverture_id"),
+				couverture_taille: /^\d{1,5}x\d{1,5}$/.exec(texte(f, "couverture_taille"))?.[0] ?? "9x16",
 				photo_modele: texte(f, "photo_modele"),
 				droits: texte(f, "droits"),
 			}}
@@ -250,7 +236,9 @@ async function enregistrer(c: C, ancien: Gere | null) {
 			code: ancien.code,
 			publie: ancien.publie,
 			photo_demandee_le: ancien.photo_demandee_le,
-			photo_posee_le: ancien.photo_posee_le,
+			calque_id: ancien.calque_id,
+			couverture_id: ancien.couverture_id,
+			couverture_taille: ancien.couverture_taille,
 			photo_modele: ancien.photo_modele,
 			capacite: ancien.capacite,
 			droits: ancien.droits,
@@ -349,14 +337,16 @@ evenements.post("/:code/photo", async (c) => {
 		return refus;
 	}
 	const { commande } = await lireDossier(e.id);
-	if (!etatPhoto(e) || !commande.production) {
+	if (!e.photo_demandee_le || commande.production === "received") {
 		await db().batch([
 			db()
 				.prepare(
 					"UPDATE evenements SET photo_demandee_le = COALESCE(photo_demandee_le, ?) WHERE id = ?",
 				)
 				.bind(Date.now(), e.id),
-			...(commande.production ? [] : changerProduction(commande.id, "attente", acteur(e))),
+			...(commande.production === "received"
+				? changerProduction(commande.id, "awaiting_assets", acteur(e))
+				: []),
 		]);
 		await noter(e, "photo");
 	}
@@ -516,8 +506,11 @@ evenements.post("/:code/supprimer", async (c) => {
 	await db().batch([
 		// La commande reste, avec ses paiements : c'est la trace comptable. Elle garde le titre.
 		db().prepare("UPDATE commandes SET titre = ? WHERE evenement_id = ?").bind(e.titre, e.id),
-		...["apercus", "photos", "galerie_photos", "invites", "auxiliaires", "journal"].map((t) =>
-			db().prepare(`DELETE FROM ${t} WHERE evenement_id = ?`).bind(e.id),
+		db()
+			.prepare("UPDATE evenements SET couverture_id = NULL, calque_id = NULL WHERE id = ?")
+			.bind(e.id),
+		...["versions", "apercus", "photos", "galerie_photos", "invites", "auxiliaires", "journal"].map(
+			(t) => db().prepare(`DELETE FROM ${t} WHERE evenement_id = ?`).bind(e.id),
 		),
 		// Ses photos partent avec lui. Les fichiers du propriétaire du site restent dans sa bibliothèque.
 		db().prepare("DELETE FROM fichiers WHERE evenement_id = ? AND origine = 'client'").bind(e.id),

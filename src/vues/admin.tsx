@@ -2,9 +2,10 @@
 import { html } from "hono/html";
 import type { Child } from "hono/jsx";
 import type { Gere } from "../acces.ts";
-import { PRODUCTION } from "../forfaits.ts";
+import { A_FAIRE, PRODUCTION } from "../forfaits.ts";
 import type { Paiement, Production } from "../forfaits.ts";
 import {
+	aCouverture,
 	couleursTheme,
 	dateLongue,
 	etatPhoto,
@@ -20,7 +21,7 @@ import { lireOuverture } from "../ouvertures/index.tsx";
 import { MAX_PAIEMENT } from "../reglages.ts";
 import type { Reglages } from "../reglages.ts";
 import type { Erreurs } from "../saisie.ts";
-import { AFFICHES, cleAffiche, nomModele } from "../themes.ts";
+import { cleAffiche, nomModele } from "../themes.ts";
 import { Carte } from "./carte.tsx";
 import { nomPaiement } from "./forfait.tsx";
 import { Pages, s, statut } from "./gestion.tsx";
@@ -30,6 +31,7 @@ export interface Client {
 	id: number;
 	prenom: string;
 	email: string;
+	telephone: string;
 	formule: string;
 	/** AAAA-MM-JJ */
 	inscription: string;
@@ -46,7 +48,9 @@ export type LigneEvenement = Pick<
 	| "email"
 	| "modele"
 	| "photo_demandee_le"
-	| "photo_posee_le"
+	| "calque_id"
+	| "couverture_id"
+	| "droits"
 	| "photo_modele"
 > & { invites: number; commande: number; production: Production };
 /** Ce que la fiche d'un événement dit de sa commande. */
@@ -69,7 +73,7 @@ const nombre = (n: number, nom: string) => `${n.toLocaleString("fr-FR")} ${nom}$
 const ONGLETS = {
 	evenements: ["/admin", "Événements"],
 	commandes: ["/admin/commandes", "Commandes"],
-	photos: ["/admin/photos", "Photos"],
+	studio: ["/admin/studio", "Studio"],
 	bibliotheque: ["/admin/bibliotheque", "Bibliothèque"],
 	clients: ["/admin/clients", "Clients"],
 	tarifs: ["/admin/tarifs", "Tarifs"],
@@ -100,11 +104,12 @@ const Recherche = ({ q, indication }: { q: string; indication: string }) => (
 
 /** Ce qui reste à faire pour le montage d'un client. */
 const aFaire = (
-	e: Pick<LigneEvenement, "modele" | "production"> & Parameters<typeof etatPhoto>[0],
+	e: Pick<LigneEvenement, "modele" | "production" | "couverture_id" | "droits"> &
+		Parameters<typeof etatPhoto>[0],
 ) =>
-	cleAffiche(e.modele) && etatPhoto(e) === "a_replacer"
+	!aCouverture(e) && cleAffiche(e.modele) && etatPhoto(e) === "a_replacer"
 		? "Modèle changé, photo à recadrer"
-		: e.production && !["envoye", "valide"].includes(e.production) && PRODUCTION[e.production];
+		: A_FAIRE.includes(e.production) && PRODUCTION[e.production];
 /** Le client n'est pas rappelé sur sa propre fiche. */
 const ligneEvenement = (e: LigneEvenement, avecClient: boolean) => {
 	const photo = aFaire(e);
@@ -144,11 +149,8 @@ export const ListeEvenements = ({
 			<h1>{nombre(trouves, "événement")}</h1>
 			{photos > 0 && (
 				<div class="etat brouillon">
-					<p>
-						{photos === 1 ? "Un montage de photo attend" : `${photos} montages de photo attendent`}{" "}
-						d'être fait{s(photos)}.
-					</p>
-					<a href="/admin/photos">Voir</a>
+					<p>{photos === 1 ? "Un carton attend" : `${photos} cartons attendent`} votre travail.</p>
+					<a href="/admin/studio?raccourci=a_faire">Ouvrir le Studio</a>
 				</div>
 			)}
 			<Recherche q={q} indication="Référence, titre, client" />
@@ -167,25 +169,6 @@ export const ListeEvenements = ({
 	</Page>
 );
 
-export const ListePhotos = ({ lignes, trouves, ...pages }: Liste<LigneEvenement>) => (
-	<Page titre="Montages à faire">
-		<section class="contenu pile">
-			<Onglets actif="photos" />
-			<div>
-				<h1>{trouves ? `${nombre(trouves, "montage")} à faire` : "Montages à faire"}</h1>
-				<p>Les forfaits prioritaires sont en haut. Ouvrez une ligne, puis sa commande.</p>
-			</div>
-			<ul class="invites fiches">{lignes.map((e) => ligneEvenement(e, true))}</ul>
-			{!lignes.length && (
-				<p class="vide">
-					Aucun montage en attente. Quand un client envoie sa photo, sa demande arrive ici.
-				</p>
-			)}
-			<Pages {...pages} q="" />
-		</section>
-	</Page>
-);
-
 export const ListeClients = ({
 	lignes,
 	trouves,
@@ -196,7 +179,7 @@ export const ListeClients = ({
 		<section class="contenu pile">
 			<Onglets actif="clients" />
 			<h1>{nombre(trouves, "client")}</h1>
-			<Recherche q={q} indication="Prénom ou e-mail" />
+			<Recherche q={q} indication="Prénom, e-mail ou téléphone" />
 			<ul class="invites fiches">{lignes.map(ligneClient)}</ul>
 			{!lignes.length && <p class="vide">Aucun client ne correspond.</p>}
 			<Pages {...pages} q={q} />
@@ -237,91 +220,25 @@ export const FicheClient = ({
 						),
 				)}
 			</form>
+			<form method="post" class="panneau pile">
+				<Champ
+					nom="telephone"
+					label="Téléphone"
+					type="tel"
+					value={u.telephone}
+					maxlength={30}
+					aide="Sert à prévenir ce client sur WhatsApp quand son carton est prêt."
+				/>
+				<div>
+					<button class="bouton petit second">Enregistrer</button>
+				</div>
+			</form>
 			<h2>{nombre(trouves, "événement")}</h2>
 			<ul class="invites fiches">{lignes.map((e) => ligneEvenement(e, false))}</ul>
 			<Pages {...pages} q="" />
 		</section>
 	</Page>
 );
-
-/** On glisse la photo du client sur son carton, on l'ajuste, on l'enregistre (public/js/pose.js). */
-export function PosePhoto({ e }: { e: Evenement }) {
-	const cle = cleAffiche(e.modele),
-		reglage = (nom: string, label: string, min: number, max: number, valeur: number) => (
-			<label class="reglage">
-				{label}
-				<input type="range" name={nom} min={min} max={max} value={valeur} />
-			</label>
-		);
-	return (
-		<Page titre="Poser la photo" scripts={["pose"]}>
-			<section
-				class="contenu evenement pose"
-				id="pose"
-				data-pose={JSON.stringify({
-					code: e.code,
-					modele: e.modele,
-					place: AFFICHES[cle].personne,
-					contour: cle === "chiffres",
-					gris: ["petales", "ciel", "adieu"].includes(cle),
-				})}
-			>
-				<aside>
-					<Carte e={e} />
-				</aside>
-				<div>
-					<p class="retour">
-						<a href={`/admin/evenements/${e.code}`}>{e.titre}</a>
-					</p>
-					<h1>Poser la photo</h1>
-					<p>Modèle {nomModele(e.modele)}</p>
-					<label class="depot">
-						<strong data-titre>Choisir la photo du client</strong>
-						<small>
-							Retirez d'abord son fond, par exemple avec Adobe Express, qui est gratuit, puis
-							enregistrez-la en PNG transparent. Vous pouvez en poser jusqu'à quatre.
-						</small>
-						<input type="file" accept="image/*" multiple />
-					</label>
-					<div class="pile" data-reglages hidden>
-						<p>
-							<small>
-								Sur le carton, glissez la photo avec un doigt. Avec deux doigts, ou la molette de la
-								souris, changez sa taille.
-							</small>
-						</p>
-						<div class="filtres" data-choix />
-						{reglage("taille", "Taille", 20, 300, 100)}
-						{reglage("angle", "Inclinaison", -30, 30, 0)}
-						{reglage("fondu", "Fondu du bas", 0, 70, 0)}
-						<label class="case">
-							<input type="checkbox" name="miroir" />
-							<span>Retourner comme dans un miroir</span>
-						</label>
-						<label class="case">
-							<input type="checkbox" name="gris" />
-							<span>Noir et blanc</span>
-						</label>
-						<label class="case">
-							<input type="checkbox" name="contour" />
-							<span>Contour blanc</span>
-						</label>
-						<button type="button" class="lien" data-retirer>
-							Enlever cette photo
-						</button>
-					</div>
-					<p class="erreur-champ" role="status" />
-					<div class="actions">
-						<button type="button" class="bouton" data-poser disabled>
-							Enregistrer sur le carton
-						</button>
-						<a href={`/admin/evenements/${e.code}`}>Annuler</a>
-					</div>
-				</div>
-			</section>
-		</Page>
-	);
-}
 
 export const PageReglages = ({
 	r,
@@ -475,7 +392,10 @@ export function FicheEvenement({
 								<strong>Forfait {e.forfait_nom}</strong>, {nomPaiement(e).toLowerCase()}.
 								{aFaire(e) && ` ${aFaire(e)}.`}
 							</p>
-							<a href={`/admin/commandes/${e.commande}`}>Ouvrir la commande</a>
+							<div>
+								<a href={`/admin/studio/${e.code}`}>Ouvrir dans le Studio</a>
+								<a href={`/admin/commandes/${e.commande}`}>Ouvrir la commande</a>
+							</div>
 						</div>
 						<dl class="chiffres">
 							{[

@@ -1,12 +1,13 @@
 // Pose la photo d'un client sur son affiche. Tout se passe dans ce navigateur : seul le calque terminé est envoyé.
-import { carre, peindre } from "./image.js";
+import { peindre } from "./image.js";
+import { envoyer } from "./photos.js";
 
 const SVG = "http://www.w3.org/2000/svg",
 	LARGEUR = 1080,
 	MAX_PHOTOS = 4,
-	POIDS = 900_000;
+	POIDS = 780_000;
 const zone = document.getElementById("pose"),
-	{ code, modele, place, contour, gris } = JSON.parse(zone.dataset.pose),
+	{ base, modele, place, contour, gris } = JSON.parse(zone.dataset.pose),
 	carte = zone.querySelector(".carte"),
 	depot = zone.querySelector("[type=file]"),
 	reglages = zone.querySelector("[data-reglages]"),
@@ -354,37 +355,21 @@ async function calque() {
 		t.getContext("2d").drawImage(entier, 0, 0, t.width, t.height);
 		const image = await enImage(t, "image/webp", qualite);
 		if (image && image.size < POIDS) {
-			return image;
+			const mini = toile(270, Math.round((270 * entier.height) / entier.width));
+			mini.getContext("2d").drawImage(entier, 0, 0, mini.width, mini.height);
+			return { image, mini: await enImage(mini, "image/webp", 0.8) };
 		}
 	}
 	throw new Error("Cette photo est trop lourde. Choisissez-en une plus petite.");
 }
-const envoyer = async (adresse, image) => {
-	const r = await fetch(adresse, {
-		method: "POST",
-		headers: { "Content-Type": image.type },
-		body: image,
-	});
-	if (!r.ok) {
-		throw new Error((await r.text()).slice(0, 120));
-	}
-	return r;
-};
-
 bouton.addEventListener("click", async () => {
 	const texte = bouton.textContent;
 	bouton.disabled = true;
 	bouton.textContent = "Enregistrement…";
 	etat.textContent = "";
 	try {
-		const base = `/admin/evenements/${code}`,
-			r = await envoyer(`${base}/photo?modele=${modele}`, await calque()),
-			{ version, commande } = await r.json();
-		// L'image du lien WhatsApp montre la photo elle aussi. Si elle manque, la page du client la refera.
-		await carre(carte)
-			.then((image) => envoyer(`${base}/apercu-lien?version=${version}`, image))
-			.catch(() => {});
-		location.assign(`/admin/commandes/${commande}`);
+		await envoyer(`${base}/photo`, { ...(await calque()), nom: "photo", modele });
+		location.assign(base);
 	} catch (error) {
 		etat.textContent = `La photo n'est pas enregistrée. ${error.message}`;
 		bouton.textContent = texte;

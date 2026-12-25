@@ -5,28 +5,24 @@ import type { Context } from "hono";
 import type { Gere } from "./acces.ts";
 import { adminCommandes } from "./admin-commandes.tsx";
 import { bibliotheque } from "./bibliotheque.tsx";
-import { changerProduction, lireDossier } from "./commandes.ts";
 import { exigerAdmin, exigerCompte } from "./comptes.tsx";
 import { garderApercu, numeroPage, STATS } from "./evenements.tsx";
 import { FORMULES, sansAccents } from "./modele.ts";
 import type { Evenement, Stats } from "./modele.ts";
 import { lireReglages, MAX_PAIEMENT, PHOTO_MAX } from "./reglages.ts";
 import type { Reglages } from "./reglages.ts";
-import { typeImage } from "./public.tsx";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { texte } from "./saisie.ts";
 import type { Erreurs, Formulaire } from "./saisie.ts";
 import { etatPaiement } from "./saspay.ts";
-import { cleAffiche } from "./themes.ts";
+import { CONDITION_A_FAIRE, noterTelephone, studio } from "./studio.tsx";
 import {
 	FicheClient,
 	FicheEvenement,
 	ListeClients,
 	ListeEvenements,
-	ListePhotos,
 	PageReglages,
-	PosePhoto,
 } from "./vues/admin.tsx";
 import type { Client, LigneClient, LigneEvenement, Liste, ResumeCommande } from "./vues/admin.tsx";
 
@@ -36,6 +32,7 @@ export const admin = new Hono<Env>();
 admin.use(exigerCompte, exigerAdmin);
 admin.route("/", adminCommandes);
 admin.route("/bibliotheque", bibliotheque);
+admin.route("/studio", studio);
 
 const PAR_PAGE = 50;
 async function lister<T>(
@@ -64,7 +61,7 @@ const evenements = (
 	lister<LigneEvenement>(
 		c,
 		`SELECT l.*, (SELECT COUNT(*) FROM invites WHERE evenement_id = l.id) invites FROM (
-			SELECT e.id, code, e.titre, date, lieu, publie, modele, photo_demandee_le, photo_posee_le,
+			SELECT e.id, code, e.titre, date, lieu, publie, modele, photo_demandee_le, calque_id, couverture_id, droits,
 				photo_modele, production, c.id commande, prenom, email, COUNT(*) OVER () trouves, ROW_NUMBER() OVER (ORDER BY ${ordre}) rang
 			FROM evenements e JOIN utilisateurs u ON u.id = e.utilisateur_id LEFT JOIN commandes c ON c.evenement_id = e.id WHERE ${condition}
 			ORDER BY rang LIMIT ${PAR_PAGE} OFFSET ?
@@ -78,35 +75,19 @@ const recherche = (c: C) => {
 	return /référence\s*:\s*([a-z0-9]{10})/i.exec(q)?.[1] ?? q.slice(0, 60);
 };
 
-/** Un montage attend le propriétaire du site, ou la photo est cadrée pour le modèle d'avant. */
-const PHOTO_ATTENDUE = `(production IN ('attente', 'recue', 'en_cours', 'termine')
-	OR (modele LIKE 'affiche-%' AND photo_posee_le IS NOT NULL AND photo_modele <> modele))`;
-
 admin.get("/", async (c) => {
 	const q = recherche(c);
 	const [l, photos] = await Promise.all([
 		evenements(c, "instr(code || ' ' || e.cherche || ' ' || u.cherche, ?)", [sansAccents(q)]),
 		env.DB.prepare(
-			`SELECT COUNT(*) n FROM evenements e JOIN commandes c ON c.evenement_id = e.id WHERE ${PHOTO_ATTENDUE}`,
+			`SELECT COUNT(*) n FROM evenements e JOIN commandes c ON c.evenement_id = e.id WHERE ${CONDITION_A_FAIRE}`,
 		).first<number>("n"),
 	]);
 	return afficher(c, <ListeEvenements {...l} q={q} photos={photos ?? 0} />);
 });
 
-/** Les forfaits prioritaires d'abord, puis les demandes les plus anciennes. */
-admin.get("/photos", async (c) =>
-	afficher(
-		c,
-		<ListePhotos
-			{...await evenements(
-				c,
-				PHOTO_ATTENDUE,
-				[],
-				"instr(droits, '\"priorite\"') = 0, photo_demandee_le, e.id",
-			)}
-		/>,
-	),
-);
+/** L'ancienne page des photos est devenue le Studio. */
+admin.get("/photos", (c) => c.redirect("/admin/studio?raccourci=a_faire", 301));
 
 admin.get("/evenements/:code", async (c) => {
 	const code = c.req.param("code");
@@ -130,62 +111,13 @@ const evenementDe = (c: C) =>
 		.bind(c.req.param("code") ?? "")
 		.first<Evenement>();
 
-/** Retire la photo du carton. L'étape du montage se règle à part, dans la commande. */
-admin.post("/evenements/:code/suivi", async (c) => {
-	const e = await evenementDe(c),
-		choix = texte((await c.req.parseBody()) as Formulaire, "photo");
-	if (!e || choix !== "retirer") {
-		return c.notFound();
-	}
-	const { commande } = await lireDossier(e.id);
-	await env.DB.batch([
-		env.DB.prepare(
-			"UPDATE evenements SET photo_posee_le = NULL, photo_modele = '', modifie_le = ? WHERE id = ?",
-		).bind(Date.now(), e.id),
-		env.DB.prepare("DELETE FROM photos WHERE evenement_id = ?").bind(e.id),
-	]);
-	message(c, "La photo n'est plus sur le carton.");
-	return c.redirect(`/admin/commandes/${commande.id}`, 303);
-});
-
-admin.get("/evenements/:code/photo", async (c) => {
-	const e = await evenementDe(c);
-	return e && cleAffiche(e.modele) ? afficher(c, <PosePhoto e={e} />) : c.notFound();
-});
-/** Le calque terminé, dessiné par le navigateur (public/js/pose.js) : la photo du client à sa place, sur fond transparent. */
-admin.post("/evenements/:code/photo", async (c) => {
-	const e = await evenementDe(c);
-	if (!e) {
-		return c.notFound();
-	}
-	const o = new Uint8Array(await c.req.arrayBuffer());
-	if (!typeImage(o)) {
-		return c.text("Image refusée.", 422);
-	}
-	if (c.req.query("modele") !== e.modele) {
-		return c.text("Le client vient de changer de modèle. Rechargez la page.", 409);
-	}
-	const version = Date.now(),
-		{ commande } = await lireDossier(e.id);
-	await env.DB.batch([
-		env.DB.prepare("INSERT OR REPLACE INTO photos VALUES (?, ?)").bind(e.id, o.toBase64()),
-		env.DB.prepare(
-			"UPDATE evenements SET photo_posee_le = ?1, photo_modele = modele, modifie_le = ?1 WHERE id = ?2",
-		).bind(version, e.id),
-		...(commande.production === "termine"
-			? []
-			: changerProduction(commande.id, "termine", c.var.utilisateur!.prenom)),
-	]);
-	message(
-		c,
-		"La photo est sur le carton. Passez à « Montage envoyé au client » pour qu'il le valide.",
-	);
-	return c.json({ version, commande: commande.id });
-});
+admin.get("/evenements/:code/photo", (c) =>
+	c.redirect(`/admin/studio/${c.req.param("code")}/photo`, 301),
+);
 admin.post("/evenements/:code/apercu-lien", async (c) => garderApercu(c, await evenementDe(c)));
 
 const CLIENT =
-	"id, prenom, email, formule, date(cree_le / 1000, 'unixepoch', '+1 hour') inscription"; // heure de Douala
+	"id, prenom, email, telephone, formule, date(cree_le / 1000, 'unixepoch', '+1 hour') inscription"; // heure de Douala
 
 admin.get("/clients", async (c) => {
 	const q = recherche(c);
@@ -209,7 +141,13 @@ admin.get("/clients/:id{[0-9]+}", async (c) => {
 });
 
 admin.post("/clients/:id{[0-9]+}", async (c) => {
-	const formule = texte((await c.req.parseBody()) as Formulaire, "formule");
+	const f = (await c.req.parseBody()) as Formulaire,
+		formule = texte(f, "formule");
+	if (f["telephone"] !== undefined) {
+		const bon = await noterTelephone(Number(c.req.param("id")), texte(f, "telephone"));
+		message(c, bon ? "Numéro enregistré." : "Ce numéro n'est pas valable.", !bon);
+		return c.redirect(c.req.path, 303);
+	}
 	const u = Object.hasOwn(FORMULES, formule)
 		? await env.DB.prepare("UPDATE utilisateurs SET formule = ? WHERE id = ? RETURNING prenom")
 				.bind(formule, Number(c.req.param("id")))

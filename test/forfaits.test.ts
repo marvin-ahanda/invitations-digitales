@@ -264,7 +264,7 @@ describe("commande et changement de forfait", () => {
 			prix: 7000,
 			paye: 3500,
 			paiement: "partially_paid",
-			production: "",
+			production: "received",
 		});
 		expect(await new Navigateur().lire(`/i/${code}`)).toContain('class="filigrane"');
 		await regler(n, p, code, "solde", 3500);
@@ -363,7 +363,7 @@ describe("commande et changement de forfait", () => {
 			await autre.aller(base),
 			await autre.envoyer(`${base}/nombre`, { nombre: "5" }),
 			await payer(autre, base, "total", 7000),
-			await autre.envoyer(`${base}/montage`, { avis: "valide" }),
+			await autre.envoyer(`/evenements/${code}/validation`, { choix: "accepter" }),
 		]) {
 			expect(r.status).toBe(404);
 		}

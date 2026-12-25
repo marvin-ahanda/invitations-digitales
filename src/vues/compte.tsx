@@ -88,6 +88,18 @@ export function PageCompte({
 									autocomplete="email"
 								/>
 							)}
+							{page === "inscription" && (
+								<Champ
+									nom="telephone"
+									label="Téléphone WhatsApp (facultatif)"
+									type="tel"
+									value={valeurs["telephone"]}
+									erreur={erreurs["telephone"]}
+									maxlength={30}
+									autocomplete="tel"
+									aide="Pour vous prévenir quand votre carton est prêt."
+								/>
+							)}
 							{page !== "oubli" && (
 								<Champ
 									nom="mdp"

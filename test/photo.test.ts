@@ -13,28 +13,18 @@ import {
 	proprietaire,
 } from "./outils.ts";
 import type { Champs } from "./outils.ts";
+import { fichier, jpeg, webp } from "./images.ts";
 
 const OCRE: Champs = { modele: "affiche-ocre", titre: "Jean & Pauline" };
-const octets = (debut: string) => Uint8Array.from(debut, (x) => x.codePointAt(0)!);
-const WEBP = octets("RIFF\u0010\u0000\u0000\u0000WEBPVP8 image"),
-	PNG = octets("\u0089PNG\r\n\u001A\n image"),
-	JPEG = octets("\u00FF\u00D8\u00FF\u00E0 image");
-
-/** Le calque terminé, envoyé par la page « Poser la photo ». */
-const poser = (n: Navigateur, code: string, image = WEBP, modele = "affiche-ocre") =>
-	n.aller(`/admin/evenements/${code}/photo?modele=${modele}`, {
-		method: "POST",
-		body: image,
-		headers: { "Content-Type": "image/webp", Origin: ORIGINE },
-	});
-const suivre = (n: Navigateur, code: string, photo: string) =>
-	n.envoyer(`/admin/evenements/${code}/suivi`, { photo });
-const photos = async (code: string) =>
-	(await env.DB.prepare(
-		"SELECT COUNT(*) n FROM photos JOIN evenements e ON e.id = evenement_id WHERE code = ?",
-	)
-		.bind(code)
-		.first<number>("n"))!;
+/** Le calque terminé, envoyé par la page « Poser la photo » du Studio. */
+const poser = (n: Navigateur, code: string, image = webp(1080, 1920), modele = "affiche-ocre") =>
+	n.envoyer(`/admin/studio/${code}/photo`, { image: fichier(image), nom: "photo", modele });
+/** Le brouillon part chez le client, qui l'accepte et le publie. */
+async function valider(p: Navigateur, n: Navigateur, code: string) {
+	await p.envoyer(`/admin/studio/${code}/envoyer`);
+	await n.envoyer(`/evenements/${code}/validation`, { choix: "accepter" });
+	await n.envoyer(`/evenements/${code}/validation`, { choix: "publier" });
+}
 const calque = (page: string) =>
 	/<image class="personne" href="([^"]+)"/.exec(page)?.[1].replaceAll("&amp;", "&");
 /** Le message que WhatsApp propose d'envoyer. */
@@ -107,7 +97,7 @@ describe("fenêtre des forfaits", () => {
 		for (const x of [numero(commande), "Jean & Pauline", `Référence : ${code}`, "Ocre et crème"]) {
 			expect(message).toContain(x);
 		}
-		expect(commande.production).toBe("attente");
+		expect(commande.production).toBe("awaiting_assets");
 		const { photo_demandee_le: demande } = await evenement(code);
 		expect(demande).toBeGreaterThan(0);
 		await n.envoyer(`/evenements/${code}/photo`);
@@ -127,7 +117,8 @@ describe("fenêtre des forfaits", () => {
 			triche = {
 				droits: '["photo","sans_filigrane"]',
 				capacite: "1000",
-				photo_posee_le: "1",
+				calque_id: "aaaaaaaaaaaaaaaa",
+				couverture_id: "aaaaaaaaaaaaaaaa",
 				photo_modele: "affiche-ocre",
 			},
 			code = await creer(n, { ...OCRE, ...triche }, true, "decouverte");
@@ -135,11 +126,11 @@ describe("fenêtre des forfaits", () => {
 		expect(await evenement(code)).toMatchObject({
 			droits: "[]",
 			capacite: 25,
-			photo_posee_le: null,
+			calque_id: null,
+			couverture_id: null,
 			photo_modele: "",
 		});
 		expect((await poser(n, code)).status).toBe(404);
-		expect(await photos(code)).toBe(0);
 	});
 });
 
@@ -149,117 +140,82 @@ describe("photo posée par le propriétaire du site", () => {
 			n = await organisateur(),
 			code = await creer(n, OCRE),
 			suivi = `/evenements/${code}/fichiers`,
+			afaire = "/admin/studio?raccourci=a_faire",
 			{ commande } = await dossier(code),
 			fiche = `/admin/commandes/${commande.id}`;
-		const passer = async (production: string, note = "") =>
+		const passer = (production: string, note = "") =>
 			p.envoyer(`${fiche}/production`, { production, note });
-		expect(await p.lire("/admin/photos")).not.toContain(code);
+		expect(await p.lire(afaire)).not.toContain(code);
 		await n.envoyer(`/evenements/${code}/photo`);
-		expect(await p.lire("/admin/photos")).toMatch(new RegExp(`${code}[\\s\\S]*Photo en attente`));
-		await passer("recue", "Photo un peu sombre");
+		expect(await p.lire(afaire)).toMatch(new RegExp(`${code}[\\s\\S]*Photo en attente`));
+		await passer("assets_received", "Photo un peu sombre");
 		expect(await n.lire(suivi)).toContain("Votre photo est bien reçue");
-		await passer("en_cours");
+		await passer("in_production");
 		expect(await n.lire(suivi)).toContain("Le montage est en cours");
-		expect((await poser(p, code)).status).toBe(200);
-		expect((await dossier(code)).commande.production).toBe("termine");
-		await passer("envoye");
-		expect(await p.lire("/admin/photos")).not.toContain(code);
-		expect(await n.lire(suivi)).toContain("Votre montage est prêt");
+		// Ces étapes suivent les versions : elles ne se choisissent pas.
+		for (const x of ["awaiting_client_approval", "approved", "published", "toString"]) {
+			expect((await passer(x)).status, x).toBe(404);
+		}
+		expect((await poser(p, code)).status).toBe(204);
+		expect((await dossier(code)).commande.production).toBe("draft_ready");
+		expect(calque(await new Navigateur().lire(`/i/${code}`))).toBeUndefined();
+		await valider(p, n, code);
+		expect((await dossier(code)).commande.production).toBe("published");
+		expect(await p.lire(afaire)).not.toContain(code);
 		expect(await p.lire(fiche)).toContain("Photo un peu sombre");
 		for (const page of [suivi, `/evenements/${code}/forfait`]) {
 			expect(await n.lire(page), page).not.toContain("Photo un peu sombre");
 		}
-		const adresse = calque(await new Navigateur().lire(`/i/${code}`))!;
-		expect(adresse).toMatch(new RegExp(`^/i/${code}/photo\\.webp\\?v=\\d+$`));
+		const { calque_id: id } = await evenement(code),
+			adresse = calque(await new Navigateur().lire(`/i/${code}`))!;
+		expect(adresse).toBe(`/i/${code}/image/${id}`);
 		const r = await new Navigateur().aller(adresse);
 		expect(r.headers.get("Content-Type")).toBe("image/webp");
 		expect(r.headers.get("Cache-Control")).toContain("immutable");
-		expect(new Uint8Array(await r.arrayBuffer())).toEqual(WEBP);
-	});
-	it("se valide ou se corrige, dans la limite du forfait", async () => {
-		const p = await proprietaire(),
-			n = await organisateur(),
-			code = await creer(n, OCRE, true, "essentiel"),
-			{ commande } = await dossier(code),
-			montage = `/evenements/${code}/forfait/montage`;
-		const presenter = () =>
-			p.envoyer(`/admin/commandes/${commande.id}/production`, { production: "envoye" });
-		await n.envoyer(montage, { avis: "valide" });
-		expect((await dossier(code)).commande.production).toBe("");
-		await presenter();
-		await n.envoyer(montage, { correction: "Éclaircir le visage" });
-		expect((await dossier(code)).commande).toMatchObject({
-			production: "en_cours",
-			corrections: 1,
-		});
-		expect(await p.lire(`/admin/commandes/${commande.id}`)).toContain("Éclaircir le visage");
-		await presenter();
-		await n.envoyer(montage, { correction: "Encore" });
-		expect((await dossier(code)).commande).toMatchObject({ production: "envoye", corrections: 1 });
-		await n.envoyer(montage, { avis: "valide" });
-		expect((await dossier(code)).commande.production).toBe("valide");
+		expect(new Uint8Array(await r.arrayBuffer())).toEqual(webp(1080, 1920));
 	});
 	it("met les forfaits prioritaires en tête de liste", async () => {
 		const p = await proprietaire(),
 			simple = await creer(await organisateur(), OCRE, true, "essentiel"),
 			prioritaire = await creer(await organisateur(), OCRE);
 		const [a, b] = [await evenement(simple), await evenement(prioritaire)];
-		expect(a.id).toBeLessThan(b.id);
-		await env.DB.prepare("UPDATE commandes SET production = 'attente' WHERE evenement_id IN (?, ?)")
+		await env.DB.prepare(
+			"UPDATE commandes SET production = 'awaiting_assets' WHERE evenement_id IN (?, ?)",
+		)
 			.bind(a.id, b.id)
 			.run();
-		const page = await p.lire("/admin/photos");
+		const page = await p.lire("/admin/studio?raccourci=a_faire");
 		expect(page.indexOf(prioritaire)).toBeGreaterThan(0);
 		expect(page.indexOf(prioritaire)).toBeLessThan(page.indexOf(simple));
 	});
-	it("n'accepte qu'une image WebP ou PNG, cadrée pour le modèle du moment", async () => {
+	it("n'accepte qu'une vraie image, cadrée pour le modèle du moment", async () => {
 		const p = await proprietaire(),
 			code = await creer(await organisateur(), OCRE);
-		for (const image of [JPEG, octets("<svg onload=alert(1)>"), new Uint8Array()]) {
+		const texte = new TextEncoder().encode("<svg onload=alert(1)>".padEnd(80));
+		for (const image of [texte, new Uint8Array()]) {
 			expect((await poser(p, code, image)).status).toBe(422);
 		}
-		expect((await poser(p, code, WEBP, "affiche-coeurs")).status).toBe(409);
-		expect(await photos(code)).toBe(0);
-		expect((await poser(p, code, PNG)).status).toBe(200);
-		const r = await new Navigateur().aller(`/i/${code}/photo.webp`);
-		expect(r.headers.get("Content-Type")).toBe("image/png");
-	});
-	it("ne montre la photo d'un brouillon qu'à son client et au propriétaire", async () => {
-		const p = await proprietaire(),
-			n = await organisateur(),
-			code = await creer(n, OCRE, false),
-			adresse = `/i/${code}/photo.webp`;
-		expect((await n.aller(adresse)).status).toBe(404);
-		await poser(p, code);
-		for (const x of [n, p]) {
-			const r = await x.aller(adresse);
-			expect(r.status).toBe(200);
-			expect(r.headers.get("Cache-Control")).toBe("private, no-store");
-		}
-		for (const x of [new Navigateur(), await organisateur()]) {
-			expect((await x.aller(adresse)).status).toBe(404);
-		}
+		expect((await poser(p, code, webp(), "affiche-coeurs")).status).toBe(409);
+		expect(await p.lire(`/admin/studio/${code}`)).not.toContain("Brouillon, version");
 	});
 	it("est à replacer quand le client change de modèle, et revient avec l'ancien", async () => {
 		const p = await proprietaire(),
 			n = await organisateur(),
 			code = await creer(n, OCRE);
 		await poser(p, code);
+		await valider(p, n, code);
 		const choisir = (modele: string) =>
 			n.envoyer(`/evenements/${code}/modifier`, carton({ ...OCRE, modele }));
 		await choisir("affiche-coeurs");
 		expect(calque(await n.lire(`/i/${code}`))).toBeUndefined();
 		expect(await n.lire(`/evenements/${code}`)).toContain("Votre photo est à replacer");
-		expect(await p.lire("/admin/photos")).toMatch(
+		expect(await p.lire("/admin/studio?raccourci=a_faire")).toMatch(
 			new RegExp(`${code}[\\s\\S]*Modèle changé, photo à recadrer`),
 		);
-		// Un décor libre n'a pas de place pour elle : montage validé, il n'y a rien à faire.
-		await env.DB.prepare("UPDATE commandes SET production = 'valide' WHERE evenement_id = ?")
-			.bind((await evenement(code)).id)
-			.run();
+		// Un décor libre n'a pas de place pour elle : il n'y a rien à faire.
 		await choisir("wax-cobalt");
-		expect(await p.lire("/admin/photos")).not.toContain(code);
-		expect((await p.aller(`/admin/evenements/${code}/photo`)).status).toBe(404);
+		expect(await p.lire("/admin/studio?raccourci=a_faire")).not.toContain(code);
+		expect((await p.aller(`/admin/studio/${code}/photo`)).status).toBe(404);
 		await choisir("affiche-ocre");
 		expect(calque(await n.lire(`/i/${code}`))).toBeTruthy();
 	});
@@ -269,62 +225,57 @@ describe("photo posée par le propriétaire du site", () => {
 			code = await creer(n, OCRE),
 			[i] = await inviter(n, code, "Awa");
 		await poser(p, code);
-		const { photo_posee_le: pose } = await evenement(code);
+		await valider(p, n, code);
+		const { calque_id: id } = await evenement(code);
 		const apercu = await n.envoyer("/evenements/apercu", {
 			...OCRE,
 			code,
-			photo_posee_le: String(pose),
+			calque_id: id!,
 			photo_modele: "affiche-ocre",
 		});
-		expect(calque(await apercu.text())).toBe(`/i/${code}/photo.webp?v=${pose}`);
+		expect(calque(await apercu.text())).toBe(`/i/${code}/image/${id}`);
 		expect(calque(await n.lire(`/evenements/${code}/modifier`))).toBeTruthy();
 		expect(calque(await new Navigateur().lire(`/i/${code}/${i.jeton}`))).toBeTruthy();
-	});
-	it("se retire du carton", async () => {
-		const p = await proprietaire(),
-			n = await organisateur(),
-			code = await creer(n, OCRE);
-		await poser(p, code);
-		await suivre(p, code, "retirer");
-		expect(await photos(code)).toBe(0);
-		expect(calque(await n.lire(`/i/${code}`))).toBeUndefined();
-		expect((await suivre(p, code, "autre chose")).status).toBe(404);
 	});
 	it("ne suit pas une copie, et disparaît avec l'événement", async () => {
 		const p = await proprietaire(),
 			n = await organisateur("pro"),
 			code = await creer(n, OCRE);
 		await poser(p, code);
-		const r = await n.envoyer(`/evenements/${code}/dupliquer`),
+		await valider(p, n, code);
+		const { id } = await evenement(code),
+			r = await n.envoyer(`/evenements/${code}/dupliquer`),
 			copie = r.headers.get("Location")!.split("/")[2];
 		expect(await evenement(copie)).toMatchObject({
 			modele: "affiche-ocre",
 			photo_demandee_le: null,
-			photo_posee_le: null,
+			calque_id: null,
 			photo_modele: "",
 		});
-		expect(await photos(copie)).toBe(0);
 		await n.envoyer(`/evenements/${code}/supprimer`);
-		expect(await env.DB.prepare("SELECT COUNT(*) n FROM photos").first<number>("n")).toBe(
-			await env.DB.prepare(
-				"SELECT COUNT(*) n FROM photos JOIN evenements e ON e.id = evenement_id",
-			).first<number>("n"),
-		);
+		expect(await evenement(code)).toBeNull();
+		expect(
+			await env.DB.prepare("SELECT COUNT(*) n FROM versions WHERE evenement_id = ?")
+				.bind(id)
+				.first<number>("n"),
+		).toBe(0);
 	});
 	it("refait l'aperçu WhatsApp avec la photo", async () => {
 		const p = await proprietaire(),
-			code = await creer(await organisateur(), OCRE);
+			n = await organisateur(),
+			code = await creer(n, OCRE);
 		await poser(p, code);
+		await valider(p, n, code);
 		const { modifie_le: version } = await evenement(code);
 		const envoyer = (v: number) =>
 			p.aller(`/admin/evenements/${code}/apercu-lien?version=${v}`, {
 				method: "POST",
-				body: JPEG,
+				body: jpeg(),
 				headers: { "Content-Type": "image/jpeg", Origin: ORIGINE },
 			});
 		expect((await envoyer(version - 1)).status).toBe(422);
 		expect((await envoyer(version)).status).toBe(204);
-		const r = await new Navigateur().aller(`/i/${code}/apercu.jpg?v=${version}`);
-		expect(r.headers.get("Content-Type")).toBe("image/jpeg");
+		const image = await new Navigateur().aller(`/i/${code}/apercu.jpg?v=${version}`);
+		expect(image.headers.get("Content-Type")).toBe("image/jpeg");
 	});
 });

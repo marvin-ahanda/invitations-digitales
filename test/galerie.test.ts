@@ -93,7 +93,7 @@ describe("galerie selon le forfait", () => {
 		const apres = await evenement(code);
 		expect(apres).toMatchObject({
 			modele: avant.modele,
-			photo_posee_le: avant.photo_posee_le,
+			couverture_id: avant.couverture_id,
 			modifie_le: avant.modifie_le,
 		});
 	});

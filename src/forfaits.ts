@@ -92,16 +92,47 @@ export type Paiement =
 	| "failed"
 	| "refunded"
 	| "partially_refunded";
-export type Production = "" | "attente" | "recue" | "en_cours" | "termine" | "envoye" | "valide";
+/** Les étapes de la production d'un carton, sans lien avec son paiement. */
+export type Production =
+	| "received"
+	| "awaiting_assets"
+	| "assets_received"
+	| "in_production"
+	| "draft_ready"
+	| "awaiting_client_approval"
+	| "revision_requested"
+	| "approved"
+	| "published"
+	| "completed";
 export const PRODUCTION: Record<Production, string> = {
-	"": "Aucun montage demandé",
-	attente: "Photo en attente",
-	recue: "Photo reçue",
-	en_cours: "Montage en cours",
-	termine: "Montage terminé",
-	envoye: "Montage envoyé au client",
-	valide: "Montage validé",
+	received: "Commande reçue",
+	awaiting_assets: "Photo en attente",
+	assets_received: "Photo reçue",
+	in_production: "Montage en cours",
+	draft_ready: "Brouillon prêt",
+	awaiting_client_approval: "En attente du client",
+	revision_requested: "Correction demandée",
+	approved: "Validé par le client",
+	published: "Publié",
+	completed: "Terminé",
 };
+/** Celles que l'administration choisit. Les autres suivent les versions : envoi, réponse du client, publication. */
+export const ETAPES_MANUELLES: Array<Production> = [
+	"received",
+	"awaiting_assets",
+	"assets_received",
+	"in_production",
+	"draft_ready",
+	"completed",
+];
+/** Le propriétaire du site a quelque chose à faire. */
+export const A_FAIRE: Array<Production> = [
+	"awaiting_assets",
+	"assets_received",
+	"in_production",
+	"draft_ready",
+	"revision_requested",
+];
 export const PAIEMENTS: Record<Paiement, string> = {
 	unpaid: "Non payé",
 	pending: "Paiement en attente",

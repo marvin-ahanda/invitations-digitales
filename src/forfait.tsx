@@ -1,19 +1,12 @@
-/** La commande d'un carton : son forfait, son paiement et le montage de sa photo. */
+/** La commande d'un carton : son forfait et son paiement. */
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { acteur, monEvenement } from "./acces.ts";
 import type { Gere } from "./acces.ts";
-import {
-	changerNombre,
-	changerProduction,
-	echouer,
-	lireDossier,
-	offrir,
-	ouvrirTransaction,
-} from "./commandes.ts";
+import { changerNombre, echouer, lireDossier, offrir, ouvrirTransaction } from "./commandes.ts";
 import type { Dossier } from "./commandes.ts";
-import { bilan, contenuDe, fcfa, lireNombre, NATURES, numero } from "./forfaits.ts";
+import { bilan, fcfa, lireNombre, NATURES, numero } from "./forfaits.ts";
 import type { Offre, Transaction } from "./forfaits.ts";
 import { lienWhatsapp, messageCommande } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
@@ -167,44 +160,3 @@ async function payerAutrement(
 		303,
 	);
 }
-
-/** Le client a reçu son montage : il le valide, ou demande une correction dans la limite de son forfait. */
-forfait.post("/montage", async (c) => {
-	const e = await monEvenement(c);
-	if (!e) {
-		return c.notFound();
-	}
-	const f = (await c.req.parseBody()) as Formulaire,
-		{ commande } = await lireDossier(e.id),
-		suite = `/evenements/${e.code}/fichiers`,
-		demande = texte(f, "correction");
-	if (commande.production !== "envoye") {
-		message(c, "Le montage n'attend pas votre avis pour l'instant.", true);
-		return c.redirect(suite, 303);
-	}
-	if (texte(f, "avis") === "valide") {
-		await env.DB.batch(changerProduction(commande.id, "valide", acteur(e)));
-		message(c, "Montage validé, merci !");
-		return c.redirect(suite, 303);
-	}
-	if (!demande || demande.length > 1000) {
-		message(c, "Décrivez la correction en 1 000 caractères au maximum.", true);
-		return c.redirect(suite, 303);
-	}
-	const prise = await env.DB.prepare(
-		"UPDATE commandes SET corrections = corrections + 1 WHERE id = ? AND production = 'envoye' AND corrections < ?",
-	)
-		.bind(commande.id, contenuDe(commande).corrections)
-		.run();
-	if (!prise.meta.changes) {
-		message(c, "Toutes les corrections de votre forfait sont utilisées.", true);
-		return c.redirect(suite, 303);
-	}
-	await env.DB.batch(
-		changerProduction(commande.id, "en_cours", acteur(e), {
-			detail: `Correction demandée : ${demande}`,
-		}),
-	);
-	message(c, "Correction demandée. Nous reprenons le montage.");
-	return c.redirect(suite, 303);
-});

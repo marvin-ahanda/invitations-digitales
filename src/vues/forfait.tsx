@@ -428,7 +428,7 @@ export function PageForfait({
 						)}
 						{peut(e, "photo") && (
 							<a class="bouton second" href={`${base}/fichiers`}>
-								{c.production ? "Suivre le montage de ma photo" : "Envoyer ma photo"}
+								{c.production !== "received" ? "Suivre le montage de ma photo" : "Envoyer ma photo"}
 							</a>
 						)}
 						<a href="/tarifs/comparer">Comparer les forfaits</a>

@@ -1,6 +1,7 @@
 import { raw } from "hono/html";
 import { encode } from "uqr";
 import {
+	aCouverture,
 	couleursTheme,
 	dateLongue,
 	debut,
@@ -105,6 +106,7 @@ export function Carton({
 			<main>
 				<div class="scene">
 					<Carte e={e} {...(i ? { invite: i.nom } : {})} />
+					{i && aCouverture(e) && <p class="pour-invite">Pour {i.nom}</p>}
 				</div>
 				<div class="suite">
 					{quand > Date.now() && !hommage && (

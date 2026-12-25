@@ -18,7 +18,9 @@ export const statut = (e: Pick<Evenement, "date" | "publie">) =>
 	e.date < jour() ? "Terminé" : e.publie ? "En ligne" : "Brouillon";
 
 /** Un carton de la liste : le sien, ou celui qu'un autre a confié. */
-export type Confie = Evenement & Stats & Pick<Gere, "supprime_par"> & { confie_par: string | null };
+export type Confie = Evenement &
+	Stats &
+	Pick<Gere, "supprime_par" | "a_valider"> & { confie_par: string | null };
 
 export const Tableau = ({ evenements }: { evenements: Array<Confie> }) => (
 	<Page titre="Mes cartons">
@@ -46,6 +48,13 @@ export const Tableau = ({ evenements }: { evenements: Array<Confie> }) => (
 											? `${e.oui} réponse${s(e.oui)} positive${s(e.oui)} sur ${e.total} invité${s(e.total)}`
 											: "Carton commun, à partager"}
 									</p>
+									{e.a_valider && (
+										<p class="a-faire">
+											{e.a_valider === "envoyee"
+												? "Nouveau carton à valider"
+												: "Nouveau carton à publier"}
+										</p>
+									)}
 									<span class={statut(e) === "En ligne" ? "etiquette-etat oui" : "etiquette-etat"}>
 										{e.supprime_par ? `Supprimé par ${e.supprime_par}` : statut(e)}
 									</span>
@@ -229,6 +238,23 @@ export function PageEvenement({
 					<p>
 						{dateLongue(e.date)}, {heureLongue(e.heure)}, {e.lieu}
 					</p>
+					{e.a_valider && !e.supprime_par && (
+						<a class="prete" href={`${base}/validation`}>
+							<strong>
+								{e.a_valider === "envoyee"
+									? "Votre invitation personnalisée est prête !"
+									: "Votre nouveau carton est validé"}
+							</strong>
+							<span>
+								{e.a_valider === "envoyee"
+									? "Découvrez votre nouveau carton et vérifiez que tout est conforme à vos attentes."
+									: "Publiez-le pour que vos invités le découvrent."}
+							</span>
+							<span class="bouton">
+								{e.a_valider === "envoyee" ? "Découvrir mon carton" : "Le publier"}
+							</span>
+						</a>
+					)}
 					<div class={e.publie ? "etat" : "etat brouillon"}>
 						<p>
 							{e.supprime_par

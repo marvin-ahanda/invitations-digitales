@@ -160,6 +160,19 @@
 	object-fit: cover;
 	object-position: 0 0;
 }
+/* Une couverture importée est une image complète : le carton prend sa forme. */
+.carte.couverture {
+	aspect-ratio: var(--l) / var(--h);
+}
+.carte.couverture img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+.carte.couverture.petite {
+	aspect-ratio: 9/16;
+}
 /* Dans une longue liste, elle se réduit à son fond et au titre. */
 .carte.legere {
 	display: grid;

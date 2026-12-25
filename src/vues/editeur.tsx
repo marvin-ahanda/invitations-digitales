@@ -3,6 +3,7 @@ import type { Modele } from "../exemples.ts";
 import { raw } from "hono/html";
 import type { Child } from "hono/jsx";
 import {
+	aCouverture,
 	COULEURS,
 	etatPhoto,
 	exemple,
@@ -212,6 +213,7 @@ export function Editeur({
 	photo = false,
 	modele,
 	autre,
+	studio,
 }: {
 	e: Evenement;
 	grille: Array<Forfait>;
@@ -226,6 +228,8 @@ export function Editeur({
 	modele?: Modele;
 	/** Qui a enregistré ce carton pendant qu'on le modifiait. */
 	autre?: string;
+	/** Page du Studio, quand le propriétaire du site travaille sur le carton d'un client. */
+	studio?: string;
 }) {
 	const etapes = programme(e),
 		modifier = !!e.code,
@@ -263,14 +267,32 @@ export function Editeur({
 					{modifier && (
 						<input type="hidden" name="version" value={e.modifie_le} autocomplete="off" />
 					)}
-					{!!e.photo_posee_le && (
+					{studio && <input type="hidden" name="studio" value="1" />}
+					{modifier && (
 						<>
 							<input type="hidden" name="code" value={e.code} />
-							<input type="hidden" name="photo_posee_le" value={e.photo_posee_le} />
+							<input type="hidden" name="calque_id" value={e.calque_id ?? ""} />
+							<input type="hidden" name="couverture_id" value={e.couverture_id ?? ""} />
+							<input type="hidden" name="couverture_taille" value={e.couverture_taille} />
 							<input type="hidden" name="photo_modele" value={e.photo_modele} />
 						</>
 					)}
 					<h1>{modifier ? "Modifier le carton" : "Nouveau carton"}</h1>
+					{studio && (
+						<p>
+							Vous travaillez sur le brouillon de «&nbsp;{e.titre}&nbsp;». Le carton en ligne ne
+							bouge pas.
+						</p>
+					)}
+					{aCouverture(e) && (
+						<p class="message">
+							La première page est une image complète. Un changement de texte se voit sous elle,
+							dans les détails, mais pas sur l'image{" "}
+							{studio
+								? ": importez-en une nouvelle si un nom, une date ou un lieu change."
+								: ": écrivez-nous si un nom, une date ou un lieu change, et nous la referons."}
+						</p>
+					)}
 					{modele && (
 						<p class="message">
 							Le modèle «&nbsp;{nomModele(e.modele)}&nbsp;» est prêt. Écrivez le nom, la date et le
@@ -328,7 +350,7 @@ export function Editeur({
 						</div>
 					</fieldset>
 
-					<fieldset class="ajout-photo">
+					<fieldset class="ajout-photo" hidden={!!studio || aCouverture(e)}>
 						<legend>Votre photo</legend>
 						{etatPhoto(e) ? (
 							<p>
@@ -552,8 +574,10 @@ export function Editeur({
 
 					<div class="pile">
 						<div class="actions">
-							<button class="bouton">Enregistrer</button>
-							<a href={modifier ? `/evenements/${e.code}` : "/evenements"}>Annuler</a>
+							<button class="bouton">
+								{studio ? "Enregistrer dans le brouillon" : "Enregistrer"}
+							</button>
+							<a href={studio ?? (modifier ? `/evenements/${e.code}` : "/evenements")}>Annuler</a>
 						</div>
 					</div>
 				</form>

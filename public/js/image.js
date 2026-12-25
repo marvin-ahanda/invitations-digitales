@@ -2,13 +2,14 @@
 const L = 1080,
 	H = 1920;
 
-const decor = (modele) =>
+const charger = (url) =>
 	new Promise((ok, non) => {
 		const im = new Image();
 		im.onload = () => ok(im);
-		im.onerror = () => non(new Error("Décor introuvable"));
-		im.src = `/decors/${modele}.webp`;
+		im.onerror = () => non(new Error("Image introuvable"));
+		im.src = url;
 	});
+const decor = (modele) => charger(`/decors/${modele}.webp`);
 
 function couper(ctx, texte, largeur) {
 	const lignes = [];
@@ -80,9 +81,43 @@ export async function peindre(dessin) {
 	return toile;
 }
 
+/** Le nom du site, sur ce qui n'est pas entièrement payé. */
+function marquer(ctx, texte) {
+	if (!texte) {
+		return;
+	}
+	const k = ctx.canvas.width / L;
+	ctx.save();
+	ctx.textAlign = "center";
+	ctx.textBaseline = "middle";
+	ctx.font = `600 ${31 * k}px system-ui, sans-serif`;
+	const l = ctx.measureText(texte).width + 56 * k,
+		h = 57 * k,
+		y0 = ctx.canvas.height - 26 * k - h;
+	ctx.fillStyle = "rgb(16 32 27 / 0.72)";
+	ctx.beginPath();
+	ctx.roundRect((ctx.canvas.width - l) / 2, y0, l, h, h / 2);
+	ctx.fill();
+	ctx.fillStyle = "#fff";
+	ctx.fillText(texte, ctx.canvas.width / 2, y0 + h / 2 + 2 * k);
+	ctx.restore();
+}
+
 export async function dessiner(carte) {
 	const d = JSON.parse(carte.dataset.image),
 		affiche = carte.querySelector("svg");
+	if (d.couverture) {
+		const im = await charger(d.couverture),
+			r = Math.min(1, 1440 / im.naturalWidth),
+			toile = Object.assign(document.createElement("canvas"), {
+				width: Math.round(im.naturalWidth * r),
+				height: Math.round(im.naturalHeight * r),
+			}),
+			ctx = toile.getContext("2d");
+		ctx.drawImage(im, 0, 0, toile.width, toile.height);
+		marquer(ctx, d.filigrane);
+		return { toile, entiere: true };
+	}
 	if (affiche) {
 		return { toile: await peindre(affiche), carre: d.carre };
 	}
@@ -143,18 +178,7 @@ export async function dessiner(carte) {
 		}
 		y += b.apres;
 	}
-	if (d.filigrane) {
-		ctx.font = "600 31px system-ui, sans-serif";
-		const l = ctx.measureText(d.filigrane).width + 56,
-			h = 57,
-			y0 = H - 26 - h;
-		ctx.fillStyle = "rgb(16 32 27 / 0.72)";
-		ctx.beginPath();
-		ctx.roundRect((L - l) / 2, y0, l, h, h / 2);
-		ctx.fill();
-		ctx.fillStyle = "#fff";
-		ctx.fillText(d.filigrane, L / 2, y0 + h / 2 + 2);
-	}
+	marquer(ctx, d.filigrane);
 	return { toile, carre: Math.min(Math.max((haut + bas - L) / 2, 0), H - L) };
 }
 
@@ -165,9 +189,22 @@ export const enJpeg = (toile, qualite) =>
 
 /** Le carré que montre WhatsApp : centré sur le texte, ou là où l'affiche est la plus belle. */
 export async function carre(carte) {
-	const { toile, carre: haut } = await dessiner(carte);
-	const c = Object.assign(document.createElement("canvas"), { width: 800, height: 800 });
-	c.getContext("2d").drawImage(toile, 0, haut, L, L, 0, 0, 800, 800);
+	const { toile, carre: haut, entiere } = await dessiner(carte);
+	const c = Object.assign(document.createElement("canvas"), { width: 800, height: 800 }),
+		ctx = c.getContext("2d");
+	if (entiere) {
+		// Où est le texte d'une image importée ? On ne sait pas : elle se montre entière, sur elle-même agrandie et floue.
+		const r = 800 / Math.min(toile.width, toile.height),
+			k = 800 / Math.max(toile.width, toile.height),
+			[l, h] = [toile.width * r, toile.height * r],
+			[x, y] = [toile.width * k, toile.height * k];
+		ctx.filter = "blur(26px) brightness(0.8)";
+		ctx.drawImage(toile, (800 - l) / 2, (800 - h) / 2, l, h);
+		ctx.filter = "none";
+		ctx.drawImage(toile, (800 - x) / 2, (800 - y) / 2, x, y);
+	} else {
+		ctx.drawImage(toile, 0, haut, L, L, 0, 0, 800, 800);
+	}
 	return enJpeg(c, 0.82);
 }
 

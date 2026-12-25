@@ -50,6 +50,18 @@ main:focus {
 	width: min(100vw, calc(100svh * 9 / 16));
 	min-width: min(100vw, 340px);
 }
+.scene .carte.couverture {
+	width: min(100vw, 620px, calc(100svh * var(--l) / var(--h)));
+}
+.pour-invite {
+	margin: 26px 20px 0;
+	font:
+		var(--graisse) 30px/1.15 var(--titre),
+		serif;
+	color: var(--accent);
+	text-align: center;
+	text-wrap: balance;
+}
 .suite {
 	width: min(560px, 100% - 40px);
 	margin: 0 auto;

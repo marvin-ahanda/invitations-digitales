@@ -81,31 +81,17 @@ invitations.get("/:code/apercu.jpg", async (c) => {
 	});
 });
 
-/** Le type d'une image posée par le propriétaire du site, lu dans ses premiers octets. Rien si c'est autre chose. */
-export const typeImage = (o: Uint8Array): string => {
-	const debutDe = String.fromCharCode(...o.subarray(0, 12));
-	return debutDe.startsWith("\u0089PNG")
-		? "image/png"
-		: /^RIFF[^]{4}WEBP$/.test(debutDe)
-			? "image/webp"
-			: "";
-};
-/** La photo du client, calque transparent posé entre le fond de l'affiche et ses textes. */
-invitations.get("/:code/photo.webp", async (c) => {
+/** La couverture importée, ou la photo du client posée entre le fond d'une affiche et ses textes. */
+invitations.get("/:code/image/:id", async (c) => {
 	const e = await env.DB.prepare(
-		"SELECT id, code, publie, donnees FROM evenements e JOIN photos ON evenement_id = e.id WHERE code = ?",
+		`SELECT e.id, code, publie, ${taille(c)} image FROM evenements e JOIN fichiers f ON f.id IN (couverture_id, calque_id)
+		WHERE code = ? AND f.id = ?`,
 	)
-		.bind(c.req.param("code"))
-		.first<Pick<Evenement, "id" | "code" | "publie"> & { donnees: string }>();
-	if (!e || !(await visible(c, e))) {
-		return c.notFound();
-	}
-	const o = Uint8Array.fromBase64(e.donnees);
-	return c.body(o, 200, {
-		"Content-Type": typeImage(o),
-		// L'adresse contient la version de la photo.
-		"Cache-Control": e.publie ? "public, max-age=31536000, immutable" : "private, no-store",
-	});
+		.bind(c.req.param("code"), c.req.param("id"))
+		.first<Pick<Evenement, "id" | "code" | "publie"> & { image: string }>();
+	return e && (await visible(c, e))
+		? servir(c, e.image, e.publie ? "public, max-age=31536000, immutable" : "private, no-store")
+		: c.notFound();
 });
 
 /** Une photo de la galerie. Publique si le carton est publié, la galerie montrée et le forfait payé. */

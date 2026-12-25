@@ -16,6 +16,7 @@ import {
 import type { Dossier } from "./commandes.ts";
 import {
 	bilan,
+	ETAPES_MANUELLES,
 	fcfa,
 	forfaits,
 	lireNombre,
@@ -23,7 +24,7 @@ import {
 	requeteForfaits,
 	TOUS_DROITS,
 } from "./forfaits.ts";
-import type { Forfait, Offre, Production, Transaction } from "./forfaits.ts";
+import type { Forfait, Offre, Transaction } from "./forfaits.ts";
 import { sansAccents } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
@@ -42,7 +43,7 @@ const CONDITIONS: Record<string, string> = {
 	a_confirmer:
 		"EXISTS (SELECT 1 FROM transactions WHERE commande_id = c.id AND statut = 'pending')",
 	solde: "c.prix > c.paye + c.rembourse",
-	montage: "c.production NOT IN ('', 'valide')",
+	montage: "c.production NOT IN ('received', 'published', 'completed')",
 	devis:
 		"c.devis IS NULL AND c.nombre_invites > c.capacite AND c.nombre_invites > (SELECT MAX(max_invites) FROM forfaits WHERE actif)",
 };
@@ -99,9 +100,7 @@ adminCommandes.get("/commandes/:id{[0-9]+}", async (c) => {
 		env.DB.prepare("SELECT id, prenom, email FROM utilisateurs WHERE id = ?").bind(
 			d.commande.utilisateur_id,
 		),
-		env.DB.prepare("SELECT code, titre, modele, photo_posee_le FROM evenements WHERE id = ?").bind(
-			d.commande.evenement_id,
-		),
+		env.DB.prepare("SELECT code, titre FROM evenements WHERE id = ?").bind(d.commande.evenement_id),
 	]);
 	return afficher(
 		c,
@@ -109,7 +108,6 @@ adminCommandes.get("/commandes/:id{[0-9]+}", async (c) => {
 			d={d}
 			client={(u.results[0] ?? null) as never}
 			evenement={(e.results[0] ?? null) as never}
-			origine={new URL(c.req.url).origin}
 		/>,
 	);
 });
@@ -141,17 +139,27 @@ adminCommandes.post("/commandes/:id{[0-9]+}/production", async (c) => {
 		f = (await c.req.parseBody()) as Formulaire,
 		etat = texte(f, "production"),
 		note = texte(f, "note").slice(0, 1000);
-	if (!d?.commande.evenement_id || !Object.hasOwn(PRODUCTION, etat)) {
+	if (!d?.commande.evenement_id) {
 		return c.notFound();
 	}
+	const studio = /^\/admin\/studio\/[a-z0-9]{10}$/.exec(texte(f, "suite"))?.[0],
+		finir = (phrase: string) => {
+			message(c, phrase);
+			return c.redirect(studio ?? `/admin/commandes/${d.commande.id}`, 303);
+		};
 	if (etat === d.commande.production) {
 		if (note) {
 			await noterCommande(d.commande.id, qui(c), "Note", PRODUCTION[etat], note).run();
 		}
-		return retour(c, d, note ? "Note enregistrée." : "L'étape n'a pas changé.");
+		return finir(note ? "Note enregistrée." : "L'étape n'a pas changé.");
 	}
-	await env.DB.batch(changerProduction(d.commande.id, etat as Production, qui(c), { note }));
-	return retour(c, d, `${PRODUCTION[etat as Production]}.`);
+	// Les autres étapes suivent les versions : envoi au client, réponse, publication.
+	const choisie = ETAPES_MANUELLES.find((x) => x === etat);
+	if (!choisie) {
+		return c.notFound();
+	}
+	await env.DB.batch(changerProduction(d.commande.id, choisie, qui(c), { note }));
+	return finir(`${PRODUCTION[choisie]}.`);
 });
 
 const transactionDe = (d: Dossier, f: Formulaire) =>

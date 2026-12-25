@@ -1,4 +1,6 @@
 /** Types des lignes de la base, règles métier et mise en forme. */
+import { peut } from "./forfaits.ts";
+
 export interface Utilisateur {
 	id: number;
 	email: string;
@@ -49,9 +51,9 @@ export interface Evenement {
 	publie: number;
 	modifie_le: number;
 	cherche: string;
-	/** La photo du client sur une affiche : quand elle a été demandée, puis posée. */
+	/** La photo du client sur une affiche : quand elle a été demandée, puis l'image posée. */
 	photo_demandee_le: number | null;
-	photo_posee_le: number | null;
+	calque_id: string | null;
 	/** Le modèle pour lequel elle a été cadrée. */
 	photo_modele: string;
 	/** Copie de sa commande : personnes permises dans la liste, et droits du forfait (src/forfaits.ts) en JSON. */
@@ -60,7 +62,39 @@ export interface Evenement {
 	/** La galerie : son titre, et si le client la montre à ses invités. */
 	galerie_titre: string;
 	galerie_active: number;
+	/** Une image complète à la place de la première page, et sa taille (« 1080x1920 »). */
+	couverture_id: string | null;
+	couverture_taille: string;
+	/** D'où viennent les images d'une version qui n'est pas publique. Sinon, l'adresse du carton. */
+	images?: string;
 }
+
+/** Ce que le client saisit dans le formulaire de son carton. */
+export const SAISIS = [
+	"type",
+	"nom_type",
+	"modele",
+	"ouverture",
+	"surtitre",
+	"titre",
+	"phrase",
+	"date",
+	"heure",
+	"fuseau",
+	"lieu",
+	"adresse",
+	"lien_carte",
+	"mot",
+	"tenue",
+	"couleurs",
+	"age",
+	"contact",
+	"limite_reponse",
+	"inscription_libre",
+	"indicatif",
+	"message_envoi",
+	"programme",
+] as const;
 
 export interface Invite {
 	id: number;
@@ -248,7 +282,7 @@ export const sansAccents = (s: string) =>
 	s.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase();
 
 /** Le type, ou le nom choisi par le client. */
-export const nomType = (e: Evenement) => e.nom_type || TYPES[e.type].nom;
+export const nomType = (e: Pick<Evenement, "type" | "nom_type">) => e.nom_type || TYPES[e.type].nom;
 /** Ligne ajoutée au carton d'un événement nommé par le client, sauf si le titre le dit déjà. */
 export const occasion = (e: Evenement) =>
 	e.nom_type && !sansAccents(e.titre).includes(sansAccents(e.nom_type)) ? e.nom_type : "";
@@ -264,7 +298,8 @@ export function ton(e: Evenement): string {
 	return DEUIL.test(nom) ? "hommage" : UNION.test(nom) ? "mariage" : e.type;
 }
 
-export const programme = (e: Evenement) => JSON.parse(e.programme) as Array<Etape>;
+export const programme = (e: Pick<Evenement, "programme">) =>
+	JSON.parse(e.programme) as Array<Etape>;
 
 // Pays où le 0 initial disparaît au format international (pas la Côte d'Ivoire, ni le Congo).
 const SANS_ZERO = new Set([
@@ -304,13 +339,17 @@ export const lienWhatsapp = (numero: string, texte: string) =>
 /** Où en est la photo du client : rien, demandée, posée, ou à replacer parce qu'il a changé de modèle. */
 export type EtatPhoto = "" | "demandee" | "posee" | "a_replacer";
 export function etatPhoto(
-	e: Pick<Evenement, "modele" | "photo_demandee_le" | "photo_posee_le" | "photo_modele">,
+	e: Pick<Evenement, "modele" | "photo_demandee_le" | "calque_id" | "photo_modele">,
 ): EtatPhoto {
-	if (e.photo_posee_le) {
+	if (e.calque_id) {
 		return e.photo_modele === e.modele ? "posee" : "a_replacer";
 	}
 	return e.photo_demandee_le ? "demandee" : "";
 }
+
+/** Une image complète remplace-t-elle la première page ? Seulement si le forfait la comprend. */
+export const aCouverture = (e: Pick<Evenement, "couverture_id" | "droits">) =>
+	!!e.couverture_id && peut(e, "photo");
 
 /** De quel événement parle un message : le propriétaire du site le retrouve par sa commande ou sa référence. */
 const rappel = (e: Evenement, commande: string) => [
@@ -326,7 +365,7 @@ export const messagePhoto = (e: Evenement, commande: string, modele: string, pho
 	[
 		etatPhoto(e) === "a_replacer"
 			? "Bonjour, j'ai changé de modèle. Pouvez-vous replacer ma photo sur mon carton d'invitation ?"
-			: e.photo_posee_le
+			: e.calque_id
 				? "Bonjour, je vous écris au sujet du montage de mon carton d'invitation :"
 				: `Bonjour, je vous envoie ${photos > 1 ? `mes photos (${photos} au maximum)` : "ma photo"} pour mon carton d'invitation :`,
 		"",
@@ -361,7 +400,7 @@ export const COULEURS: Record<string, { nom: string; teinte: string }> = {
 	noir: { nom: "Noir", teinte: "#161616" },
 };
 export const MAX_COULEURS = 4;
-export const couleursTheme = (e: Evenement) =>
+export const couleursTheme = (e: Pick<Evenement, "couleurs">) =>
 	e.couleurs.split(",").flatMap((c) => (Object.hasOwn(COULEURS, c) ? [COULEURS[c]] : []));
 
 /** Thèmes à toucher dans le formulaire. Les sobres restent proposés pour un hommage. */
@@ -400,7 +439,9 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		couleurs: "",
 		age: 0,
 		photo_demandee_le: null,
-		photo_posee_le: null,
+		calque_id: null,
+		couverture_id: null,
+		couverture_taille: "",
 		photo_modele: "",
 		capacite: 25,
 		droits: "[]",

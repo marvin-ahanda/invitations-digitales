@@ -192,8 +192,18 @@ export const FicheFichier = ({ f }: { f: Range }) => (
 				</form>
 				{f.code && (
 					<p>
-						Rattaché à <a href={`/admin/evenements/${f.code}`}>{f.titre}</a>.
+						Rattaché à <a href={`/admin/studio/${f.code}`}>{f.titre}</a>.
 					</p>
+				)}
+				{f.code && !f.archive_le && (
+					<form method="post" action={`/admin/studio/${f.code}/poser`} class="actions">
+						<button class="bouton second petit" name="couverture" value={f.id}>
+							Utiliser en couverture
+						</button>
+						<button class="bouton second petit" name="galerie" value={f.id}>
+							Ajouter à la galerie
+						</button>
+					</form>
 				)}
 				<form method="post" class="outils">
 					<button class="lien" name="suite" value={f.archive_le ? "ressortir" : "archiver"}>
@@ -202,7 +212,7 @@ export const FicheFichier = ({ f }: { f: Range }) => (
 				</form>
 				{f.usages ? (
 					<small>
-						Utilisé par {f.usages} carton{s(f.usages)} : il ne peut pas être supprimé, seulement
+						Un carton ou l'une de ses versions s'en sert : il ne peut pas être supprimé, seulement
 						archivé.
 					</small>
 				) : (

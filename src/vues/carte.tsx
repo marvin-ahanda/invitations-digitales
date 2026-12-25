@@ -2,7 +2,14 @@ import { env } from "cloudflare:workers";
 import { Affiche } from "../affiches/index.tsx";
 import { ContexteMarque } from "../affiches/pieces.tsx";
 import { peut } from "../forfaits.ts";
-import { dateLongue, etatPhoto, heureLongue, occasion } from "../modele.ts";
+import {
+	aCouverture,
+	dateLongue,
+	etatPhoto,
+	heureLongue,
+	occasion,
+	titreComplet,
+} from "../modele.ts";
 import type { Evenement } from "../modele.ts";
 import { AFFICHES, cleAffiche, imageFond, lireDecor, lireModele, tailleTitre } from "../themes.ts";
 
@@ -13,9 +20,10 @@ export const styleTheme = (modele: string) => {
 
 /** Longueur de chaque mot. */
 const mots = (titre: string) => titre.split(/\s+/).map((m) => m.length);
-/** Le calque de la photo du client, cadré par le propriétaire du site pour ce modèle. L'adresse change avec la photo. */
-const photoDe = (e: Evenement) =>
-	etatPhoto(e) === "posee" ? `/i/${e.code}/photo.webp?v=${e.photo_posee_le}` : undefined;
+/** L'adresse d'une image du carton. Elle change avec l'image. */
+const adresse = (e: Evenement, id: string) => `${e.images ?? `/i/${e.code}/image`}/${id}`;
+/** Le calque de la photo du client, cadré par le propriétaire du site pour ce modèle. */
+const photoDe = (e: Evenement) => (etatPhoto(e) === "posee" ? adresse(e, e.calque_id!) : undefined);
 
 /** Le carton. Toutes les tailles suivent sa largeur ; data-image sert à le dessiner en JPEG (public/js/image.js). */
 export function Carte({
@@ -31,6 +39,27 @@ export function Carte({
 	leger?: boolean;
 }) {
 	const cle = cleAffiche(e.modele);
+	if (aCouverture(e)) {
+		const [l, h] = e.couverture_taille.split("x").map(Number),
+			image = adresse(e, e.couverture_id!),
+			filigrane = peut(e, "sans_filigrane") ? "" : env.NOM_SITE,
+			petite = mini || leger;
+		return (
+			<article
+				class={petite ? "carte couverture petite" : "carte couverture"}
+				data-image={petite ? undefined : JSON.stringify({ couverture: image, filigrane })}
+				style={`${styleTheme(e.modele)};--l:${l};--h:${h}`}
+			>
+				<img
+					src={petite ? `${image}?mini` : image}
+					width={l}
+					height={h}
+					alt={`${titreComplet(e)}, ${dateLongue(e.date)}, ${heureLongue(e.heure)}, ${e.lieu}`}
+				/>
+				{filigrane && <p class="filigrane">{filigrane}</p>}
+			</article>
+		);
+	}
 	if (cle && leger) {
 		const taille = Math.min(17, 82 / (AFFICHES[cle].chasse * Math.max(7, ...mots(e.titre))));
 		return (
