@@ -69,6 +69,8 @@ export interface Evenement {
 	couverture_taille: string;
 	/** D'où viennent les images d'une version qui n'est pas publique. Sinon, l'adresse du carton. */
 	images?: string;
+	/** 1 : chaque invité présent lit sa table sur son carton. */
+	tables_visibles: number;
 }
 
 /** Ce que le client saisit dans le formulaire de son carton. */
@@ -444,6 +446,7 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		calque_id: null,
 		couverture_id: null,
 		couverture_taille: "",
+		tables_visibles: 1,
 		photo_modele: "",
 		capacite: 25,
 		droits: "[]",

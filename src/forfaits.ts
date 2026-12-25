@@ -8,7 +8,7 @@ export const DROITS = {
 	sans_filigrane: "Carton sans filigrane",
 	liste: "Liste des invités, avec un lien pour chacun",
 	rsvp: "Réponses des invités",
-	gestion_avancee: "Tables, filtres et relances",
+	gestion_avancee: "Plan de table, filtres et relances",
 	import_export: "Import et export de la liste",
 	suivi_rsvp: "Tableau de suivi des réponses",
 	qr_evenement: "QR code de l'événement",

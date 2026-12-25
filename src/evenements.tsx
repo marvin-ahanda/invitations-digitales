@@ -1,4 +1,6 @@
 /** Espace de l'organisateur : cartons, invités, envois et accueil le jour J. */
+import { changerPlan, lirePlan } from "./tables.tsx";
+import { PlanTables } from "./vues/tables.tsx";
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
@@ -659,6 +661,21 @@ evenements.post("/:code/invites/ajouter", async (c) => {
 		<FicheInvite e={e} valeurs={i} erreurs={erreurs} {...(trop ? { trop } : {})} />,
 		422,
 	);
+});
+
+evenements.get("/:code/tables", async (c) => {
+	const e = await monEvenement(c);
+	if (!e) {
+		return c.notFound();
+	}
+	return (
+		reserve(c, e, "gestion_avancee") ??
+		afficher(c, <PlanTables e={e} plan={await lirePlan(e.id)} />)
+	);
+});
+evenements.post("/:code/tables/:action{[a-z]+}", async (c) => {
+	const e = await monEvenement(c);
+	return e ? (reserve(c, e, "gestion_avancee") ?? (await changerPlan(c, e))) : c.notFound();
 });
 
 /** « 12 invités ajoutés. 2 doublons laissés de côté. » */

@@ -228,6 +228,11 @@ export function PageEvenement({
 					<button class="bouton second" type="button" data-telecharger>
 						Télécharger l'image
 					</button>
+					{liste && (
+						<a class="bouton second" href={`${base}/tables`}>
+							Plan de table
+						</a>
+					)}
 					<a class="bouton second" href={`${base}/auxiliaires`}>
 						Auxiliaires
 					</a>
@@ -367,6 +372,11 @@ export function PageEvenement({
 												</a>
 											)}
 										</>
+									)}
+									{st.total > 0 && avancee && (
+										<a class="bouton petit second" href={`${base}/tables`}>
+											Plan de table
+										</a>
 									)}
 									{st.total > 0 && peut(e, "entree") && (
 										<a class="bouton petit second" href={`${base}/entree`}>

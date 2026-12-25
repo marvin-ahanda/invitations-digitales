@@ -209,7 +209,7 @@ export function Carton({
 										<span class="fort">{i.nom}</span>
 										<br />
 										{i.presents} personne{i.presents > 1 ? "s" : ""}
-										{i.numero_table && <>, {i.numero_table}</>}
+										{!!e.tables_visibles && i.numero_table && <>, {i.numero_table}</>}
 									</p>
 									<p>
 										{peut(e, "qr_invites")
