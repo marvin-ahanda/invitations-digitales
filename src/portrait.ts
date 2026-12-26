@@ -5,13 +5,12 @@
 import { env } from "cloudflare:workers";
 import type { Context } from "hono";
 import { tropDEnvois } from "./comptes.tsx";
-import { EN_ATTENTE, lireEnvoi, preparer, PREMIERE, raison } from "./fichiers.ts";
-import type { Fichier } from "./fichiers.ts";
-import { effacerInutiles } from "./galerie.tsx";
+import { lireEnvoi, preparer, PREMIERE, raison } from "./fichiers.ts";
+import type { Qui } from "./galerie.tsx";
+import { nettoyer } from "./galerie.tsx";
 import type { Evenement } from "./modele.ts";
 import type { Env } from "./rendu.tsx";
 
-const JOUR = 86_400_000;
 /** Largeur de la silhouette : la même que dans public/js/portrait.js. */
 const LARGEUR = 540;
 
@@ -31,7 +30,6 @@ async function detourer(image: Uint8Array): Promise<ReadableStream<Uint8Array> |
 	}
 }
 
-type Qui = Pick<Fichier, "auteur" | "evenement_id"> & { utilisateur_id?: number };
 /**
  * Range une photo, ou la silhouette qu'en a tirée le navigateur. L'identifiant revient dans l'en-tête X-Fichier, et la
  * personne détourée dans le corps de la réponse.
@@ -43,17 +41,7 @@ export async function recevoirPortrait(c: Context<Env>, qui: Qui): Promise<Respo
 	try {
 		const { envoi, champs } = await lireEnvoi(c),
 			{ fichier, requete } = preparer(envoi, { ...qui, origine: "client", dossier: PREMIERE });
-		await env.DB.batch([
-			requete,
-			// Les photos essayées puis abandonnées ne s'accumulent pas.
-			qui.evenement_id === null
-				? env.DB.prepare(
-						`DELETE FROM fichiers WHERE utilisateur_id = ?1 AND evenement_id IS NULL AND (cree_le < ?2 OR id NOT IN
-						(SELECT id FROM fichiers WHERE utilisateur_id = ?1 AND evenement_id IS NULL
-							ORDER BY cree_le DESC, rowid DESC LIMIT ${EN_ATTENTE}))`,
-					).bind(qui.utilisateur_id ?? 0, Date.now() - JOUR)
-				: effacerInutiles(qui.evenement_id),
-		]);
+		await env.DB.batch([requete, nettoyer(qui)]);
 		const personne = champs.has("silhouette") ? null : await detourer(envoi.image);
 		c.header("X-Fichier", fichier.id);
 		return personne ? c.body(personne, 200, { "Content-Type": "image/webp" }) : c.body(null, 204);

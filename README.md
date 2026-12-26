@@ -6,7 +6,7 @@ Il fait tout lui-même : il choisit une photo, le site détache la personne du f
 
 Il peut confier son carton à des auxiliaires : chacun reçoit un lien personnel et gère le carton comme lui, sans compte ni mot de passe.
 
-Il ajoute jusqu'à quatre photos dans la galerie de son carton, dès le forfait Essentiel. Chaque carton se termine par la même question, « Serez-vous des nôtres ? », avec le nombre de personnes et un message.
+S'il le veut, il ajoute jusqu'à quatre photos dans la galerie, directement dans le même formulaire. Chaque carton se termine par la même question, « Serez-vous des nôtres ? », avec le nombre de personnes et un message.
 
 Le propriétaire du site garde un Studio pour les demandes particulières : il importe un montage, prépare une version, la fait valider par le client, puis la publie. Il peut aussi piloter l'administration avec Claude ou Grok.
 

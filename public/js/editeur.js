@@ -1,3 +1,4 @@
+import { installerGalerie } from "./galerie.js";
 import { ouvrir } from "./ouverture.js";
 import { installerPhoto } from "./photo.js";
 import { attendre, jouer, monter } from "./vitrine.js";
@@ -164,13 +165,16 @@ form.addEventListener("change", ({ target }) => {
 if (photo.posee()) {
 	void actualiserPages();
 }
+installerGalerie(form);
 
 // La photo est réservée aux forfaits payants : on montre le carton sans, puis avec elle, et le client décide.
 const offre = document.getElementById("offre");
 form.addEventListener("submit", async (ev) => {
-	if (form.querySelector("[data-occupe]")) {
+	const occupe = form.querySelector("[data-occupe]");
+	if (occupe) {
+		// Une photo part encore : on montre laquelle.
 		ev.preventDefault();
-		form.querySelector(".etat-photo").scrollIntoView({ block: "center" });
+		occupe.querySelector("[role=status]").scrollIntoView({ block: "center" });
 		return;
 	}
 	const recap = form.querySelector(".recap:not([hidden])"),

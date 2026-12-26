@@ -27,7 +27,16 @@ import { commencer, reprendre } from "./exemples.ts";
 import { servir, taille } from "./fichiers.ts";
 import { forfait } from "./forfait.tsx";
 import { enCours } from "./extras.ts";
-import { effacerInutiles, galerie } from "./galerie.tsx";
+import {
+	effacerInutiles,
+	galerie,
+	garderPhoto,
+	lirePlaces,
+	lireSaisie,
+	permises,
+	poserGalerie,
+} from "./galerie.tsx";
+import type { Saisie } from "./galerie.tsx";
 import { musiqueVideo } from "./musique-video.tsx";
 import {
 	bilan,
@@ -56,6 +65,7 @@ import {
 	TYPES,
 } from "./modele.ts";
 import type { Evenement, Invite, Ligne, Stats } from "./modele.ts";
+import { lireReglages } from "./reglages.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import {
@@ -121,7 +131,12 @@ const COMPTES = `SELECT COUNT(*) FROM evenements WHERE utilisateur_id = ? AND da
  * Crée l'événement et sa commande, si le compte n'en a pas déjà trop (contrôle et insertion en une requête).
  * Rend son code, null si le compte est plein, ou le carton qui existe déjà pour cet événement.
  */
-async function creer(c: C, e: Evenement, nombre: number): Promise<string | Semblable | null> {
+async function creer(
+	c: C,
+	e: Evenement,
+	nombre: number,
+	album: Saisie | null,
+): Promise<string | Semblable | null> {
 	const code = jeton(10),
 		pro = moi(c).formule === "pro";
 	const [r] = await db().batch([
@@ -140,6 +155,7 @@ async function creer(c: C, e: Evenement, nombre: number): Promise<string | Sembl
 			),
 		requeteCommande(code, nombre, pro),
 		rattacher(e, code),
+		...(album ? poserGalerie(code, album) : []),
 		...(pro ? [recopierDroits(code)] : []),
 	]);
 	if (!r.meta.changes) {
@@ -151,7 +167,8 @@ async function creer(c: C, e: Evenement, nombre: number): Promise<string | Sembl
 		avant = autres.find((x) => x.refus && x.id < id);
 	if (avant) {
 		await db().batch([
-			// Sa photo revient au compte : le formulaire, montré de nouveau, la propose encore.
+			// Ses photos reviennent au compte : le formulaire, montré de nouveau, les propose encore.
+			db().prepare("DELETE FROM galerie_photos WHERE evenement_id = ?").bind(id),
 			db()
 				.prepare(
 					"UPDATE fichiers SET evenement_id = NULL, utilisateur_id = ? WHERE evenement_id = ?",
@@ -239,6 +256,14 @@ evenements.post("/portrait", exigerCompte, (c) =>
 		utilisateur_id: moi(c).id,
 	}),
 );
+/** De même pour les photos de la galerie. */
+evenements.post("/galerie", exigerCompte, (c) =>
+	garderPhoto(c, {
+		auteur: moi(c).prenom,
+		evenement_id: null,
+		utilisateur_id: moi(c).id,
+	}),
+);
 evenements.post("/:code/portrait", async (c) => {
 	const e = await monEvenement(c);
 	return e ? recevoirPortrait(c, { auteur: acteur(e), evenement_id: e.id }) : c.notFound();
@@ -250,7 +275,8 @@ evenements.get("/images/:id", async (c) =>
 		await db()
 			.prepare(
 				`SELECT ${taille(c)} image FROM fichiers f WHERE id = ?1 AND (f.utilisateur_id = ?2 OR EXISTS (SELECT 1 FROM evenements
-				WHERE ${JE_GERE} AND (?1 IN (couverture_id, calque_id) OR (evenements.id = f.evenement_id AND f.origine = 'client'))))`,
+				WHERE ${JE_GERE} AND (?1 IN (couverture_id, calque_id)
+					OR ?1 IN (SELECT fichier_id FROM galerie_photos WHERE evenement_id = evenements.id) OR (evenements.id = f.evenement_id AND f.origine = 'client'))))`,
 			)
 			.bind(c.req.param("id"), ...cles(c).slice(1))
 			.first<string>("image"),
@@ -259,9 +285,9 @@ evenements.get("/images/:id", async (c) =>
 );
 
 evenements.get("/nouveau", exigerCompte, async (c) => {
-	const [aVenir, regles] = await db().batch([
-		db().prepare(`SELECT (${COMPTES}) n`).bind(moi(c).id, jour()),
-		requeteForfaits(),
+	const [[aVenir, regles], { photo_max: poidsMax }] = await Promise.all([
+		db().batch([db().prepare(`SELECT (${COMPTES}) n`).bind(moi(c).id, jour()), requeteForfaits()]),
+		lireReglages(),
 	]);
 	if ((aVenir.results[0] as { n: number }).n >= limites(moi(c).formule).evenements) {
 		return refusEvenement(c);
@@ -286,6 +312,7 @@ evenements.get("/nouveau", exigerCompte, async (c) => {
 			nombre={lireNombre(c.req.query("invites") ?? "") ?? undefined}
 			offert={moi(c).formule === "pro"}
 			reprise={source?.titre}
+			album={{ places: [], avant: "", poidsMax }}
 		/>,
 	);
 });
@@ -295,9 +322,18 @@ evenements.get("/:code/modifier", async (c) => {
 		e,
 		autres: [regles],
 	} = await lireGere(c, requeteForfaits());
-	return e
-		? afficher(c, <Editeur e={{ ...e, images: MES_IMAGES }} grille={forfaits(regles)} />)
-		: c.notFound();
+	if (!e) {
+		return c.notFound();
+	}
+	const [places, { photo_max: poidsMax }] = await Promise.all([lirePlaces(e.id), lireReglages()]);
+	return afficher(
+		c,
+		<Editeur
+			e={{ ...e, images: MES_IMAGES }}
+			grille={forfaits(regles)}
+			album={{ places, avant: places.join(), poidsMax }}
+		/>,
+	);
 });
 evenements.post("/:code/modifier", async (c) => {
 	const e = await monEvenement(c);
@@ -328,6 +364,18 @@ async function enregistrer(c: C, ancien: Gere | null) {
 		Object.assign(e, { portrait_id: null, silhouette_id: null, cadrage: "" });
 		erreurs["portrait"] = "Choisissez de nouveau votre photo : elle a attendu trop longtemps.";
 	}
+	const album = lireSaisie(f);
+	if (album) {
+		e.galerie_titre = album.titre;
+		if (album.places.some(Boolean)) {
+			const { places } = album;
+			album.places = await permises(places, c.var.utilisateur?.id ?? 0, ancien?.id);
+			if (album.places.join() !== places.join()) {
+				erreurs["galerie"] =
+					"Une photo de la galerie n'est plus disponible : ajoutez-la de nouveau, ou enregistrez sans elle.";
+			}
+		}
+	}
 	const offert = !ancien && moi(c).formule === "pro",
 		// Le client veut que ses invités voient sa photo, réservée aux forfaits payants.
 		veut = !!e.portrait_id && texte(f, "photo") === "1",
@@ -335,43 +383,38 @@ async function enregistrer(c: C, ancien: Gere | null) {
 	if (!nombre) {
 		erreurs["nombre"] = "Indiquez combien de personnes vous invitez, vous pourrez le changer.";
 	}
-	if (Object.keys(erreurs).length) {
+	/** Le formulaire revient tel que le client l'a rempli. */
+	const montrer = async (props: Partial<Parameters<typeof Editeur>[0]>, statut: 409 | 422) => {
+		const [grille, { photo_max: poidsMax }] = await Promise.all([lireGrille(), lireReglages()]);
 		return afficher(
 			c,
 			<Editeur
 				e={e}
-				grille={await lireGrille()}
+				grille={grille}
 				nombre={nombre ?? undefined}
 				offert={offert}
-				erreurs={erreurs}
+				album={album ? { ...album, poidsMax } : undefined}
+				{...props}
 			/>,
-			422,
+			statut,
 		);
+	};
+	if (Object.keys(erreurs).length) {
+		return montrer({ erreurs }, 422);
 	}
 	// À plusieurs, le dernier enregistrement effacerait sans le dire celui d'un autre : on prévient, puis on laisse choisir.
 	const autre = ancien?.equipe ? await modifiePar(ancien, e.modifie_le) : null;
 	if (ancien && autre !== null) {
 		e.modifie_le = ancien.modifie_le;
-		return afficher(
-			c,
-			<Editeur e={e} grille={await lireGrille()} autre={autre || ancien.createur} />,
-			409,
-		);
+		return montrer({ autre: autre || ancien.createur }, 409);
 	}
 	const compte = ancien?.utilisateur_id ?? moi(c).id;
 	const dejaPris = async (doublon: Semblable) => {
 		if (ancien) {
 			e.modifie_le = ancien.modifie_le;
 		}
-		return afficher(
-			c,
-			<Editeur
-				e={e}
-				grille={await lireGrille()}
-				nombre={nombre ?? undefined}
-				offert={offert}
-				doublon={{ ...doublon, ouvrir: doublon.memeCompte && !ancien?.auxiliaire_id }}
-			/>,
+		return montrer(
+			{ doublon: { ...doublon, ouvrir: doublon.memeCompte && !ancien?.auxiliaire_id } },
 			409,
 		);
 	};
@@ -407,15 +450,15 @@ async function enregistrer(c: C, ancien: Gere | null) {
 			.run();
 		if (!r.meta.changes) {
 			const date = `Limite atteinte : ${max} événements à venir sans forfait payé.`;
-			return afficher(c, <Editeur e={e} grille={await lireGrille()} erreurs={{ date }} />, 422);
+			return montrer({ erreurs: { date } }, 422);
 		}
 		await noterDoublons(e, compte, proches);
 		await noter(ancien, "carton", { le: e.modifie_le });
-		await effacerInutiles(e.id).run();
+		await db().batch([...(album ? poserGalerie(ancien.code, album) : []), effacerInutiles(e.id)]);
 	} else {
 		// La photo demande un forfait payant : le nombre d'invités monte au minimum du premier qui la comprend.
 		const premier = veut ? premierAvec(await lireGrille(), "photo") : null,
-			code = await creer(c, e, Math.max(nombre!, premier && !offert ? premier.min : 1));
+			code = await creer(c, e, Math.max(nombre!, premier && !offert ? premier.min : 1), album);
 		if (!code) {
 			return refusEvenement(c);
 		}

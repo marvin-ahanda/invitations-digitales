@@ -12,6 +12,8 @@ Le client la choisit en créant son carton, ou plus tard avec **Modifier le cart
 
 ## Galerie du client
 
+Elle se remplit dans le formulaire du carton, rubrique **La galerie photos** (facultatif) : jusqu'à quatre photos, leur ordre et un titre. À l'enregistrement, le carton a déjà sa galerie ; sans photo, il n'en a pas. Le client peut les choisir avant de payer : ses invités les voient une fois le forfait réglé.
+
 Page **Ma galerie photos** d'un carton (`/evenements/CODE/galerie`), à partir du forfait Essentiel, sans supplément.
 
 - Quatre places, avec un compteur. Le client ajoute, remplace, regarde, déplace et supprime. L'ordre se change en glissant ou avec les flèches.

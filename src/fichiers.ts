@@ -30,7 +30,9 @@ export const ESPACE = 500_000_000;
 const POIDS_MINI = 120_000;
 /** Dossier des photos de première page : celle qu'un formulaire ouvert n'a pas encore enregistrée ne s'efface pas. */
 export const PREMIERE = "premiere";
-/** Au-delà, les plus anciennes de ces photos en attente s'effacent : cinq essais, chacun avec sa silhouette. */
+/** Dossier des photos de galerie choisies dans le formulaire, jusqu'à son enregistrement. */
+export const GALERIE = "galerie";
+/** Au-delà, les plus anciennes photos en attente d'un dossier s'effacent : cinq essais, chacun avec sa silhouette. */
 export const EN_ATTENTE = 10;
 
 export interface Envoi {

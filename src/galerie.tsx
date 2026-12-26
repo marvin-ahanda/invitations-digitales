@@ -7,6 +7,7 @@ import type { Gere } from "./acces.ts";
 import { tropDEnvois } from "./comptes.tsx";
 import {
 	EN_ATTENTE,
+	GALERIE,
 	lireEnvoi,
 	preparer,
 	PREMIERE,
@@ -15,7 +16,7 @@ import {
 	servir,
 	taille,
 } from "./fichiers.ts";
-import type { Envoi } from "./fichiers.ts";
+import type { Envoi, Fichier } from "./fichiers.ts";
 import { DROITS, peut } from "./forfaits.ts";
 import { lireReglages } from "./reglages.ts";
 import { afficher, message } from "./rendu.tsx";
@@ -25,6 +26,7 @@ import type { Formulaire } from "./saisie.ts";
 import { PageGalerie } from "./vues/galerie.tsx";
 
 type C = Context<Env>;
+const JOUR = 86_400_000;
 
 export const PLACES = 4;
 export const TITRE_GALERIE = "Notre galerie";
@@ -78,30 +80,120 @@ export async function lirePlaces(evenement: number): Promise<Places> {
 	return p;
 }
 /**
- * Écrit les quatre places d'un coup. La base ne garde que des fichiers rattachés à ce carton, et rien si le forfait
- * ne comprend pas la galerie : la règle tient même si l'appelant l'a oubliée.
+ * Écrit les quatre places d'un coup. La base ne garde que des fichiers rattachés à ce carton. Le client peut les choisir
+ * avant de payer : ses invités, eux, ne les voient qu'avec un forfait qui comprend la galerie (src/public.tsx).
  */
 export const ecrirePlaces = (evenement: number, p: Places) => [
 	env.DB.prepare("DELETE FROM galerie_photos WHERE evenement_id = ?").bind(evenement),
 	env.DB.prepare(
 		`INSERT INTO galerie_photos (evenement_id, position, fichier_id) SELECT ?1, key + 1, value FROM json_each(?2)
-		WHERE value IS NOT NULL AND value IN (SELECT id FROM fichiers WHERE evenement_id = ?1)
-		AND EXISTS (SELECT 1 FROM evenements WHERE id = ?1 AND instr(droits, '"galerie"'))`,
+		WHERE value IS NOT NULL AND value IN (SELECT id FROM fichiers WHERE evenement_id = ?1)`,
 	).bind(evenement, JSON.stringify(p)),
 ];
 /**
  * Efface pour de bon les photos du client qui ne servent plus : ni sur le carton, ni dans une version gardée. Les dernières
- * photos de première page attendent un jour, dans un formulaire peut-être encore ouvert.
+ * choisies dans le formulaire attendent un jour : il est peut-être encore ouvert.
  */
 export const effacerInutiles = (evenement: number) =>
 	env.DB.prepare(
 		`DELETE FROM fichiers WHERE evenement_id = ?1 AND origine = 'client'
 		AND id NOT IN (SELECT fichier_id FROM galerie_photos WHERE evenement_id = ?1)
 		AND NOT EXISTS (SELECT 1 FROM evenements WHERE id = ?1 AND fichiers.id IN (portrait_id, silhouette_id))
-		AND (dossier <> '${PREMIERE}' OR cree_le < ?2 OR id NOT IN (SELECT id FROM fichiers
-			WHERE evenement_id = ?1 AND dossier = '${PREMIERE}' ORDER BY cree_le DESC, rowid DESC LIMIT ${EN_ATTENTE}))
+		AND (dossier NOT IN ('${PREMIERE}', '${GALERIE}') OR cree_le < ?2 OR id NOT IN (SELECT x.id FROM fichiers x
+			WHERE x.evenement_id = ?1 AND x.dossier = fichiers.dossier ORDER BY x.cree_le DESC, x.rowid DESC LIMIT ${EN_ATTENTE}))
 		AND NOT EXISTS (SELECT 1 FROM versions WHERE evenement_id = ?1 AND (instr(contenu, fichiers.id) OR instr(etapes, fichiers.id)))`,
-	).bind(evenement, Date.now() - 86_400_000);
+	).bind(evenement, Date.now() - JOUR);
+
+/** À qui va une photo du formulaire : au carton, ou au compte tant que le carton n'existe pas. */
+export type Qui = Pick<Fichier, "auteur" | "evenement_id"> & { utilisateur_id?: number };
+/** Les photos essayées puis abandonnées ne s'accumulent pas. */
+export const nettoyer = (qui: Qui) =>
+	qui.evenement_id === null
+		? env.DB.prepare(
+				`DELETE FROM fichiers WHERE utilisateur_id = ?1 AND evenement_id IS NULL AND (cree_le < ?2 OR id NOT IN
+				(SELECT x.id FROM fichiers x WHERE x.utilisateur_id = ?1 AND x.evenement_id IS NULL
+					AND x.dossier = fichiers.dossier ORDER BY x.cree_le DESC, x.rowid DESC LIMIT ${EN_ATTENTE}))`,
+			).bind(qui.utilisateur_id ?? 0, Date.now() - JOUR)
+		: effacerInutiles(qui.evenement_id);
+
+// ---------- La galerie dans le formulaire du carton ----------
+
+/** Range une photo choisie dans le formulaire. Elle rejoint la galerie quand il est enregistré. */
+export async function garderPhoto(c: C, qui: Qui): Promise<Response> {
+	if (await tropDEnvois(c)) {
+		return c.text("Trop d'envois. Patientez une minute.", 429);
+	}
+	try {
+		const { envoi } = await lireEnvoi(c),
+			{ fichier, requete } = preparer(envoi, { ...qui, origine: "client", dossier: GALERIE });
+		await env.DB.batch([requete, nettoyer(qui)]);
+		return c.json({ id: fichier.id });
+	} catch (error) {
+		return c.text(raison(error), 422);
+	}
+}
+
+/** Ce que le formulaire dit de la galerie. */
+export interface Saisie {
+	places: Places;
+	/** Les places quand le formulaire s'est ouvert : identiques, on ne touche à rien. */
+	avant: string;
+	titre: string;
+}
+/** Rien si ce formulaire ne montre pas la galerie, comme celui du Studio. */
+export function lireSaisie(f: Formulaire): Saisie | null {
+	if (f["galerie"] === undefined) {
+		return null;
+	}
+	const ids = texte(f, "galerie").split(",");
+	return {
+		places: Array.from({ length: PLACES }, (_, n) =>
+			/^[a-z0-9]{16}$/.test(ids[n] ?? "") && ids.indexOf(ids[n]) === n ? ids[n] : null,
+		),
+		avant: texte(f, "galerie_avant"),
+		titre: texte(f, "galerie_titre").slice(0, MAX_TITRE) || TITRE_GALERIE,
+	};
+}
+/** Seules restent les photos envoyées par cette personne pour ce carton, ou déjà dans sa galerie. */
+export async function permises(p: Places, utilisateur: number, evenement = 0): Promise<Places> {
+	const { results } = await env.DB.prepare(
+			`SELECT id FROM fichiers WHERE id IN (SELECT value FROM json_each(?1))
+			AND ((evenement_id = ?3 AND (origine = 'client' OR id IN (SELECT fichier_id FROM galerie_photos WHERE evenement_id = ?3)))
+				OR (evenement_id IS NULL AND origine = 'client' AND utilisateur_id = ?2))`,
+		)
+			.bind(JSON.stringify(p), utilisateur, evenement)
+			.all<{ id: string }>(),
+		ids = new Set(results.map((x) => x.id));
+	return p.map((id) => (id && ids.has(id) ? id : null));
+}
+/**
+ * Les photos deviennent la galerie du carton, montrée aux invités. Sans photo, il n'y a pas de galerie. Quand rien n'a
+ * bougé, seul le titre suit : une galerie que le client avait cachée le reste.
+ */
+export const poserGalerie = (code: string, { places, avant, titre }: Saisie) => {
+	if (places.join() === avant) {
+		return [
+			env.DB.prepare("UPDATE evenements SET galerie_titre = ? WHERE code = ?").bind(titre, code),
+		];
+	}
+	const E = "(SELECT id FROM evenements WHERE code = ?1)",
+		ids = JSON.stringify(places);
+	return [
+		env.DB.prepare(
+			`UPDATE fichiers SET evenement_id = ${E}, utilisateur_id = NULL, dossier = iif(dossier = '${GALERIE}', '', dossier)
+			WHERE id IN (SELECT value FROM json_each(?2)) AND (evenement_id IS NULL OR evenement_id = ${E})
+			AND EXISTS ${E}`,
+		).bind(code, ids),
+		env.DB.prepare(`DELETE FROM galerie_photos WHERE evenement_id = ${E}`).bind(code),
+		env.DB.prepare(
+			`INSERT INTO galerie_photos (evenement_id, position, fichier_id) SELECT f.evenement_id, key + 1, f.id
+			FROM json_each(?2) JOIN fichiers f ON f.id = value WHERE f.evenement_id = ${E}`,
+		).bind(code, ids),
+		env.DB.prepare(
+			"UPDATE evenements SET galerie_titre = ?2, galerie_active = ?3 WHERE code = ?1",
+		).bind(code, titre, places.some(Boolean) ? 1 : 0),
+	];
+};
 
 export const galerie = new Hono<Env>();
 
@@ -122,6 +214,12 @@ const avec = (suite: (c: C, e: Gere) => Promise<Response>) => async (c: C) => {
 	message(c, `« ${DROITS.galerie} » n'est pas compris dans votre forfait actuel.`, true);
 	return c.redirect(`/evenements/${e.code}/forfait`, 303);
 };
+
+/** Une photo choisie dans le formulaire de ce carton, quel que soit son forfait. */
+galerie.post("/attente", async (c) => {
+	const e = await monEvenement(c);
+	return e ? garderPhoto(c, { auteur: acteur(e), evenement_id: e.id }) : c.notFound();
+});
 
 galerie.get(
 	"/",

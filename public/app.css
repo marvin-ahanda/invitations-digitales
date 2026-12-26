@@ -1563,9 +1563,12 @@ h1 + p {
 	-webkit-touch-callout: none;
 }
 .mes-photos li > a {
+	position: relative;
 	cursor: grab;
 }
 .mes-photos img {
+	position: absolute;
+	inset: 0;
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
@@ -1700,6 +1703,39 @@ h1 + p {
 	.gestes {
 		grid-template-columns: 38px minmax(0, 1fr) 38px;
 	}
+}
+
+/* La galerie dans le formulaire du carton : des places plus petites, le formulaire reste court. */
+.choix-galerie legend small {
+	margin-left: 8px;
+	color: var(--gris);
+	font-size: 14px;
+	font-weight: 500;
+}
+.choix-galerie .mes-photos {
+	margin-top: 18px;
+}
+.choix-galerie ol {
+	gap: 12px;
+}
+.choix-galerie .libre {
+	font-size: 15px;
+	line-height: 1.3;
+}
+.choix-galerie .gestes {
+	grid-template-columns: 1fr 1fr;
+	grid-template-areas: "b b" "d d" "a c";
+}
+.choix-galerie .gestes :is(button, label) {
+	min-height: 40px;
+}
+.choix-galerie .etat-envoi:empty,
+.choix-galerie .mes-photos:not(:has(.pleine)) .titre-galerie {
+	display: none;
+}
+.titre-galerie {
+	max-width: 420px;
+	margin-top: 4px;
 }
 
 /* Bibliothèque de l'administration */

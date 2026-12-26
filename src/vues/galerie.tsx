@@ -1,8 +1,67 @@
 /** La galerie : les quatre places à remplir, et la rubrique que découvrent les invités. */
+import type { Child } from "hono/jsx";
 import type { Gere } from "../acces.ts";
+import { MES_IMAGES } from "../modele.ts";
 import type { Evenement } from "../modele.ts";
 import type { Style } from "../style.ts";
 import { Champ, Page } from "./page.tsx";
+
+const Fleche = ({ sens, n }: { sens: 1 | -1; n: number }) => (
+	<button
+		type="button"
+		data-sens={sens}
+		aria-label={`${sens < 0 ? "Avancer" : "Reculer"} la photo ${n}`}
+	>
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d={sens < 0 ? "M14.5 6 8.5 12l6 6" : "m9.5 6 6 6-6 6"} />
+		</svg>
+	</button>
+);
+const ChoixFichier = ({ multiple }: { multiple?: boolean }) => (
+	<input type="file" accept="image/jpeg,image/png,image/webp" multiple={multiple} />
+);
+/** Une place prise. children : de quoi retirer la photo. */
+const Prise = ({
+	adresse,
+	n,
+	children,
+}: {
+	adresse?: string | undefined;
+	n: number;
+	children: Child;
+}) => (
+	<>
+		<a href={adresse} target="_blank" rel="noreferrer" aria-label={`Voir la photo ${n}`}>
+			<img src={adresse && `${adresse}?mini`} alt={`Photo ${n}`} draggable={false} />
+		</a>
+		<div class="gestes">
+			<Fleche sens={-1} n={n} />
+			<label>
+				Remplacer
+				<ChoixFichier />
+			</label>
+			{children}
+			<Fleche sens={1} n={n} />
+		</div>
+	</>
+);
+const Libre = () => (
+	<label class="libre">
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M12 5v14M5 12h14" />
+		</svg>
+		Ajouter une photo
+		<ChoixFichier multiple />
+	</label>
+);
+const Compteur = ({ places }: { places: Array<string | null> }) => (
+	<p class="compteur" aria-live="polite">
+		<b>
+			{places.filter(Boolean).length}/{places.length}
+		</b>{" "}
+		photos
+	</p>
+);
 
 /** Les quatre places. Le navigateur envoie, déplace et remplace (public/js/cadres.js). */
 export const Cadres = ({
@@ -18,65 +77,119 @@ export const Cadres = ({
 	places: Array<string | null>;
 	/** Taille permise pour une image choisie, en Mo. */
 	poidsMax: number;
-}) => {
-	const n = places.filter(Boolean).length;
+}) => (
+	<div class="mes-photos" data-cadres={base} data-max={poidsMax}>
+		<Compteur places={places} />
+		<ol>
+			{places.map((id, i) => (
+				<li data-photo={id ?? ""} class={id ? "pleine" : undefined}>
+					{id ? (
+						<Prise adresse={`${images}/${id}`} n={i + 1}>
+							<form method="post" action={`${base}/retirer`}>
+								<button name="photo" value={id}>
+									Supprimer
+								</button>
+							</form>
+						</Prise>
+					) : (
+						<Libre />
+					)}
+				</li>
+			))}
+		</ol>
+		<p class="etat-envoi" role="status" />
+		<noscript>
+			<p class="message erreur">Activez JavaScript pour ajouter des photos.</p>
+		</noscript>
+	</div>
+);
+
+/** Ce que le formulaire du carton sait de la galerie. */
+export interface AlbumSaisi {
+	places: Array<string | null>;
+	/** Les places à l'ouverture du formulaire. */
+	avant: string;
+	poidsMax: number;
+}
+const Retirer = () => (
+	<button type="button" data-enlever>
+		Retirer
+	</button>
+);
+/**
+ * La galerie dans le formulaire du carton. Chaque photo part aussitôt choisie ; elle rejoint le carton quand le client
+ * l'enregistre (public/js/galerie.js). Sans photo, le carton n'a pas de galerie.
+ */
+export function ChoixGalerie({
+	album,
+	envoi,
+	titre,
+	comprise,
+	erreur,
+}: {
+	album: AlbumSaisi;
+	/** Où le navigateur envoie chaque photo. */
+	envoi: string;
+	titre: string;
+	/** Le forfait la comprend déjà. */
+	comprise: boolean;
+	erreur?: string | undefined;
+}) {
+	const places = Array.from({ length: 4 }, (_, n) => album.places[n] ?? null);
 	return (
-		<div class="mes-photos" data-cadres={base} data-max={poidsMax}>
-			<p class="compteur" aria-live="polite">
-				<b>
-					{n}/{places.length}
-				</b>{" "}
-				photos
+		<fieldset class="choix-galerie" id="galerie">
+			<legend>
+				La galerie photos <small>Facultatif</small>
+			</legend>
+			<p>
+				Jusqu'à quatre autres photos, que vos invités découvrent sous le carton. Sans photo ici, le
+				carton n'a pas de galerie.
 			</p>
-			<ol>
-				{places.map((id, i) => (
-					<li data-photo={id ?? ""} class={id ? "pleine" : undefined}>
-						{id ? (
-							<>
-								<a href={`${images}/${id}`} target="_blank" aria-label={`Voir la photo ${i + 1}`}>
-									<img src={`${images}/${id}?mini`} alt={`Photo ${i + 1}`} draggable={false} />
-								</a>
-								<div class="gestes">
-									<button type="button" data-sens="-1" aria-label={`Avancer la photo ${i + 1}`}>
-										<svg viewBox="0 0 24 24" aria-hidden="true">
-											<path d="M14.5 6 8.5 12l6 6" />
-										</svg>
-									</button>
-									<label>
-										Remplacer
-										<input type="file" accept="image/jpeg,image/png,image/webp" />
-									</label>
-									<form method="post" action={`${base}/retirer`}>
-										<button name="photo" value={id}>
-											Supprimer
-										</button>
-									</form>
-									<button type="button" data-sens="1" aria-label={`Reculer la photo ${i + 1}`}>
-										<svg viewBox="0 0 24 24" aria-hidden="true">
-											<path d="m9.5 6 6 6-6 6" />
-										</svg>
-									</button>
-								</div>
-							</>
-						) : (
-							<label class="libre">
-								<svg viewBox="0 0 24 24" aria-hidden="true">
-									<path d="M12 5v14M5 12h14" />
-								</svg>
-								Ajouter une photo
-								<input type="file" accept="image/jpeg,image/png,image/webp" multiple />
-							</label>
-						)}
-					</li>
-				))}
-			</ol>
-			<p class="etat-envoi" role="status" />
-			<noscript>
-				<p class="message erreur">Activez JavaScript pour ajouter des photos.</p>
-			</noscript>
-		</div>
+			<div class="mes-photos" data-galerie={envoi} data-max={album.poidsMax}>
+				<input type="hidden" name="galerie" value={places.join()} autocomplete="off" />
+				<input type="hidden" name="galerie_avant" value={album.avant} />
+				<ol>
+					{places.map((id, i) => (
+						<li data-photo={id ?? ""} class={id ? "pleine" : undefined}>
+							{id ? (
+								<Prise adresse={`${MES_IMAGES}/${id}`} n={i + 1}>
+									<Retirer />
+								</Prise>
+							) : (
+								<Libre />
+							)}
+						</li>
+					))}
+				</ol>
+				<p class="etat-envoi" role="status">
+					{erreur && <span class="erreur-champ">{erreur}</span>}
+				</p>
+				<template data-place="pleine">
+					<Prise n={0}>
+						<Retirer />
+					</Prise>
+				</template>
+				<template data-place="libre">
+					<Libre />
+				</template>
+				<div class="titre-galerie">
+					<Champ
+						nom="galerie_titre"
+						label="Titre de la galerie"
+						value={titre}
+						maxlength={60}
+						placeholder="Notre galerie"
+					/>
+				</div>
+			</div>
+			{!comprise && (
+				<p class="conseil-photo">
+					La galerie est comprise dans tous les forfaits payants, sans supplément.
+				</p>
+			)}
+		</fieldset>
 	);
-};
+}
 
 export const PageGalerie = ({
 	e,

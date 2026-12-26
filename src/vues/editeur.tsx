@@ -26,6 +26,8 @@ import type { Style } from "../style.ts";
 import { clePremiere, CONSEILS, MODELES, PREMIERES } from "../themes.ts";
 import { Carte } from "./carte.tsx";
 import { ChoixForfait } from "./forfait.tsx";
+import { ChoixGalerie } from "./galerie.tsx";
+import type { AlbumSaisi } from "./galerie.tsx";
 import { Ecritures, MesCouleurs, Palettes } from "./habits.tsx";
 import { Champ, Page } from "./page.tsx";
 import { BoutonPhoto, ChoixPhoto, FenetrePhoto, PhotoGardee } from "./photo.tsx";
@@ -291,6 +293,7 @@ export function Editeur({
 	studio,
 	doublon,
 	reprise,
+	album,
 }: {
 	e: Evenement;
 	grille: Array<Forfait>;
@@ -307,6 +310,8 @@ export function Editeur({
 	doublon?: Semblable & { ouvrir: boolean };
 	/** Titre du carton dont celui-ci reprend le style. */
 	reprise?: string | undefined;
+	/** La galerie. Le Studio la règle sur sa propre page. */
+	album?: AlbumSaisi | undefined;
 }) {
 	const etapes = programme(e),
 		modifier = !!e.code,
@@ -412,6 +417,15 @@ export function Editeur({
 							<input type="hidden" name="modele" value={e.modele} />
 							<PhotoGardee e={e} />
 						</>
+					)}
+					{album && (
+						<ChoixGalerie
+							album={album}
+							envoi={modifier ? `${adresse}/galerie/attente` : `${adresse}/galerie`}
+							titre={e.galerie_titre}
+							comprise={offert || peut(e, "galerie")}
+							erreur={erreurs["galerie"]}
+						/>
 					)}
 
 					<fieldset class="grille">

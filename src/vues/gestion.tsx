@@ -270,7 +270,7 @@ export function PageEvenement({
 					<a class="bouton second" href={`${base}/style`}>
 						Personnaliser le style
 					</a>
-					<a class="bouton second" href={`${base}/galerie`}>
+					<a class="bouton second" href={`${base}/${peut(e, "galerie") ? "" : "modifier#"}galerie`}>
 						Ma galerie photos
 					</a>
 					<a class="bouton second" href={`${base}/musique-video`}>
