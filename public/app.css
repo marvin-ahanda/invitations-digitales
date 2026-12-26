@@ -3942,7 +3942,7 @@ p.attente {
 	cursor: pointer;
 	font-weight: 600;
 }
-.commandee details form {
+:is(.commandee, .commande aside) details form {
 	margin-top: 16px;
 }
 .deroule ol {
