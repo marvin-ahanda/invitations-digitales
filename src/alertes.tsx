@@ -7,7 +7,7 @@ import { empreinteSession, exigerAcces, tropDEnvois } from "./comptes.tsx";
 import { envoiActif, envoyerCourriel } from "./courriel.ts";
 import type { Evenement, Invite } from "./modele.ts";
 import { clePublique, lireAbonnement, pousser } from "./push.ts";
-import type { Abonnement } from "./push.ts";
+import type { Abonnement, Avis } from "./push.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { texte } from "./saisie.ts";
@@ -80,6 +80,24 @@ export async function alerter(
 					.filter(Boolean)
 					.join("\n\n"),
 			),
+	]);
+}
+
+/** Prévient le propriétaire du site : sur ses appareils, et par e-mail s'il l'a demandé. */
+export async function prevenirProprietaire(avis: Avis, origine: string): Promise<void> {
+	const [appareils, comptes] = await env.DB.batch([
+		env.DB.prepare(
+			`SELECT endpoint, p256dh, auth FROM abonnements WHERE session IN (SELECT empreinte FROM sessions
+			WHERE utilisateur_id IN (SELECT id FROM utilisateurs WHERE admin = 1) AND expire_le > ?)
+			ORDER BY cree_le DESC LIMIT ${MAX_APPAREILS}`,
+		).bind(Date.now()),
+		env.DB.prepare("SELECT email FROM utilisateurs WHERE admin = 1 AND alertes_courriel = 1"),
+	]);
+	await Promise.all([
+		pousser(appareils.results as unknown as Array<Abonnement>, avis, origine),
+		...(comptes.results as Array<{ email: string }>).map(({ email }) =>
+			envoyerCourriel(email, avis.titre, `${avis.texte}\n\n${origine}${avis.url}`),
+		),
 	]);
 }
 

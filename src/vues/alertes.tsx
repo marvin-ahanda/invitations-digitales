@@ -17,8 +17,15 @@ export interface LigneAlerte {
 }
 
 /** Vide sans JavaScript : le navigateur seul sait ce que cet appareil permet. */
-export const Activer = ({ compact = false }: { compact?: boolean }) => (
-	<div class="etat alertes" data-alertes={compact ? "compact" : "complet"} hidden>
+export const Activer = ({
+	compact = false,
+	pour = "reponses",
+}: {
+	compact?: boolean;
+	/** Les commandes : pour le propriétaire du site. */
+	pour?: "reponses" | "commandes";
+}) => (
+	<div class="etat alertes" data-alertes={compact ? "compact" : "complet"} data-pour={pour} hidden>
 		<p role="status" />
 		<div />
 	</div>

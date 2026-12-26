@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { lireAbonnement } from "../src/push.ts";
-import { evenement, creer, inviter, Navigateur, organisateur } from "./outils.ts";
+import { evenement, creer, inviter, Navigateur, organisateur, proprietaire } from "./outils.ts";
 
 const b64 = (o: ArrayBuffer | Uint8Array) =>
 	new Uint8Array(o).toBase64({ alphabet: "base64url", omitPadding: true });
@@ -232,6 +232,33 @@ describe("notification sur le téléphone", () => {
 			expect(lireAbonnement({ ...bon, endpoint }), endpoint).toBeNull();
 		}
 		expect(lireAbonnement({ ...bon, auth: "é" })).toBeNull();
+	});
+});
+
+describe("commande de musique ou de vidéo", () => {
+	it("prévient le propriétaire du site, et lui seul", async () => {
+		const n = await organisateur(),
+			code = await creer(n, { titre: "Awa & Paul" }),
+			p = await proprietaire(),
+			sien = new Telephone(),
+			client = new Telephone();
+		await sien.activer(p);
+		await client.activer(n);
+		await n.envoyer(`/evenements/${code}/musique-video`, {
+			"genre[]": ["musique", "video"],
+			musique_souhaits: "Leur rencontre",
+			telephone: "677001122",
+		});
+		await attendre(1);
+		await silence(1);
+		expect(envois[0].url).toBe(sien.endpoint);
+		expect(await sien.lire(envois[0].corps)).toMatchObject({
+			titre: "Commande : musique personnalisée et invitation en vidéo",
+			texte: "Awa & Paul. Prix à fixer.",
+			url: "/admin/musique-video",
+		});
+		// La cloche du propriétaire compte les réponses d'invités, pas les commandes.
+		expect(await p.lire("/admin/musique-video")).toContain('data-pour="commandes"');
 	});
 });
 

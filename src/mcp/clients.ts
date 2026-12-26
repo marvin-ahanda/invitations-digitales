@@ -2,7 +2,8 @@
 import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { chercherCommandes } from "../admin-commandes.tsx";
-import { messagePret, whatsappPret } from "../avis.ts";
+import { lireExtra } from "../admin-extras.tsx";
+import { messagePret, messagesExtra, whatsappPret } from "../avis.ts";
 import {
 	changerNombre,
 	changerProduction,
@@ -13,9 +14,23 @@ import {
 	rembourserPartie,
 } from "../commandes.ts";
 import type { Dossier } from "../commandes.ts";
+import {
+	annonceDe,
+	annulerExtra,
+	avancerExtra,
+	fixerPrix,
+	listerExtras,
+	MAX_PRIX,
+	paiementAttendu,
+	PRIX_REFUSE,
+	recevoirExtra,
+	rembourserExtra,
+} from "../commandes-extras.ts";
 import { noterClient, ouvrirAcces } from "../comptes.tsx";
 import { lireDoublons, trancherDoublon } from "../doublons.ts";
 import type { LigneDoublon } from "../doublons.ts";
+import { ETAPES, GENRES, nommer, nomTransaction, somme, TOUS_GENRES } from "../extras.ts";
+import type { Extra, Genre, Ventes } from "../extras.ts";
 import { Refus } from "../fichiers.ts";
 import {
 	bilan,
@@ -30,7 +45,7 @@ import {
 	requeteForfaits,
 } from "../forfaits.ts";
 import type { Forfait, Paiement, Production } from "../forfaits.ts";
-import { sansAccents, TYPES } from "../modele.ts";
+import { lienWhatsapp, numeroWhatsapp, sansAccents, TYPES } from "../modele.ts";
 import { ecrireReglages, lireReglages } from "../reglages.ts";
 import {
 	atelierDe,
@@ -82,7 +97,7 @@ const historique = (lignes: Dossier["historique"]) =>
 const transactions = (d: Dossier) =>
 	d.transactions.map((t) => ({
 		transaction_id: t.id,
-		kind: NATURES[t.nature],
+		kind: nomTransaction(t),
 		amount_xaf: t.montant,
 		status: t.statut,
 		refunded_xaf: t.rembourse,
@@ -115,6 +130,48 @@ async function doublonDe(id: number): Promise<LigneDoublon> {
 	return d;
 }
 const VERDICTS = { allow: "autorise", block: "refuse", seen: "vu" } as const;
+
+// ---------- Musique et vidéo ----------
+const EXTRA = z.number().int().min(1).describe("Donné par list_media_orders."),
+	PRIX_VENTE = z
+		.number()
+		.int()
+		.min(1)
+		.max(MAX_PRIX)
+		.nullable()
+		.optional()
+		.describe("null : « Prix sur demande », fixé à chaque commande.");
+const extraDe = async (id: number) => {
+	const m = await lireExtra(id);
+	if (!m) {
+		throw new Refus("Cette commande de musique ou de vidéo n'existe pas.");
+	}
+	return { ...m, nom: `${GENRES[m.x.genre].nom}, « ${m.d.commande.titre} »` };
+};
+const direExtra = (x: Extra) => ({
+	media_order_id: x.id,
+	kind: GENRES[x.genre].nom,
+	style: x.style,
+	price_xaf: x.prix,
+	paid_xaf: x.paye,
+	refunded_xaf: x.rembourse,
+	payment: PAIEMENTS[x.paiement],
+	production: ETAPES[x.production],
+	created: quand(x.cree_le),
+});
+const direVente = (v: Ventes[Genre]) => ({
+	price_xaf: v.prix,
+	offered: v.actif,
+	client_text: v.texte,
+});
+const direVentes = (v: Ventes): Record<string, string> =>
+	Object.fromEntries(
+		TOUS_GENRES.map((g) => [
+			GENRES[g].nom,
+			`${v[g].prix ? fcfa(v[g].prix) : "prix sur demande"}, ${v[g].actif ? "proposée" : "retirée"}`,
+		]),
+	);
+const GESTES = { start: "en_cours", sent: "envoyee", reopen: "a_faire" } as const;
 
 export const OUTILS_CLIENTS = [
 	outil(
@@ -429,6 +486,7 @@ export const OUTILS_CLIENTS = [
 						transactions: transactions(d),
 					},
 					production: { status: c.production, label: PRODUCTION[c.production] },
+					media_orders: d.extras.map(direExtra),
 					created: quand(c.cree_le),
 					recent_history: historique(d.historique.slice(0, 10)),
 				},
@@ -543,7 +601,7 @@ export const OUTILS_CLIENTS = [
 		async (a) => {
 			const page = a.page ?? 1;
 			const { results } = await env.DB.prepare(
-				`SELECT t.id, commande_id, titre, nature, montant, statut, t.rembourse, prestataire, t.cree_le, confirme_le, COUNT(*) OVER () trouves
+				`SELECT t.id, commande_id, titre, nature, t.extras, montant, statut, t.rembourse, prestataire, t.cree_le, confirme_le, COUNT(*) OVER () trouves
 				FROM transactions t JOIN commandes c ON c.id = commande_id WHERE t.cree_le >= ? AND t.cree_le < ? AND (?3 = '' OR statut = ?3)
 				ORDER BY t.id DESC LIMIT ${PAR_PAGE} OFFSET ?4`,
 			)
@@ -553,6 +611,7 @@ export const OUTILS_CLIENTS = [
 					commande_id: number;
 					titre: string;
 					nature: keyof typeof NATURES;
+					extras: string | null;
 					montant: number;
 					statut: string;
 					rembourse: number;
@@ -568,7 +627,7 @@ export const OUTILS_CLIENTS = [
 						transaction_id: t.id,
 						order: CT(t.commande_id),
 						title: t.titre,
-						kind: NATURES[t.nature],
+						kind: nomTransaction(t),
 						amount_xaf: t.montant,
 						status: t.statut,
 						refunded_xaf: t.rembourse,
@@ -635,6 +694,11 @@ export const OUTILS_CLIENTS = [
 		async (a) => {
 			const d = await dossierDe(a.order),
 				t = d.transactions.find((y) => y.id === a.transaction_id);
+			if (t?.extras) {
+				throw new Refus(
+					"Ce paiement règle une musique ou une vidéo : prenez refund_media_payment.",
+				);
+			}
 			if (!t || (t.statut !== "paid" && t.statut !== "partially_refunded")) {
 				throw new Refus("Ce paiement n'est pas remboursable sur cette commande.");
 			}
@@ -689,17 +753,197 @@ export const OUTILS_CLIENTS = [
 		},
 	),
 
+	// ---------- Musique et vidéo, vendues à part ----------
+	outil(
+		"list_media_orders",
+		"Musiques et vidéos commandées",
+		"Les musiques personnalisées et invitations en vidéo commandées à part d'un carton. En cours : d'abord ce qui attend l'administrateur (prix à fixer, paiement à confirmer), puis ce qui est payé et reste à créer.",
+		{
+			status: z.enum(["in_progress", "sent", "all"]).optional(),
+			kind: z.enum(["music", "video"]).optional(),
+			page: PAGE,
+		},
+		"lecture",
+		async (a) => {
+			const l = await listerExtras(
+				{ in_progress: "", sent: "envoyees", all: "toutes" }[a.status ?? "in_progress"],
+				{
+					page: a.page ?? 1,
+					parPage: PAR_PAGE,
+					genre: a.kind ? ({ music: "musique", video: "video" } as const)[a.kind] : "",
+				},
+			);
+			return {
+				donnees: {
+					media_orders: l.lignes.map((x) => ({
+						...direExtra(x),
+						order: CT(x.commande_id),
+						title: x.nom,
+						event_date: x.date,
+						client_id: x.client,
+						client: x.prenom,
+						payment_to_confirm: x.annonce > 0,
+					})),
+					...pagination(l),
+				},
+			};
+		},
+	),
+	outil(
+		"get_media_order",
+		"Consulter une musique ou une vidéo",
+		"Ce que le client demande, son numéro WhatsApp, le paiement, et les messages prêts à lui envoyer. N'envoie rien : l'administrateur touche le lien, et joint lui-même le fichier.",
+		{ media_order_id: EXTRA },
+		"lecture",
+		async (a, c) => {
+			const { d, x } = await extraDe(a.media_order_id),
+				e = await env.DB.prepare(
+					"SELECT code, date, type, (SELECT prenom FROM utilisateurs WHERE id = ?2) prenom FROM (SELECT 1) LEFT JOIN evenements ON evenements.id = ?1",
+				)
+					.bind(d.commande.evenement_id, d.commande.utilisateur_id)
+					.first<{
+						code: string | null;
+						date: string | null;
+						type: string | null;
+						prenom: string | null;
+					}>(),
+				m = messagesExtra(
+					x,
+					{ prenom: e?.prenom ?? "", titre: d.commande.titre, code: e?.code },
+					c.origine,
+				),
+				lien = (texte: string) => lienWhatsapp(numeroWhatsapp(x.whatsapp, ""), texte);
+			return {
+				ressource: CT(d.commande.id),
+				donnees: {
+					...direExtra(x),
+					order: CT(d.commande.id),
+					title: d.commande.titre,
+					client_id: d.commande.utilisateur_id,
+					client: e?.prenom ?? null,
+					event_date: e?.date ?? null,
+					event_type: e?.type ? (TYPES[e.type]?.nom ?? e.type) : null,
+					client_request: x.souhaits,
+					whatsapp: x.whatsapp,
+					payment_to_confirm: !!annonceDe(d, x),
+					messages: {
+						price: x.prix ? lien(m.prix) : null,
+						ready: lien(m.prete),
+						free: lien(m.libre),
+					},
+					page: `${c.origine}/admin/musique-video/${x.id}`,
+				},
+			};
+		},
+	),
+	outil(
+		"update_media_order",
+		"Faire avancer une musique ou une vidéo",
+		"price_xaf fixe le prix (0 : offerte). action : start (création commencée), sent (envoyée au client), reopen (à refaire), cancel (annulée, si rien n'est payé). Le prix et l'annulation demandent l'accord de l'administrateur.",
+		{
+			media_order_id: EXTRA,
+			price_xaf: z.number().int().min(0).max(MAX_PRIX).optional(),
+			action: z.enum(["start", "sent", "reopen", "cancel"]).optional(),
+		},
+		"sensible",
+		async (a, c) => {
+			const { d, x } = await extraDe(a.media_order_id);
+			if (a.price_xaf !== undefined && !(await fixerPrix(d, x, a.price_xaf, c.auteur))) {
+				throw new Refus(PRIX_REFUSE);
+			}
+			if (
+				a.action &&
+				!(a.action === "cancel"
+					? await annulerExtra(d, x, c.auteur)
+					: await avancerExtra(x, GESTES[a.action], c.auteur))
+			) {
+				throw new Refus(
+					a.action === "cancel"
+						? "Cette commande est payée ou déjà terminée : elle ne s'annule plus."
+						: "Cette commande est déjà à cette étape, annulée ou remboursée.",
+				);
+			}
+			const { x: neuf } = await extraDe(x.id);
+			return { ressource: CT(d.commande.id), donnees: direExtra(neuf) };
+		},
+		async (a) => {
+			if ((a.price_xaf === undefined) === (a.action === undefined)) {
+				throw new Refus("Donnez un prix, ou une action : une seule chose à la fois.");
+			}
+			const { d, x, nom } = await extraDe(a.media_order_id);
+			if (a.action === "cancel") {
+				return `Annuler cette commande : ${nom}, ${CT(d.commande.id)}.`;
+			}
+			return a.price_xaf === undefined
+				? null
+				: a.price_xaf
+					? `Fixer à ${fcfa(a.price_xaf)} le prix de : ${nom}, ${CT(d.commande.id)}${x.prix ? ` (avant : ${fcfa(x.prix)})` : ""}. Le client le verra aussitôt.`
+					: `Offrir cette commande : ${nom}, ${CT(d.commande.id)}. Le client n'aura rien à payer.`;
+		},
+	),
+	outil(
+		"record_media_payment",
+		"Noter le paiement d'une musique ou d'une vidéo",
+		"Note que l'argent est arrivé, hors ligne. Demande l'accord de l'administrateur. Si le client a annoncé un seul paiement pour les deux, les deux sont notées.",
+		{ media_order_id: EXTRA },
+		"sensible",
+		async (a, c) => {
+			const { d, x } = await extraDe(a.media_order_id),
+				montant = await recevoirExtra(d, x, c.auteur);
+			if (!montant) {
+				throw new Refus("Aucun paiement n'est attendu pour cette commande.");
+			}
+			return {
+				ressource: CT(d.commande.id),
+				donnees: { media_order_id: x.id, recorded_xaf: montant },
+			};
+		},
+		async (a) => {
+			const { d, x } = await extraDe(a.media_order_id),
+				achats = paiementAttendu(d, x);
+			if (!achats) {
+				throw new Refus("Aucun paiement n'est attendu pour cette commande.");
+			}
+			return `Noter ${fcfa(somme(achats))} comme reçus pour : ${nommer(achats.map((y) => y.genre))}, « ${d.commande.titre} », ${CT(d.commande.id)}.`;
+		},
+	),
+	outil(
+		"refund_media_payment",
+		"Noter le remboursement d'une musique ou d'une vidéo",
+		"Note un remboursement déjà fait par l'administrateur : le site n'envoie pas d'argent. Demande toujours son accord. Rendue en entier avant d'être envoyée, la commande s'annule.",
+		{ media_order_id: EXTRA, amount_xaf: z.number().int().min(1) },
+		"sensible",
+		async (a, c) => {
+			const { d, x } = await extraDe(a.media_order_id),
+				refus = await rembourserExtra(d, x, a.amount_xaf, c.auteur);
+			if (refus) {
+				throw new Refus(refus);
+			}
+			return {
+				ressource: CT(d.commande.id),
+				donnees: { media_order_id: x.id, refunded_xaf: a.amount_xaf },
+			};
+		},
+		async (a) => {
+			const { d, x, nom } = await extraDe(a.media_order_id);
+			if (a.amount_xaf > x.paye) {
+				throw new Refus("Ce montant dépasse ce qui a été payé.");
+			}
+			return `Noter un remboursement de ${fcfa(a.amount_xaf)} sur les ${fcfa(x.paye)} payés pour : ${nom}, ${CT(d.commande.id)}.`;
+		},
+	),
+
 	// ---------- Rapports ----------
 	outil(
 		"get_sales_report",
 		"Rapport des ventes et statistiques",
-		"Revenus d'une période (reçus, moins remboursés), par mois et par forfait ; nouvelles commandes et clients ; types d'événements et premières pages les plus demandés.",
+		"Revenus d'une période (reçus, moins remboursés), par mois et par forfait ; musiques et vidéos vendues à part ; nouvelles commandes et clients ; types d'événements et premières pages les plus demandés.",
 		{ from: DU, to: AU },
 		"lecture",
 		async (a) => {
 			const p = periode(a),
 				db = env.DB;
-			const [mois, parForfait, types, modeles, totaux] = await db.batch<
+			const [mois, parForfait, types, modeles, extras, totaux] = await db.batch<
 				Record<string, string | number>
 			>([
 				db
@@ -726,6 +970,11 @@ export const OUTILS_CLIENTS = [
 					.bind(...p),
 				db
 					.prepare(
+						"SELECT genre kind, COUNT(*) orders, SUM(production = 'envoyee') sent, SUM(paye) net_paid_xaf FROM extras WHERE cree_le >= ? AND cree_le < ? GROUP BY 1 ORDER BY 2 DESC",
+					)
+					.bind(...p),
+				db
+					.prepare(
 						`SELECT (SELECT COUNT(*) FROM commandes WHERE cree_le >= ?1 AND cree_le < ?2) new_orders,
 						(SELECT COUNT(*) FROM utilisateurs WHERE cree_le >= ?1 AND cree_le < ?2) new_clients,
 						(SELECT COUNT(*) FROM utilisateurs) clients_total, (SELECT COUNT(*) FROM evenements) invitations_total,
@@ -745,6 +994,10 @@ export const OUTILS_CLIENTS = [
 						orders: t["orders"],
 					})),
 					top_templates: modeles.results,
+					media_orders: extras.results.map((x) => ({
+						...x,
+						kind: GENRES[x["kind"] as Genre].nom,
+					})),
 					totals: totaux.results[0],
 				},
 			};
@@ -800,7 +1053,7 @@ export const OUTILS_CLIENTS = [
 	outil(
 		"get_settings",
 		"Consulter les réglages",
-		"Acompte demandé, façon de payer hors ligne, taille permise pour les photos.",
+		"Acompte demandé, façon de payer hors ligne, taille permise pour les photos, prix de la musique et de la vidéo vendues à part (null : prix sur demande).",
 		{},
 		"lecture",
 		async () => {
@@ -810,6 +1063,8 @@ export const OUTILS_CLIENTS = [
 					deposit_percent: r.acompte,
 					offline_payment_instructions: r.paiement,
 					photo_max_mb: r.photo_max,
+					music: direVente(r.ventes.musique),
+					video: direVente(r.ventes.video),
 				},
 			};
 		},
@@ -817,11 +1072,15 @@ export const OUTILS_CLIENTS = [
 	outil(
 		"update_settings",
 		"Modifier les réglages",
-		"Change l'acompte, la façon de payer hors ligne ou la taille des photos. Demande l'accord de l'administrateur : tous les clients voient ces réglages.",
+		"Change l'acompte, la façon de payer hors ligne, la taille des photos, ou le prix de la musique et de la vidéo vendues à part. Demande l'accord de l'administrateur : tous les clients voient ces réglages.",
 		{
 			deposit_percent: z.number().int().min(10).max(100).optional(),
 			offline_payment_instructions: z.string().max(400).optional(),
 			photo_max_mb: z.number().int().min(1).max(20).optional(),
+			music_price_xaf: PRIX_VENTE,
+			music_offered: z.boolean().optional().describe("Proposée aux clients."),
+			video_price_xaf: PRIX_VENTE,
+			video_offered: z.boolean().optional().describe("Proposée aux clients."),
 		},
 		"sensible",
 		async (a) => {
@@ -839,11 +1098,13 @@ export const OUTILS_CLIENTS = [
 					Acompte: `${avant.acompte} %`,
 					"Taille des photos": `${avant.photo_max} Mo`,
 					"Paiement hors ligne": `« ${avant.paiement} »`,
+					...direVentes(avant.ventes),
 				},
 				{
 					Acompte: `${r.acompte} %`,
 					"Taille des photos": `${r.photo_max} Mo`,
 					"Paiement hors ligne": `« ${r.paiement} »`,
+					...direVentes(r.ventes),
 				},
 			)} Tous les clients le verront.`;
 		},
@@ -923,10 +1184,27 @@ async function reglagesVoulus(a: {
 	deposit_percent?: number | undefined;
 	offline_payment_instructions?: string | undefined;
 	photo_max_mb?: number | undefined;
+	music_price_xaf?: number | null | undefined;
+	music_offered?: boolean | undefined;
+	video_price_xaf?: number | null | undefined;
+	video_offered?: boolean | undefined;
 }) {
-	const r = await lireReglages();
+	const r = await lireReglages(),
+		{ musique, video } = r.ventes;
 	return {
 		...r,
+		ventes: {
+			musique: {
+				...musique,
+				prix: a.music_price_xaf === undefined ? musique.prix : a.music_price_xaf,
+				actif: a.music_offered ?? musique.actif,
+			},
+			video: {
+				...video,
+				prix: a.video_price_xaf === undefined ? video.prix : a.video_price_xaf,
+				actif: a.video_offered ?? video.actif,
+			},
+		},
 		acompte: a.deposit_percent ?? r.acompte,
 		paiement: a.offline_payment_instructions?.trim() ?? r.paiement,
 		photo_max: a.photo_max_mb ?? r.photo_max,

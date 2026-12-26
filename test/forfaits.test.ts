@@ -1,9 +1,8 @@
 import { env } from "cloudflare:workers";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 import { NOM_TRACE } from "../src/affiches/pieces.tsx";
 import { bilan, fcfa, forfaitPour, lireGrille, lireNombre, numero } from "../src/forfaits.ts";
 import { jour } from "../src/modele.ts";
-import type { Transaction } from "../src/forfaits.ts";
 import {
 	carton,
 	creer,
@@ -16,6 +15,7 @@ import {
 	ORIGINE,
 	proprietaire,
 } from "./outils.ts";
+import { fauxSaspay, secrets } from "./saspay.ts";
 
 /** Une nouvelle commande, pour ce nombre d'invités. */
 async function commander(nombre: number, n?: Navigateur) {
@@ -399,93 +399,18 @@ describe("commande et changement de forfait", () => {
 });
 
 describe("SasPay", () => {
-	const secrets = env as unknown as Record<string, string | undefined>;
-	/** Ce que SasPay répondrait pour chaque session. */
-	const sessions = new Map<string, Record<string, unknown>>();
-	let demandes: Array<{ url: string; corps?: Record<string, unknown>; cle: string | null }> = [];
-	let enPanne = false;
-	beforeEach(() => {
-		secrets["SASPAY_SECRET_KEY"] = "sk_live_essai";
-		secrets["SASPAY_WEBHOOK_SECRET"] = "secret-essai";
-		demandes = [];
-		enPanne = false;
-		vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
-			const adresse = String(url),
-				corps =
-					typeof init?.body === "string"
-						? (JSON.parse(init.body) as Record<string, unknown>)
-						: undefined;
-			demandes.push({
-				url: adresse,
-				...(corps ? { corps } : null),
-				cle: new Headers(init?.headers).get("Authorization"),
-			});
-			if (enPanne) {
-				return new Response("panne", { status: 502 });
-			}
-			if (corps) {
-				const id = `ses_${crypto.randomUUID()}`;
-				sessions.set(id, {
-					id,
-					status: "OPEN",
-					amount: corps["amount"],
-					currency: corps["currency"],
-				});
-				return Response.json({
-					success: true,
-					data: { id, checkout_url: `https://pay.saspay.test/${id}` },
-				});
-			}
-			return Response.json(sessions.get(adresse.split("/")[6]) ?? {});
-		});
-	});
-	afterEach(() => {
-		vi.restoreAllMocks();
-		delete secrets["SASPAY_SECRET_KEY"];
-		delete secrets["SASPAY_WEBHOOK_SECRET"];
-	});
-
-	async function notifier(
-		corps: string,
-		{ secret = "secret-essai", age = 0, evenement = "transaction.success" } = {},
-	) {
-		const horodatage = String(Math.floor(Date.now() / 1000) - age),
-			cle = await crypto.subtle.importKey(
-				"raw",
-				new TextEncoder().encode(secret),
-				{ name: "HMAC", hash: "SHA-256" },
-				false,
-				["sign"],
-			),
-			signature = await crypto.subtle.sign(
-				"HMAC",
-				cle,
-				new TextEncoder().encode(`${horodatage}.${corps}`),
-			);
-		return new Navigateur().aller("/paiements/saspay", {
-			method: "POST",
-			body: corps,
-			headers: {
-				"Content-Type": "application/json",
-				"X-Webhook-Timestamp": horodatage,
-				"X-Webhook-Event": evenement,
-				"X-Webhook-Signature": new Uint8Array(signature).toHex(),
-			},
-		});
-	}
+	const s = fauxSaspay();
 	async function ouvrir(nombre = 80, nature = "total", montant = 7000) {
 		const x = await commander(nombre),
 			r = await payer(x.n, x.base, nature, montant),
 			[t] = (await dossier(x.code)).transactions;
 		return { ...x, r, t };
 	}
-	const changer = (t: Transaction, champs: Record<string, unknown>) =>
-		sessions.set(t.session, { ...sessions.get(t.session), ...champs });
 
 	it("ouvre sa page avec le montant du serveur, et reprend la même", async () => {
 		const { n, base, code, r, t } = await ouvrir();
 		expect(r.headers.get("Location")).toBe(`https://pay.saspay.test/${t.session}`);
-		expect(demandes[0]).toMatchObject({
+		expect(s.demandes[0]).toMatchObject({
 			url: "https://api.saspay.me/api/v1/checkout-sessions/",
 			cle: "Bearer sk_live_essai",
 			corps: {
@@ -504,31 +429,31 @@ describe("SasPay", () => {
 		const { r, t } = await ouvrir();
 		expect(r.headers.get("Location")).toContain("https://wa.me/");
 		expect(t.prestataire).toBe("manuel");
-		expect(demandes).toEqual([]);
+		expect(s.demandes).toEqual([]);
 		expect(await (await proprietaire()).lire("/admin/reglages")).toContain(
 			"elle doit commencer par sk_live_",
 		);
 	});
 	it("ferme la page de paiement au bout d'un jour", async () => {
 		const { t } = await ouvrir();
-		expect(Date.parse(String(demandes[0].corps!["expires_at"])) - t.cree_le).toBe(86_400_000);
+		expect(Date.parse(String(s.demandes[0].corps!["expires_at"])) - t.cree_le).toBe(86_400_000);
 	});
 	it("reconnaît le paiement dans une vraie notification, qui ne cite pas la page de paiement", async () => {
 		const { code, t } = await ouvrir();
-		changer(t, { status: "PAID", transaction_status: "SUCCESS" });
+		s.changer(t, { status: "PAID", transaction_status: "SUCCESS" });
 		// Celle d'une autre application du même compte, ou du bouton d'essai, ne gêne pas.
-		demandes = [];
-		expect((await notifier('{"event":"webhook.test"}', { evenement: "webhook.test" })).status).toBe(
-			200,
-		);
-		expect(demandes).toEqual([]);
+		s.demandes = [];
+		expect(
+			(await s.notifier('{"event":"webhook.test"}', { evenement: "webhook.test" })).status,
+		).toBe(200);
+		expect(s.demandes).toEqual([]);
 		const corps = {
 			id: "7c1a",
 			reference: "TXN-2026-000456",
 			status: "SUCCESS",
 			amount: "7000.00",
 		};
-		const r = await notifier(JSON.stringify({ event: "transaction.success", data: corps }));
+		const r = await s.notifier(JSON.stringify({ event: "transaction.success", data: corps }));
 		expect(r.status).toBe(200);
 		expect(await etat(code)).toMatchObject({ paye: 7000, paiement: "paid" });
 	});
@@ -537,7 +462,7 @@ describe("SasPay", () => {
 		const attente = await n.lire(`${base}?paiement=${t.reference}&status=PAID`);
 		expect(attente).toContain("Nous attendons la confirmation");
 		expect(await etat(code)).toMatchObject({ paiement: "pending", paye: 0, capacite: 25 });
-		changer(t, { status: "PAID", transaction_status: "SUCCESS", transaction_id: "TX-1" });
+		s.changer(t, { status: "PAID", transaction_status: "SUCCESS", transaction_id: "TX-1" });
 		const page = await n.lire(`${base}?paiement=${t.reference}`);
 		expect(page).toContain(`Paiement de ${fcfa(7000)} reçu`);
 		expect(await etat(code)).toMatchObject({ paiement: "paid", paye: 7000, capacite: 80 });
@@ -545,30 +470,30 @@ describe("SasPay", () => {
 	});
 	it("active le forfait sur une notification signée, une seule fois", async () => {
 		const { code, t } = await ouvrir();
-		changer(t, { status: "PAID" });
+		s.changer(t, { status: "PAID" });
 		const corps = JSON.stringify({ event: "checkout.paid", data: { id: t.session } });
-		const reponses = await Promise.all([notifier(corps), notifier(corps)]);
+		const reponses = await Promise.all([s.notifier(corps), s.notifier(corps)]);
 		expect(reponses.map((r) => r.status)).toEqual([200, 200]);
-		await notifier(corps);
+		await s.notifier(corps);
 		const d = await dossier(code);
 		expect(d.commande).toMatchObject({ paye: 7000, paiement: "paid", forfait_code: "essentiel" });
 		expect(d.historique.filter((h) => h.action === "Paiement reçu")).toHaveLength(1);
 	});
 	it("refuse une notification mal signée, trop vieille ou sans secret", async () => {
 		const { code, t } = await ouvrir();
-		changer(t, { status: "PAID" });
+		s.changer(t, { status: "PAID" });
 		const corps = JSON.stringify({ data: { id: t.session, status: "PAID" } });
-		expect((await notifier(corps, { secret: "autre" })).status).toBe(401);
-		expect((await notifier(corps, { age: 600 })).status).toBe(401);
+		expect((await s.notifier(corps, { secret: "autre" })).status).toBe(401);
+		expect((await s.notifier(corps, { age: 600 })).status).toBe(401);
 		const nue = await new Navigateur().aller("/paiements/saspay", { method: "POST", body: corps });
 		expect(nue.status).toBe(401);
 		delete secrets["SASPAY_WEBHOOK_SECRET"];
-		expect((await notifier(corps)).status).toBe(401);
+		expect((await s.notifier(corps)).status).toBe(401);
 		expect((await etat(code)).paye).toBe(0);
 	});
 	it("ne se fie pas au contenu de la notification, seulement à l'API", async () => {
 		const { code, t } = await ouvrir();
-		const r = await notifier(JSON.stringify({ data: { id: t.session, status: "PAID" } }));
+		const r = await s.notifier(JSON.stringify({ data: { id: t.session, status: "PAID" } }));
 		expect(r.status).toBe(200);
 		expect(await etat(code)).toMatchObject({ paye: 0, paiement: "pending" });
 	});
@@ -578,15 +503,15 @@ describe("SasPay", () => {
 	])("refuse un paiement dont la réalité diffère : %s", async (_, champs) => {
 		const { code, t } = await ouvrir();
 		vi.spyOn(console, "error").mockImplementation(() => {});
-		changer(t, { status: "PAID", ...champs });
-		await notifier(JSON.stringify({ id: t.session }));
+		s.changer(t, { status: "PAID", ...champs });
+		await s.notifier(JSON.stringify({ id: t.session }));
 		expect(await etat(code)).toMatchObject({ paye: 0, capacite: 25, paiement: "failed" });
 	});
 	it.each(["FAILED", "CANCELLED", "EXPIRED"])(
 		"note un paiement %s, sans rien activer",
 		async (status) => {
 			const { n, base, code, t } = await ouvrir();
-			changer(t, { status });
+			s.changer(t, { status });
 			const page = await n.lire(`${base}?paiement=${t.reference}`);
 			expect(page).toContain("Le paiement n&#39;a pas abouti");
 			expect(await etat(code)).toMatchObject({ paiement: "failed", paye: 0, capacite: 25 });
@@ -599,8 +524,8 @@ describe("SasPay", () => {
 	it("annonce une panne sans rien activer, et fait renvoyer la notification", async () => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		const { code, t } = await ouvrir();
-		enPanne = true;
-		expect((await notifier(JSON.stringify({ id: t.session }))).status).toBe(503);
+		s.enPanne = true;
+		expect((await s.notifier(JSON.stringify({ id: t.session }))).status).toBe(503);
 		expect((await dossier(code)).transactions[0].statut).toBe("pending");
 		const autre = await commander(80),
 			r = await payer(autre.n, autre.base, "total", 7000);
@@ -611,8 +536,8 @@ describe("SasPay", () => {
 	it("encaisse encore un paiement si l'événement a été supprimé entre-temps", async () => {
 		const { n, code, t } = await ouvrir();
 		await n.envoyer(`/evenements/${code}/supprimer`);
-		changer(t, { status: "PAID" });
-		expect((await notifier(JSON.stringify({ id: t.session }))).status).toBe(200);
+		s.changer(t, { status: "PAID" });
+		expect((await s.notifier(JSON.stringify({ id: t.session }))).status).toBe(200);
 		const c = await env.DB.prepare("SELECT * FROM commandes WHERE id = ?")
 			.bind(t.commande_id)
 			.first();

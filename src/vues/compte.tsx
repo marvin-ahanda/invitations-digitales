@@ -20,13 +20,19 @@ export const ChampWhatsapp = ({
 	valeur = "",
 	erreur,
 	label = "Votre numéro WhatsApp",
+	aide = "Nous vous y écrivons. Hors du Cameroun, commencez par + et l'indicatif.",
+	id = "telephone",
 }: {
 	valeur?: string | undefined;
 	erreur?: string | undefined;
 	label?: string;
+	aide?: string;
+	/** Quand la page en a plusieurs. */
+	id?: string;
 }) => (
 	<Champ
-		nom="telephone"
+		nom={id}
+		name="telephone"
 		label={label}
 		type="tel"
 		value={numeroLisible(valeur)}
@@ -37,7 +43,7 @@ export const ChampWhatsapp = ({
 		title="Un numéro de téléphone, comme 6 55 44 33 22"
 		placeholder="6 55 44 33 22"
 		autocomplete="tel"
-		aide="Nous vous y écrivons. Hors du Cameroun, commencez par + et l'indicatif."
+		aide={aide}
 	/>
 );
 

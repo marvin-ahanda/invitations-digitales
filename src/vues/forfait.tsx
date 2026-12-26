@@ -2,6 +2,7 @@
 import { env } from "cloudflare:workers";
 import type { Gere } from "../acces.ts";
 import type { Dossier, Entree } from "../commandes.ts";
+import { avecExtras, nomTransaction } from "../extras.ts";
 import {
 	bilan,
 	contenuDe,
@@ -377,7 +378,7 @@ export function PageForfait({
 	const { commande: c, grille, r } = d,
 		b = bilan(c, grille, r.acompte),
 		base = `/evenements/${e.code}`,
-		attente = d.transactions.filter((t) => t.statut === "pending"),
+		attente = d.transactions.filter((t) => t.statut === "pending" && !t.extras),
 		photo = premierAvec(grille, "photo"),
 		changements = d.historique.filter((h) => h.action !== "Note"),
 		reste = c.capacite - d.inscrits;
@@ -544,6 +545,11 @@ export function PageForfait({
 						<>
 							<h2>Rien à payer</h2>
 							<p>Votre forfait couvre {invites(c.nombre_invites)}.</p>
+							{avecExtras(c) && Object.values(r.ventes).some((x) => x.actif) && (
+								<a class="bouton second" href={`${base}/musique-video`}>
+									Ajouter une musique ou une vidéo
+								</a>
+							)}
 							{photo && !peut(e, "photo") && c.nombre_invites < photo.min && (
 								<form method="post" action={`${base}/forfait/nombre`}>
 									<p>
@@ -577,7 +583,7 @@ export function PageForfait({
 									{d.transactions.map((t) => (
 										<li>
 											<b>
-												{NATURES[t.nature]}, {fcfa(t.montant)}
+												{nomTransaction(t)}, {fcfa(t.montant)}
 											</b>
 											<span>{nomStatut(t)}</span>
 											<small>{quand(t.confirme_le ?? t.cree_le)}</small>

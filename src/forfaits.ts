@@ -185,6 +185,8 @@ export interface Transaction {
 	adresse: string;
 	transaction_externe: string;
 	forfait: string | null;
+	/** Les extras que ce paiement règle, à la place du forfait (src/extras.ts). */
+	extras: string | null;
 	cree_le: number;
 	confirme_le: number | null;
 }

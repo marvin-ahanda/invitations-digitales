@@ -1,5 +1,7 @@
 // Active les notifications sur cet appareil, et tient la cloche à jour.
-const bloc = document.querySelector("[data-alertes]");
+const bloc = document.querySelector("[data-alertes]"),
+	commandes = bloc?.dataset.pour === "commandes",
+	fait = `C'est fait : cet appareil vous préviendra à chaque ${commandes ? "commande de musique ou de vidéo" : "réponse"}.`;
 const possible =
 	"serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const iphone =
@@ -92,9 +94,9 @@ const activer = async () => {
 	const s = await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cle });
 	await poster("activer", s);
 	if (bloc.dataset.alertes === "compact") {
-		montrer("C'est fait : cet appareil vous préviendra à chaque réponse.");
+		montrer(fait);
 	} else {
-		actives("C'est fait : cet appareil vous préviendra à chaque réponse.");
+		actives(fait);
 	}
 };
 function proposer() {
@@ -118,11 +120,12 @@ function proposer() {
 			"Les notifications sont bloquées pour ce site. Autorisez-les dans les réglages de votre navigateur, puis revenez ici.",
 		);
 	} else {
-		montrer("Soyez prévenu sur cet appareil dès qu'un invité répond.", [
-			"Activer les notifications",
-			"bouton petit",
-			activer,
-		]);
+		montrer(
+			commandes
+				? "Soyez prévenu sur cet appareil dès qu'un client commande une musique ou une vidéo."
+				: "Soyez prévenu sur cet appareil dès qu'un invité répond.",
+			["Activer les notifications", "bouton petit", activer],
+		);
 	}
 }
 

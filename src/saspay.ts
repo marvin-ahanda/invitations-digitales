@@ -2,9 +2,12 @@
  * Paiement en ligne par SasPay : mobile money et carte, sur sa propre page. Ni le navigateur ni le contenu d'une
  * notification ne suffisent à valider un paiement : le statut, le montant et la devise sont relus auprès de SasPay.
  */
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 import { Hono } from "hono";
+import { prevenirProprietaire } from "./alertes.tsx";
 import { echouer, encaisser } from "./commandes.ts";
+import { nomTransaction } from "./extras.ts";
+import { fcfa } from "./forfaits.ts";
 import type { Transaction } from "./forfaits.ts";
 
 const API = "https://api.saspay.me/api/v1";
@@ -83,7 +86,7 @@ const ECHECS = new Map([
 	["FAILED", "refusé"],
 ]);
 /** Demande à SasPay où en est un paiement, et en tire les conséquences. */
-export async function controler(t: Transaction): Promise<"paid" | "failed" | "pending"> {
+async function controler(t: Transaction, origine?: string): Promise<"paid" | "failed" | "pending"> {
 	const chemin = `/checkout-sessions/${encodeURIComponent(t.session)}/`;
 	const etat = await appeler(`${chemin}status/`),
 		statut = majuscules(etat["status"]);
@@ -94,11 +97,24 @@ export async function controler(t: Transaction): Promise<"paid" | "failed" | "pe
 			await echouer(t, "SasPay", "montant ou devise inattendus");
 			return "failed";
 		}
-		await encaisser(
+		const fait = await encaisser(
 			t,
 			texteDe(etat["transaction_reference"]) || texteDe(etat["transaction_id"]),
 			"SasPay",
 		);
+		if (fait && t.extras && origine) {
+			waitUntil(
+				prevenirProprietaire(
+					{
+						titre: `Payé : ${nomTransaction(t).toLowerCase()}`,
+						texte: `${fcfa(t.montant)} reçus. La création peut commencer.`,
+						url: "/admin/musique-video",
+						sujet: t.reference,
+					},
+					origine,
+				),
+			);
+		}
 		return "paid";
 	}
 	const echec = ECHECS.get(statut);
@@ -108,11 +124,17 @@ export async function controler(t: Transaction): Promise<"paid" | "failed" | "pe
 	}
 	return "pending";
 }
-/** Contrôle plusieurs paiements. SasPay injoignable : ils restent en attente, et seront revus. */
-export async function controlerTous(liste: Array<Transaction>): Promise<Array<string>> {
+/**
+ * Contrôle plusieurs paiements. SasPay injoignable : ils restent en attente, et seront revus. Avec l'adresse du site,
+ * son propriétaire est prévenu qu'une musique ou une vidéo vient d'être payée.
+ */
+export async function controlerTous(
+	liste: Array<Transaction>,
+	origine?: string,
+): Promise<Array<string>> {
 	return Promise.all(
 		liste.map((t) =>
-			controler(t).catch((error: unknown) => {
+			controler(t, origine).catch((error: unknown) => {
 				console.error(error);
 				return "erreur";
 			}),
@@ -177,7 +199,7 @@ notifications.post("/saspay", async (c) => {
 		: await env.DB.prepare(
 				"SELECT * FROM transactions WHERE prestataire = 'saspay' AND statut = 'pending' AND session <> '' ORDER BY id DESC LIMIT 10",
 			).all<Transaction>();
-	const suites = await controlerTous(results);
+	const suites = await controlerTous(results, new URL(c.req.url).origin);
 	// Une erreur demande à SasPay de renvoyer sa notification plus tard.
 	return suites.includes("erreur") ? c.json({ recu: false }, 503) : c.json({ recu: true });
 });

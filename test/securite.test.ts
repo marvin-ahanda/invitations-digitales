@@ -48,6 +48,7 @@ async function empreinte(): Promise<string> {
 		"utilisateurs",
 		"mcp_connexions",
 		"mcp_demandes",
+		"extras",
 	];
 	const r = await env.DB.batch(tables.map((t) => env.DB.prepare(`SELECT * FROM ${t}`)));
 	return JSON.stringify(r.map((x) => x.results));
@@ -64,8 +65,9 @@ const routes = (debut: string) => [
 ];
 const adresse = (path: string) => {
 	const quoi =
-		["galerie", "bibliotheque", "commandes", "clients", "image/"].find((x) => path.includes(x)) ??
-		"id";
+		["galerie", "bibliotheque", "commandes", "clients", "image/", "musique-video"].find((x) =>
+			path.includes(x),
+		) ?? "id";
 	return path.replaceAll(
 		/:(\w+)(?:\{(?:[^{}]|\{[^}]*\})*\})?/g,
 		(_, nom: string) => valeurs[nom === "id" ? quoi : nom] ?? "1",
@@ -87,6 +89,10 @@ beforeAll(async () => {
 		places: "1",
 	});
 	await photo(awa, `/evenements/${code}/galerie/photos`, jpeg());
+	await awa.envoyer(`/evenements/${code}/musique-video`, {
+		"genre[]": "video",
+		telephone: "677112233",
+	});
 	await photo(admin, `/admin/studio/${code}/couverture`, jpeg(1080, 1920));
 	await admin.envoyer(`/admin/studio/${code}/envoyer`);
 	const [i] = await invites(code),
@@ -96,7 +102,7 @@ beforeAll(async () => {
 		couverture = await env.DB.prepare(
 			"SELECT id FROM fichiers WHERE origine = 'admin'",
 		).first<string>("id"),
-		{ commande } = await dossier(code);
+		{ commande, extras } = await dossier(code);
 	valeurs = {
 		code,
 		id: String(i.id),
@@ -109,6 +115,7 @@ beforeAll(async () => {
 		clients: String((await evenement(code)).utilisateur_id),
 		fichier: `${code}.csv`,
 		"image/": couverture ?? "",
+		"musique-video": String(extras[0].id),
 		image: `${i.id}.svg`,
 		numero: "1",
 		version: "1",

@@ -27,12 +27,15 @@ import {
 	TOUS_DROITS,
 } from "./forfaits.ts";
 import type { Forfait, Transaction } from "./forfaits.ts";
+import { GENRES, TOUS_GENRES } from "./extras.ts";
+import type { Ventes } from "./extras.ts";
 import { sansAccents } from "./modele.ts";
+import { ecrireReglages, lireReglages } from "./reglages.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { controlerTous, enLigne } from "./saspay.ts";
 import { liste as listeDe, texte } from "./saisie.ts";
-import type { Formulaire } from "./saisie.ts";
+import type { Erreurs, Formulaire } from "./saisie.ts";
 import { FicheCommande, FILTRES_COMMANDES, ListeCommandes, PageGrille } from "./vues/commandes.tsx";
 import type { LigneCommande } from "./vues/commandes.tsx";
 
@@ -196,7 +199,13 @@ adminCommandes.post("/commandes/:id{[0-9]+}/paiement", async (c) => {
 	}
 	if (suite === "recu") {
 		const fait = await encaisser(t, "", qui(c));
-		return retour(c, d, fait ? "Paiement noté. Le forfait est actif." : "Paiement déjà noté.");
+		return retour(
+			c,
+			d,
+			fait
+				? `Paiement noté. ${t.extras ? "La création peut commencer." : "Le forfait est actif."}`
+				: "Paiement déjà noté.",
+		);
 	}
 	await echouer(t, qui(c), "non reçu");
 	return retour(c, d, "Paiement noté comme non reçu.");
@@ -254,7 +263,42 @@ adminCommandes.post("/commandes/:id{[0-9]+}/offrir", async (c) => {
 // ---------- Grille ----------
 
 const lireTout = async () => forfaits(await requeteForfaits().all());
-adminCommandes.get("/tarifs", async (c) => afficher(c, <PageGrille grille={await lireTout()} />));
+const montrerTarifs = async (c: C, faute?: { f: Forfait; erreurs: Erreurs }) => {
+	const [grille, { ventes }] = await Promise.all([lireTout(), lireReglages()]);
+	return afficher(
+		c,
+		<PageGrille grille={grille} ventes={ventes} {...(faute ? { faute } : {})} />,
+		faute ? 422 : 200,
+	);
+};
+adminCommandes.get("/tarifs", (c) => montrerTarifs(c));
+/** Musique et vidéo, vendues à part. Un prix vide se fixe à chaque commande. */
+adminCommandes.post("/tarifs/ventes", async (c) => {
+	const f = (await c.req.parseBody()) as Formulaire,
+		ventes = Object.fromEntries(
+			TOUS_GENRES.map((g) => {
+				const lu = texte(f, `${g}_texte`);
+				return [
+					g,
+					{
+						prix: texte(f, `${g}_prix`) === "" ? null : Number(texte(f, `${g}_prix`)),
+						actif: !!texte(f, `${g}_actif`),
+						texte: lu === GENRES[g].texte ? "" : lu,
+					},
+				];
+			}),
+		) as Ventes,
+		erreurs = await ecrireReglages({ ...(await lireReglages()), ventes });
+	if (Object.keys(erreurs).length) {
+		return afficher(
+			c,
+			<PageGrille grille={await lireTout()} ventes={ventes} erreurs={erreurs} />,
+			422,
+		);
+	}
+	message(c, "Prix enregistrés. Vos clients les voient déjà.");
+	return c.redirect("/admin/tarifs", 303);
+});
 adminCommandes.post("/tarifs/:id{[0-9]+}", async (c) => {
 	const grille = await lireTout(),
 		ancien = grille.find((x) => x.id === Number(c.req.param("id")));
@@ -285,7 +329,7 @@ adminCommandes.post("/tarifs/:id{[0-9]+}", async (c) => {
 		},
 		erreurs = await ecrireForfait(grille, neuf);
 	if (Object.keys(erreurs).length) {
-		return afficher(c, <PageGrille grille={grille} faute={{ f: neuf, erreurs }} />, 422);
+		return montrerTarifs(c, { f: neuf, erreurs });
 	}
 	message(c, `Forfait ${neuf.nom} enregistré.`);
 	return c.redirect("/admin/tarifs", 303);

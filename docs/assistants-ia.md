@@ -60,39 +60,44 @@ L'assistant prépare l'opération et vous donne un lien. Rien n'est fait tant qu
 
 Tout changement de carton va d'abord dans un brouillon. Les limites des forfaits s'appliquent aussi à l'assistant.
 
-## Les 64 outils
+## Les 69 outils
 
 L = lecture, M = modification directe, A = votre accord est demandé.
 
 ### Clients, commandes, ventes et tarifs
 
-| Outil                     | Rôle                               |     |
-| ------------------------- | ---------------------------------- | --- |
-| `search_clients`          | Chercher un client                 | L   |
-| `get_client`              | Profil d'un client                 | L   |
-| `get_client_history`      | Historique d'un client             | L   |
-| `update_client`           | Modifier un client                 | M   |
-| `set_client_access`       | Désactiver ou réactiver un compte  | A   |
-| `search_orders`           | Chercher des commandes             | L   |
-| `get_order`               | Consulter une commande             | L   |
-| `get_order_history`       | Historique d'une commande          | L   |
-| `update_order`            | Changer le nombre d'invités        | M   |
-| `set_order_status`        | Changer l'étape de production      | M   |
-| `add_internal_note`       | Ajouter une note interne           | M   |
-| `prepare_client_message`  | Préparer un message pour le client | L   |
-| `list_payments`           | Consulter les paiements            | L   |
-| `record_payment`          | Noter un paiement reçu             | A   |
-| `refund_payment`          | Noter un remboursement             | A   |
-| `offer_plan`              | Offrir un forfait                  | A   |
-| `propose_quote`           | Proposer un devis                  | A   |
-| `get_sales_report`        | Rapport des ventes et statistiques | L   |
-| `export_csv`              | Préparer un export CSV             | L   |
-| `list_plans`              | Consulter les tarifs               | L   |
-| `update_plan`             | Modifier un tarif                  | A   |
-| `get_settings`            | Consulter les réglages             | L   |
-| `update_settings`         | Modifier les réglages              | A   |
-| `list_duplicate_attempts` | Voir les cartons en double         | L   |
-| `resolve_duplicate`       | Trancher un carton en double       | A   |
+| Outil                     | Rôle                                                |     |
+| ------------------------- | --------------------------------------------------- | --- |
+| `search_clients`          | Chercher un client                                  | L   |
+| `get_client`              | Profil d'un client                                  | L   |
+| `get_client_history`      | Historique d'un client                              | L   |
+| `update_client`           | Modifier un client                                  | M   |
+| `set_client_access`       | Désactiver ou réactiver un compte                   | A   |
+| `search_orders`           | Chercher des commandes                              | L   |
+| `get_order`               | Consulter une commande                              | L   |
+| `get_order_history`       | Historique d'une commande                           | L   |
+| `update_order`            | Changer le nombre d'invités                         | M   |
+| `set_order_status`        | Changer l'étape de production                       | M   |
+| `add_internal_note`       | Ajouter une note interne                            | M   |
+| `prepare_client_message`  | Préparer un message pour le client                  | L   |
+| `list_payments`           | Consulter les paiements                             | L   |
+| `record_payment`          | Noter un paiement reçu                              | A   |
+| `refund_payment`          | Noter un remboursement                              | A   |
+| `offer_plan`              | Offrir un forfait                                   | A   |
+| `propose_quote`           | Proposer un devis                                   | A   |
+| `list_media_orders`       | Musiques et vidéos commandées                       | L   |
+| `get_media_order`         | Consulter une musique ou une vidéo                  | L   |
+| `update_media_order`      | Faire avancer une musique ou une vidéo              | A   |
+| `record_media_payment`    | Noter le paiement d'une musique ou d'une vidéo      | A   |
+| `refund_media_payment`    | Noter le remboursement d'une musique ou d'une vidéo | A   |
+| `get_sales_report`        | Rapport des ventes et statistiques                  | L   |
+| `export_csv`              | Préparer un export CSV                              | L   |
+| `list_plans`              | Consulter les tarifs                                | L   |
+| `update_plan`             | Modifier un tarif                                   | A   |
+| `get_settings`            | Consulter les réglages                              | L   |
+| `update_settings`         | Modifier les réglages                               | A   |
+| `list_duplicate_attempts` | Voir les cartons en double                          | L   |
+| `resolve_duplicate`       | Trancher un carton en double                        | A   |
 
 ### Cartons, couvertures, galeries, fichiers et production
 
@@ -148,7 +153,7 @@ L = lecture, M = modification directe, A = votre accord est demandé.
 | `get_confirmation`   | Suivre une demande d'accord | L   |
 | `list_assistant_log` | Journal des assistants      | L   |
 
-`publish_version`, `set_client_access` et `resolve_duplicate` ne demandent votre accord que dans les cas cités plus haut.
+`publish_version`, `set_client_access`, `resolve_duplicate` et `update_media_order` ne demandent votre accord que dans les cas cités plus haut.
 
 **Ce qui n'existe pas :** codes promotionnels, suppression d'un compte client, envoi automatique de messages WhatsApp, remboursement chez SasPay (il se fait chez SasPay, puis se note ici). Les rôles d'administrateur ne se changent jamais par un assistant.
 

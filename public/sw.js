@@ -17,7 +17,11 @@ self.addEventListener("push", (ev) => {
 			}),
 			self.clients
 				.matchAll({ type: "window" })
-				.then((pages) => pages.forEach((p) => p.postMessage({ alerte: a.sujet !== "essai" }))),
+				.then((pages) =>
+					pages.forEach((p) =>
+						p.postMessage({ alerte: a.url === "/notifications" && a.sujet !== "essai" }),
+					),
+				),
 		]),
 	);
 });

@@ -166,6 +166,7 @@ const GESTES: Record<Action, [un: string, plusieurs: string]> = {
 	photo: ["photo demandée", "photo demandée"],
 	galerie: ["galerie modifiée", "galerie modifiée # fois"],
 	style: ["a changé le style du carton", "a changé le style du carton"],
+	extras: ["commande passée", "# commandes passées"],
 	tables: ["plan de table modifié", "plan de table modifié # fois"],
 	version: ["nouvelle version examinée", "nouvelle version examinée # fois"],
 	ajout: ["1 invité ajouté", "# invités ajoutés"],

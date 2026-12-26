@@ -20,12 +20,15 @@ import {
 } from "./acces.ts";
 import type { Gere } from "./acces.ts";
 import { auxiliaires } from "./auxiliaires.tsx";
+import { lireOptions } from "./commandes-extras.ts";
 import { changerNombre, lireDossier, recopierDroits, requeteCommande } from "./commandes.ts";
 import { exigerAcces, exigerCompte } from "./comptes.tsx";
 import { commencer, reprendre } from "./exemples.ts";
 import { servir, taille } from "./fichiers.ts";
 import { forfait } from "./forfait.tsx";
+import { enCours } from "./extras.ts";
 import { effacerInutiles, galerie } from "./galerie.tsx";
+import { musiqueVideo } from "./musique-video.tsx";
 import {
 	bilan,
 	DROITS,
@@ -177,6 +180,7 @@ evenements.use(exigerAcces);
 evenements.route("/:code/auxiliaires", auxiliaires);
 evenements.route("/:code/forfait", forfait);
 evenements.route("/:code/galerie", galerie);
+evenements.route("/:code/musique-video", musiqueVideo);
 evenements.route("/:code/style", personnaliser);
 evenements.route("/:code/validation", validation);
 
@@ -483,7 +487,10 @@ const FILTRES = new Map([
 evenements.get("/:code", async (c) => {
 	const q = recherche(c),
 		filtre = c.req.query("filtre") ?? "";
-	const l = await pageInvites(c, q, FILTRES.get(filtre) ?? "1");
+	const [l, options] = await Promise.all([
+		pageInvites(c, q, FILTRES.get(filtre) ?? "1"),
+		lireOptions(c.req.param("code")),
+	]);
 	// Les prix ne sont lus que pour proposer de montrer aux invités une photo qu'ils ne voient pas encore.
 	const offre =
 		l?.e.portrait_id && !peut(l.e, "photo") ? premierAvec(await lireGrille(), "photo") : null;
@@ -493,6 +500,7 @@ evenements.get("/:code", async (c) => {
 				<PageEvenement
 					{...l}
 					offre={offre}
+					options={options}
 					q={q}
 					filtre={filtre}
 					origine={new URL(c.req.url).origin}
@@ -543,10 +551,15 @@ evenements.get("/:code/supprimer", async (c) => {
 	if (!e) {
 		return c.notFound();
 	}
-	const { commande } = await lireDossier(e.id);
+	const { commande, extras } = await lireDossier(e.id);
 	return afficher(
 		c,
-		<Confirmer e={e} invites={await nombreInvites(e.id)} paye={commande.paye > 0} />,
+		<Confirmer
+			e={e}
+			invites={await nombreInvites(e.id)}
+			paye={commande.paye > 0}
+			extras={extras.some(enCours)}
+		/>,
 	);
 });
 evenements.post("/:code/supprimer", async (c) => {

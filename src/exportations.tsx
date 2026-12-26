@@ -2,7 +2,8 @@
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
-import { NATURES, numero, PAIEMENTS, peut, PRODUCTION } from "./forfaits.ts";
+import { nomTransaction } from "./extras.ts";
+import { numero, PAIEMENTS, peut, PRODUCTION } from "./forfaits.ts";
 import type { Nature, Paiement, Production } from "./forfaits.ts";
 import { cellule, csvInvites } from "./invites.ts";
 import type { Evenement, Invite } from "./modele.ts";
@@ -98,7 +99,7 @@ exportations.get("/commandes.csv", async (c) => {
 });
 exportations.get("/paiements.csv", async (c) => {
 	const { results } = await env.DB.prepare(
-		`SELECT t.id, commande_id, titre, nature, montant, t.rembourse, statut, prestataire, t.cree_le, confirme_le
+		`SELECT t.id, commande_id, titre, nature, t.extras, montant, t.rembourse, statut, prestataire, t.cree_le, confirme_le
 		FROM transactions t JOIN commandes c ON c.id = commande_id WHERE t.cree_le >= ? AND t.cree_le < ? ORDER BY t.id LIMIT 5000`,
 	)
 		.bind(...periode(c))
@@ -107,6 +108,7 @@ exportations.get("/paiements.csv", async (c) => {
 			commande_id: number;
 			titre: string;
 			nature: Nature;
+			extras: string | null;
 			montant: number;
 			rembourse: number;
 			statut: string;
@@ -134,7 +136,7 @@ exportations.get("/paiements.csv", async (c) => {
 				x.id,
 				numero({ id: x.commande_id }),
 				x.titre,
-				NATURES[x.nature],
+				nomTransaction(x),
 				x.montant,
 				x.rembourse,
 				x.statut,

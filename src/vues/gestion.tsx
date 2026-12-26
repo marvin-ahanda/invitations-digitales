@@ -1,6 +1,7 @@
 import { Activer } from "./alertes.tsx";
 import { html } from "hono/html";
 import type { Gere } from "../acces.ts";
+import type { Options } from "../commandes-extras.ts";
 import { fcfa, peut } from "../forfaits.ts";
 import type { Forfait } from "../forfaits.ts";
 import {
@@ -16,6 +17,7 @@ import { MAX_CONTACTS } from "../saisie.ts";
 import type { Erreurs, SaisieInvite } from "../saisie.ts";
 import { Equipe } from "./auxiliaires.tsx";
 import { Carte } from "./carte.tsx";
+import { PanneauExtras } from "./extras.tsx";
 import { Depassement } from "./forfait.tsx";
 import { DemandeWhatsapp } from "./compte.tsx";
 import type { Depasse } from "./forfait.tsx";
@@ -207,6 +209,7 @@ export function PageEvenement({
 	reste,
 	apercuPerime,
 	offre = null,
+	options = null,
 }: {
 	e: Gere;
 	s: Stats;
@@ -218,6 +221,8 @@ export function PageEvenement({
 	apercuPerime: boolean;
 	/** Le premier forfait qui montre la photo du client, tant que ses invités ne la voient pas. */
 	offre?: Forfait | null;
+	/** Musique et vidéo à commander. Rien avec le forfait gratuit. */
+	options?: Options | null;
 } & Pagination) {
 	const base = `/evenements/${e.code}`;
 	const filtres: Array<[string, string, number]> = [
@@ -267,6 +272,9 @@ export function PageEvenement({
 					</a>
 					<a class="bouton second" href={`${base}/galerie`}>
 						Ma galerie photos
+					</a>
+					<a class="bouton second" href={`${base}/musique-video`}>
+						Musique et vidéo
 					</a>
 					<button class="bouton second" type="button" data-telecharger>
 						Télécharger l'image
@@ -345,6 +353,7 @@ export function PageEvenement({
 						</div>
 					</div>
 					<Equipe e={e} />
+					<PanneauExtras e={e} options={options} />
 					{e.nouvelles > 0 && (
 						<a class="prete nouvelles" href="/notifications">
 							<strong>
@@ -503,7 +512,8 @@ export function PageEvenement({
 							<div class="equipe partage">
 								<p>
 									<b>Un carton commun pour tous vos invités.</b> Un forfait payant y ajoute votre
-									photo, et un lien au nom de chaque invité.
+									photo, et un lien au nom de chaque invité. Vous pourrez aussi commander une
+									musique ou une vidéo.
 								</p>
 								<a class="bouton petit" href={`${base}/forfait`}>
 									Voir les forfaits
@@ -530,11 +540,14 @@ export const Confirmer = ({
 	e,
 	invites,
 	paye,
+	extras,
 }: {
 	e: Gere;
 	invites: number;
 	/** Un forfait a été payé pour cet événement. */
 	paye: boolean;
+	/** Une musique ou une vidéo est commandée. */
+	extras: boolean;
 }) => (
 	<Page titre="Supprimer l'événement">
 		<section class="etroit">
@@ -554,6 +567,12 @@ export const Confirmer = ({
 			)}
 			{paye && !e.auxiliaire_id && (
 				<p>Le forfait payé pour cet événement ne sera ni remboursé, ni reporté sur un autre.</p>
+			)}
+			{extras && !e.auxiliaire_id && (
+				<p>
+					La musique ou la vidéo commandée tient toujours : écrivez-nous sur WhatsApp si vous n'en
+					voulez plus.
+				</p>
 			)}
 			<form method="post" class="actions">
 				<button class="bouton rouge">Supprimer l'événement</button>

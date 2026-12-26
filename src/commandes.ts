@@ -1,6 +1,8 @@
 /** Les commandes dans la base : création, forfait en vigueur, paiements reçus et remboursés, historique. */
 import { env } from "cloudflare:workers";
-import { bilan, forfaits, NATURES, PRODUCTION, requeteForfaits, fcfa } from "./forfaits.ts";
+import { nomTransaction } from "./extras.ts";
+import type { Achat, Extra } from "./extras.ts";
+import { bilan, forfaits, PRODUCTION, requeteForfaits, fcfa } from "./forfaits.ts";
 import type { Commande, Forfait, Nature, Offre, Production, Transaction } from "./forfaits.ts";
 import { jeton } from "./modele.ts";
 import { reglages, requeteReglages } from "./reglages.ts";
@@ -40,6 +42,8 @@ export interface Dossier {
 	commande: Commande;
 	transactions: Array<Transaction>;
 	historique: Array<Entree>;
+	/** Musiques et vidéos commandées à part, de la plus récente à la plus ancienne. */
+	extras: Array<Extra>;
 	/** Personnes dans la liste. */
 	inscrits: number;
 	grille: Array<Forfait>;
@@ -58,7 +62,7 @@ export async function lireDossier(
 	par: "evenement_id" | "id" = "evenement_id",
 ): Promise<Dossier> {
 	const LA_COMMANDE = `commande_id = (SELECT id FROM commandes WHERE ${par} = ?)`;
-	const [c, t, h, i, f, r] = await db().batch([
+	const [c, t, h, i, x, f, r] = await db().batch([
 		db().prepare(`SELECT * FROM commandes WHERE ${par} = ?`).bind(valeur),
 		db().prepare(`SELECT * FROM transactions WHERE ${LA_COMMANDE} ORDER BY id DESC`).bind(valeur),
 		db()
@@ -69,6 +73,7 @@ export async function lireDossier(
 				`SELECT COALESCE(SUM(places), 0) n FROM invites WHERE evenement_id = (SELECT evenement_id FROM commandes WHERE ${par} = ?)`,
 			)
 			.bind(valeur),
+		db().prepare(`SELECT * FROM extras WHERE ${LA_COMMANDE} ORDER BY id DESC`).bind(valeur),
 		requeteForfaits(),
 		requeteReglages(),
 	]);
@@ -76,6 +81,7 @@ export async function lireDossier(
 		commande: c.results[0] as Commande,
 		transactions: t.results as Array<Transaction>,
 		historique: h.results as Array<Entree>,
+		extras: x.results as unknown as Array<Extra>,
 		inscrits: (i.results[0] as { n: number }).n,
 		grille: forfaits(f).filter((x) => x.actif),
 		r: reglages(r),
@@ -121,19 +127,27 @@ const mettreEnVigueur = (id: number, o: Offre, garde = "1", prix = o.prix) =>
 		)
 		.bind(id, o.id, o.code, o.nom, o.capacite, prix, JSON.stringify(o.contenu), Date.now());
 
-/** Ouvre une transaction, avec une copie du forfait acheté. */
+/** Les numéros des extras que règle un paiement, donnés en premier paramètre. */
+const REGLES = "(SELECT value ->> '$.id' FROM json_each(?1))";
+/** Plus aucun paiement en attente ne porte sur cet extra. */
+export const PLUS_ATTENDU = `NOT EXISTS (SELECT 1 FROM transactions t, json_each(t.extras) a
+	WHERE t.commande_id = extras.commande_id AND t.statut = 'pending' AND a.value ->> '$.id' = extras.id)`;
+
+/** Ouvre une transaction, avec une copie du forfait acheté, ou des extras. */
 export async function ouvrirTransaction(
 	c: Commande,
 	nature: Nature,
 	montant: number,
 	offre: Offre | null,
 	prestataire: Transaction["prestataire"],
+	achats: Array<Achat> = [],
 ): Promise<Transaction> {
+	const extras = achats.length ? JSON.stringify(achats) : null;
 	const [t] = await db().batch([
 		db()
 			.prepare(
-				`INSERT INTO transactions (reference, commande_id, nature, montant, devise, prestataire, forfait, cree_le)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+				`INSERT INTO transactions (reference, commande_id, nature, montant, devise, prestataire, forfait, extras, cree_le)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
 			)
 			.bind(
 				jeton(20),
@@ -143,13 +157,20 @@ export async function ouvrirTransaction(
 				c.devise,
 				prestataire,
 				offre && JSON.stringify(offre),
+				extras,
 				Date.now(),
 			),
-		db()
-			.prepare(
-				"UPDATE commandes SET paiement = 'pending', modifie_le = ? WHERE id = ? AND paiement IN ('unpaid', 'failed', 'refunded')",
-			)
-			.bind(Date.now(), c.id),
+		extras
+			? db()
+					.prepare(
+						`UPDATE extras SET paiement = 'pending', modifie_le = ?2 WHERE id IN ${REGLES} AND paiement IN ('unpaid', 'failed')`,
+					)
+					.bind(extras, Date.now())
+			: db()
+					.prepare(
+						"UPDATE commandes SET paiement = 'pending', modifie_le = ? WHERE id = ? AND paiement IN ('unpaid', 'failed', 'refunded')",
+					)
+					.bind(Date.now(), c.id),
 	]);
 	return t.results[0] as Transaction;
 }
@@ -161,23 +182,41 @@ export async function ouvrirTransaction(
 export async function encaisser(t: Transaction, externe: string, auteur: string): Promise<boolean> {
 	const ENCORE = `EXISTS (SELECT 1 FROM transactions WHERE id = ${t.id} AND statut IN ('pending', 'failed'))`;
 	const offre = t.forfait ? (JSON.parse(t.forfait) as Offre) : null,
-		detail = `${NATURES[t.nature]} : ${fcfa(t.montant)}${offre ? `, forfait ${offre.nom}` : ""}`;
+		detail = `${nomTransaction(t)} : ${fcfa(t.montant)}${offre ? `, forfait ${offre.nom}` : ""}`;
+	const effets = t.extras
+		? [
+				// Au prix convenu à l'ouverture du paiement. Une commande annulée entre-temps, mais payée, est à faire.
+				db()
+					.prepare(
+						`UPDATE extras SET prix = a.prix, paye = paye + a.prix, paiement = 'paid',
+						production = iif(production = 'annulee', 'a_faire', production), modifie_le = ?2
+						FROM (SELECT value ->> '$.id' id, value ->> '$.prix' prix FROM json_each(?1)) a WHERE extras.id = a.id AND ${ENCORE}`,
+					)
+					.bind(t.extras, Date.now()),
+			]
+		: [
+				// Jamais vers un forfait plus petit : un vieux paiement peut arriver après un plus récent.
+				...(offre
+					? [
+							mettreEnVigueur(
+								t.commande_id,
+								offre,
+								`capacite < ${Number(offre.capacite)} AND ${ENCORE}`,
+							),
+						]
+					: []),
+				db()
+					.prepare(
+						`UPDATE commandes SET paye = paye + ?, modifie_le = ? WHERE id = ? AND ${ENCORE}`,
+					)
+					.bind(t.montant, Date.now(), t.commande_id),
+				db()
+					.prepare(`UPDATE commandes SET ${STATUT} WHERE id = ? AND ${ENCORE}`)
+					.bind(t.commande_id),
+				recopierCommande(t.commande_id),
+			];
 	const r = await db().batch([
-		// Jamais vers un forfait plus petit : un vieux paiement peut arriver après un plus récent.
-		...(offre
-			? [
-					mettreEnVigueur(
-						t.commande_id,
-						offre,
-						`capacite < ${Number(offre.capacite)} AND ${ENCORE}`,
-					),
-				]
-			: []),
-		db()
-			.prepare(`UPDATE commandes SET paye = paye + ?, modifie_le = ? WHERE id = ? AND ${ENCORE}`)
-			.bind(t.montant, Date.now(), t.commande_id),
-		db().prepare(`UPDATE commandes SET ${STATUT} WHERE id = ? AND ${ENCORE}`).bind(t.commande_id),
-		recopierCommande(t.commande_id),
+		...effets,
 		db()
 			.prepare(
 				`INSERT INTO historique (commande_id, auteur, action, detail, le) SELECT ?, ?, 'Paiement reçu', ?, ? WHERE ${ENCORE}`,
@@ -204,6 +243,7 @@ export async function encaisserPrevu(
 	}
 	const attendue = d.transactions.find(
 		(t) =>
+			!t.extras &&
 			t.statut === "pending" &&
 			t.prestataire === "manuel" &&
 			t.nature === nature &&
@@ -234,12 +274,18 @@ export const echouer = (t: Transaction, auteur: string, detail: string) =>
 		db()
 			.prepare("UPDATE transactions SET statut = 'failed' WHERE id = ? AND statut = 'pending'")
 			.bind(t.id),
-		db()
-			.prepare(
-				`UPDATE commandes SET paiement = 'failed' WHERE id = ?1 AND paiement = 'pending'
-				AND NOT EXISTS (SELECT 1 FROM transactions WHERE commande_id = ?1 AND statut = 'pending')`,
-			)
-			.bind(t.commande_id),
+		t.extras
+			? db()
+					.prepare(
+						`UPDATE extras SET paiement = 'failed' WHERE id IN ${REGLES} AND paiement = 'pending' AND ${PLUS_ATTENDU}`,
+					)
+					.bind(t.extras)
+			: db()
+					.prepare(
+						`UPDATE commandes SET paiement = 'failed' WHERE id = ?1 AND paiement = 'pending'
+						AND NOT EXISTS (SELECT 1 FROM transactions WHERE commande_id = ?1 AND statut = 'pending' AND extras IS NULL)`,
+					)
+					.bind(t.commande_id),
 	]);
 
 /** Le forfait est accordé sans attendre un paiement : son prix devient nul, la commande est en règle. */
@@ -311,6 +357,9 @@ export async function rembourserPartie(
 	montant: number,
 	auteur: string,
 ): Promise<string | null> {
+	if (t.extras) {
+		return "Ce paiement règle une musique ou une vidéo : notez son remboursement dans « Musique et vidéo ».";
+	}
 	if (!Number.isInteger(montant) || montant < 1 || montant > t.montant - t.rembourse) {
 		return "Ce montant dépasse ce qui a été payé.";
 	}
