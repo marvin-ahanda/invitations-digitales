@@ -41,6 +41,9 @@ Si le site répond que l'adresse de retour n'est pas permise, l'assistant passe 
 - « Remonte la galerie juste après le mot aux invités. »
 - « Qui n'a pas encore de table au mariage CT-00012 ? »
 - « Y a-t-il des essais de cartons en double cette semaine ? »
+- « Quelles musiques et vidéos sont à faire, et que veulent les clients ? »
+- « La chanson d'Awa est envoyée, note-le. »
+- « Fixe le prix de la vidéo de CT-00012 à 10 000 FCFA. » Vous approuvez ensuite sur le site.
 - « Note que CT-00012 a payé 7 000 FCFA. » Vous approuvez ensuite sur le site.
 
 ### Donner une image à l'assistant
@@ -54,6 +57,7 @@ L'assistant prépare l'opération et vous donne un lien. Rien n'est fait tant qu
 - supprimer un invité ou un fichier ;
 - désactiver un compte client ;
 - noter un paiement ou un remboursement, offrir un forfait, proposer un devis ;
+- fixer le prix d'une musique ou d'une vidéo, l'annuler, noter son paiement ou son remboursement ;
 - changer un tarif ou un réglage ;
 - permettre à un client de créer un carton refusé comme doublon ;
 - publier sur un carton déjà partagé, ou sans la réponse du client sur le site.

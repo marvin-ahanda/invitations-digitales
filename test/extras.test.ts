@@ -205,7 +205,8 @@ describe("commander", () => {
 		expect(apres.video.production).toBe("annulee");
 		const lue = await n.lire(page);
 		expect(lue).toContain(`Payer ${fcfa(15_000)}`);
-		// La vidéo se propose de nouveau.
+		// La vidéo se propose de nouveau, sans être cochée d'avance.
+		expect(lue).not.toMatch(/value="video" checked/);
 		expect(lue).toMatch(/name="genre\[\]" value="video"/);
 
 		const p = await proprietaire();
@@ -235,7 +236,7 @@ describe("payer à part, hors ligne", () => {
 		expect(attente.musique).toMatchObject({ paye: 0, paiement: "pending" });
 		// Déjà annoncé : rien d'autre à payer, ni ici, ni sur la page du forfait.
 		const lue = await n.lire(page);
-		expect(lue).toContain("nous confirmons dès que votre paiement est reçu");
+		expect(lue).toContain("Paiement à confirmer</h2>");
 		expect(lue).not.toContain("Payer ");
 		await payer(n, page, 25_000);
 		expect((await etat(code)).d.transactions).toHaveLength(avant.transactions.length + 1);

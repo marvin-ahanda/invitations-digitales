@@ -280,9 +280,14 @@ function Aside({ e, d, enLigne }: { e: Gere; d: Dossier; enLigne: boolean }) {
 				</>
 			)}
 			{dits.map((t) => (
-				<p class="attente">
-					{nomTransaction(t)}, {fcfa(t.montant)} : nous confirmons dès que votre paiement est reçu.{" "}
+				<div class="pile">
+					<h2>Paiement à confirmer</h2>
+					<p>
+						{nomTransaction(t)}, <strong>{fcfa(t.montant)}</strong>. Nous confirmons dès que votre
+						paiement est reçu.
+					</p>
 					<a
+						class="bouton second petit"
 						href={lienReglement(
 							e,
 							d,
@@ -295,7 +300,7 @@ function Aside({ e, d, enLigne }: { e: Gere; d: Dossier; enLigne: boolean }) {
 					>
 						Rouvrir WhatsApp
 					</a>
-				</p>
+				</div>
 			))}
 			{!enLigne && paiement && <p class="moyens">{paiement}</p>}
 		</aside>
@@ -330,7 +335,8 @@ export function PageExtras({
 		),
 		v = saisie?.valeurs ?? {},
 		erreurs = saisie?.erreurs ?? {},
-		pris = (g: Genre) => saisie?.genres.includes(g) ?? (choix === g || libres.length === 1);
+		pris = (g: Genre) =>
+			saisie?.genres.includes(g) ?? (choix === g || (libres.length === 1 && !passees.length));
 	return (
 		<Page titre="Musique et vidéo" scripts={["extras"]}>
 			<section class="contenu commande chez-client musique-video">

@@ -2219,6 +2219,7 @@ details.panneau > summary + * {
 	padding: 7px 0;
 }
 :is(.recap dl, .somme) dt {
+	min-width: min-content;
 	color: var(--gris);
 }
 :is(.recap dl, .somme) dd {

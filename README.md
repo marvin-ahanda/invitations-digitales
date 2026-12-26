@@ -120,6 +120,7 @@ Tant qu'ils ne sont pas réglés, la page indique que l'envoi n'est pas activé.
 
 - **Nom du site :** `NOM_SITE` dans `cloudflare.config.ts`.
 - **Forfaits, prix et contenu :** dans **Administration > Tarifs**. Les commandes déjà payées gardent leur prix et leur contenu.
+- **Prix de la musique et de la vidéo :** tout en bas de **Administration > Tarifs**. Vides, ils s'affichent « Prix sur demande ».
 - **Part de l'acompte et moyen de paiement hors ligne :** dans **Administration > Réglages**.
 - **Nombre d'événements à venir sans forfait payé :** `FORMULES` dans `src/modele.ts`.
 
@@ -151,11 +152,13 @@ Une commande par événement, créée avec lui (`migrations/0008_forfaits.sql`) 
 | `commandes`    | Nombre d'invités, copie du forfait acheté, état du paiement et, à part, du montage  |
 | `transactions` | Chaque acompte, solde ou complément, en XAF                                         |
 | `historique`   | Paiements, changements de nombre ou de forfait, étapes du montage et notes internes |
+| `extras`       | Musiques et vidéos commandées à part : demande, prix, paiement et avancement        |
 
 - **Calcul :** `forfaitPour` (`src/forfaits.ts`) prend le forfait actif dont les bornes contiennent le nombre d'invités. Sans forfait pour ce nombre, c'est un devis. Le serveur recalcule tout montant ; celui du navigateur sert seulement à vérifier que le client a vu le bon.
 - **Droits :** `reserve(c, e, droit)` ferme une page au forfait qui ne la comprend pas. Le nombre de personnes est contrôlé dans la requête d'ajout elle-même.
 - **Complément :** prix du nouveau forfait moins ce qui est déjà versé. Rien n'est remboursé d'office quand le nombre baisse.
 - **Acompte :** il ouvre le forfait. Le filigrane part avec le solde.
+- **Musique et vidéo :** leurs paiements portent la colonne `extras` de `transactions`. Ils ne comptent jamais dans le forfait.
 
 ### Paiement en ligne SasPay
 
@@ -180,7 +183,7 @@ Sur la page de son carton, le créateur touche « Ajouter un auxiliaire », écr
 
 Toute page de gestion lit l'événement par `lireGere` ou `monCarton` (`src/acces.ts`), qui vérifient les droits. Une nouvelle page doit faire de même, et une nouvelle action se noter avec `noter`.
 
-## Notifications, contacts, plan de table, style et doublons
+## Notifications, contacts, plan de table, style, musique, vidéo et doublons
 
 Le guide est dans [docs/outils-organisateur.md](docs/outils-organisateur.md).
 
@@ -214,6 +217,11 @@ Le guide est dans [docs/outils-organisateur.md](docs/outils-organisateur.md).
 | `src/forfaits.ts`                | Grille, droits et calcul du forfait                           |
 | `src/commandes.ts`               | Commandes, transactions, remboursements et historique         |
 | `src/saspay.ts`                  | Paiement en ligne et notifications SasPay                     |
+| `src/payer.ts`                   | Lance un paiement, en ligne ou sur WhatsApp                   |
+| `src/extras.ts`                  | Musique et vidéo : ce qui se vend, et leurs règles            |
+| `src/commandes-extras.ts`        | Leurs commandes : prix, paiement, avancement                  |
+| `src/musique-video.tsx`          | Leur page, côté client                                        |
+| `src/admin-extras.tsx`           | Leur suivi, dans l'administration                             |
 | `src/admin-commandes.tsx`        | Administration : commandes et tarifs                          |
 | `src/modele.ts`                  | Règles métier : formules, dates, fuseaux, numéros WhatsApp    |
 | `src/saisie.ts`                  | Lecture et contrôle des formulaires et des listes importées   |
