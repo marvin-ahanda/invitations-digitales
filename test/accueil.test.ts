@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { EXEMPLES, recreer } from "../src/exemples.ts";
 import { COULEURS, TYPES } from "../src/modele.ts";
 import { CLES } from "../src/ouvertures/index.tsx";
-import { AFFICHES, MODELES, nomModele } from "../src/themes.ts";
+import { AFFICHES, nomModele } from "../src/themes.ts";
 import { carton, cle, creer, Navigateur, organisateur } from "./outils.ts";
 
 const cles = Object.keys(EXEMPLES);
@@ -57,7 +57,7 @@ describe("accueil", () => {
 			'href="/evenements/nouveau?invites=80"',
 		);
 	});
-	it("classe les cartons du haut de page : mariages, anniversaires, puis les autres fêtes", async () => {
+	it("fait défiler deux lignes de cartons en haut de page : mariages, puis anniversaires", async () => {
 		const n = new Navigateur();
 		for (const page of [await n.lire("/"), await n.lire("/compte/connexion")]) {
 			const [, bandes] = /<div class="bandes"[^>]*>(.*?)<\/div>/s.exec(page)!;
@@ -65,10 +65,7 @@ describe("accueil", () => {
 				...new Set(l.match(/\/bandes\/[^"]+/g)),
 			]);
 			expect(lignes).toEqual(
-				["mariages", "anniversaires", "autres"].map((nom) => [
-					`/bandes/${nom}.avif`,
-					`/bandes/${nom}.webp`,
-				]),
+				["mariages", "anniversaires"].map((nom) => [`/bandes/${nom}.avif`, `/bandes/${nom}.webp`]),
 			);
 		}
 	});
@@ -95,13 +92,6 @@ describe("accueil", () => {
 		expect(avis.match(/<blockquote>/g)).toHaveLength(6);
 		expect(avis.match(/<small>Exemple<\/small>/g)).toHaveLength(6);
 		expect(avis).toContain("Textes d&#39;exemple");
-	});
-	it("annonce le vrai nombre de cartons différents", async () => {
-		const page = await new Navigateur().lire("/");
-		// Sans couleur, ou une à quatre parmi vingt.
-		const palettes = 1 + 20 + 190 + 1140 + 4845;
-		expect(Object.keys(COULEURS)).toHaveLength(20);
-		expect(page).toContain(`data-compte="${MODELES.length * CLES.length * palettes}"`);
 	});
 	it("n'a aucun style en commun avec les dessins des ouvertures", async () => {
 		const page = await new Navigateur().lire("/");

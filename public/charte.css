@@ -382,7 +382,7 @@ svg {
 	}
 }
 
-/* Les trois lignes de cartons qui défilent, une par thème */
+/* Les deux lignes de cartons qui défilent, une par thème */
 .bandes {
 	--demi: 60%; /* demi-largeur du voile derrière le titre */
 	position: absolute;
@@ -394,10 +394,10 @@ svg {
 	mask: linear-gradient(#000 74%, #0000 99%);
 }
 .bandes > div {
-	/* Les trois lignes remplissent toujours la hauteur. */
+	/* Elles passent derrière le titre et le bouton : la suite de la page reste dégagée. */
 	--h: clamp(190px, calc(34cqh - 2px), 290px);
 	position: absolute;
-	inset: -70px -8vw auto;
+	inset: -48px -8vw auto;
 	rotate: -4.4deg;
 }
 /* Une ligne mesure --n fois sa hauteur. Sa durée suit sa longueur : l'allure reste la même. */
@@ -414,15 +414,12 @@ svg {
 	max-width: none;
 	height: var(--h);
 }
-/* La 1re et la 3e vont vers la droite, la 2e vers la gauche. */
-.bandes p:nth-child(odd) {
+/* La première va vers la droite, la seconde vers la gauche. */
+.bandes p:first-child {
 	animation-direction: reverse;
 }
 .bandes p:nth-child(2) {
 	--allure: 11.1s;
-}
-.bandes p:nth-child(3) {
-	--allure: 8.4s;
 }
 @keyframes defiler {
 	to {
@@ -433,15 +430,14 @@ svg {
 	content: "";
 	position: absolute;
 	inset: 0;
-	/* Le voile protège le titre et les chiffres. Ailleurs, les cartons gardent leurs couleurs. */
+	/* Le voile protège le titre. Ailleurs, les cartons gardent leurs couleurs. */
 	background:
 		radial-gradient(
-			var(--demi) 43% at 50% 41%,
+			var(--demi) 43% at 50% 44%,
 			rgb(var(--voile) / 0.93) 49%,
 			rgb(var(--voile) / 0.6) 75%,
 			rgb(var(--voile) / 0)
 		),
-		radial-gradient(44% 26% at 50% 94%, rgb(var(--voile) / 0.92) 40%, rgb(var(--voile) / 0)),
 		rgb(var(--voile) / 0.16);
 }
 @media (min-width: 1334px) {

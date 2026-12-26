@@ -1,4 +1,4 @@
-// L'accueil : les cartons de la galerie s'ouvrent tour à tour, le nombre de cartons défile.
+// L'accueil : les cartons de la galerie s'ouvrent tour à tour.
 import "./film.js";
 import "./menu.js";
 import { ouvrir } from "./ouverture.js";
@@ -63,23 +63,6 @@ async function animer() {
 	}
 }
 
-/** Le nombre monte jusqu'à sa vraie valeur, déjà écrite dans la page. */
-function compter(element) {
-	const fin = Number(element.dataset.compte),
-		debut = performance.now(),
-		duree = 1700;
-	const etape = (maintenant) => {
-		const x = Math.min(1, (maintenant - debut) / duree),
-			n = Math.round(fin * (1 - (1 - x) ** 4));
-		element.textContent = String(n).replaceAll(/\B(?=(\d{3})+$)/g, "\u00A0");
-		if (x < 1) {
-			requestAnimationFrame(etape);
-		}
-	};
-	requestAnimationFrame(etape);
-}
-
 if (!calme) {
 	void animer();
-	compter(document.querySelector("[data-compte]"));
 }

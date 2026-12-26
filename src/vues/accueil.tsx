@@ -2,10 +2,9 @@ import { env } from "cloudflare:workers";
 import { useContext } from "hono/jsx";
 import { EXEMPLES, montrer } from "../exemples.ts";
 import type { Forfait } from "../forfaits.ts";
-import { COULEURS, MAX_COULEURS } from "../modele.ts";
-import { CLES, lireOuverture, Ouverture } from "../ouvertures/index.tsx";
+import { lireOuverture, Ouverture } from "../ouvertures/index.tsx";
 import { ContexteInfos } from "../rendu.tsx";
-import { MODELES, nomModele } from "../themes.ts";
+import { nomModele } from "../themes.ts";
 import { styleTheme } from "./carte.tsx";
 import { Carrousel, Extrait, Extraits } from "./carrousel.tsx";
 import { Film } from "./film.tsx";
@@ -17,21 +16,8 @@ const TITRE = "Une invitation qu'on a envie d'ouvrir";
 const RESUME =
 	"Choisissez un modèle et son ouverture, écrivez vos noms, envoyez sur WhatsApp. Chaque invité reçoit son carton et vous répond en un geste.";
 
-/** Sépare les milliers, sans coupure de ligne. */
-const milliers = (n: number) => String(n).replaceAll(/\B(?=(\d{3})+$)/g, "\u00a0");
 /** Garde le signe avec son mot : jamais un « ? » seul en début de ligne. */
 const lier = (texte: string) => texte.replaceAll(/ (?=[?!:;»])|(?<=«) /g, "\u00a0");
-/** Tous les cartons qu'on peut composer : un modèle, une ouverture, et jusqu'à quatre couleurs de thème. */
-const COMBINAISONS = (() => {
-	const n = Object.keys(COULEURS).length;
-	let palettes = 1,
-		tirages = 1;
-	for (let k = 1; k <= MAX_COULEURS; k++) {
-		tirages = (tirages * (n - k + 1)) / k;
-		palettes += tirages;
-	}
-	return MODELES.length * CLES.length * palettes;
-})();
 
 /** Les fêtes, écrites comme des enseignes : police et corps relatif. */
 const ENSEIGNES = [
@@ -251,16 +237,6 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 						))}
 						<a href={creer}>Une autre fête</a>
 					</nav>
-					<dl class="chiffres">
-						<div>
-							<dt>cartons différents à composer</dt>
-							<dd data-compte={COMBINAISONS}>{milliers(COMBINAISONS)}</dd>
-						</div>
-						<div>
-							<dt>pour créer le premier</dt>
-							<dd>0&nbsp;F</dd>
-						</div>
-					</dl>
 					<div class="noms">
 						<p>Pour toutes vos fêtes</p>
 						<div class="enseignes" aria-hidden="true">

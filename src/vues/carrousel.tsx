@@ -8,11 +8,11 @@ const Ligne = ({ nom }: { nom: string }) => (
 	</picture>
 );
 
-/** Les trois lignes qui défilent : mariages, anniversaires, autres fêtes. Chacune se répète pour tourner sans fin. */
+/** Les deux lignes qui défilent : mariages, puis anniversaires. Chacune se répète pour tourner sans fin. */
 export const Carrousel = () => (
 	<div class="bandes" aria-hidden="true">
 		<div>
-			{BANDES.map(({ nom, longueur }) => (
+			{BANDES.slice(0, 2).map(({ nom, longueur }) => (
 				<p style={`--n:${longueur}`}>
 					<Ligne nom={nom} />
 					<Ligne nom={nom} />

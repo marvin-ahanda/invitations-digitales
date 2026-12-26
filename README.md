@@ -275,7 +275,7 @@ node outils/bandes.mjs
 
 ## Carrousel et autres images
 
-Le carrousel en haut de l'accueil compte trois lignes, une par thème : mariages, anniversaires, autres fêtes. Il mêle les onze affiches et les visuels de `outils/affiches`. Pour ajouter, déplacer ou retirer un visuel :
+Le carrousel en haut de l'accueil montre deux lignes, une par thème : mariages et anniversaires. La troisième, « autres », ne sert plus qu'aux petites vignettes des boutons. Elles mêlent les onze affiches et les visuels de `outils/affiches`. Pour ajouter, déplacer ou retirer un visuel :
 
 1. Enregistrez-le dans `outils/affiches`, en WebP, haut de 400 px. Effacez d'abord les numéros de téléphone et les adresses privées, car ce dossier et le site sont publics.
 2. Écrivez son nom, sans `.webp`, à la place voulue dans la bonne ligne de `BANDES` (`outils/bandes.mjs`).

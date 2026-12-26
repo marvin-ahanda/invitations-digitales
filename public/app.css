@@ -206,6 +206,12 @@ main .actions,
 	-webkit-mask: none;
 	mask: none;
 }
+/* Une ligne au-dessus du formulaire, l'autre au-dessous. */
+.seuil .bandes > div {
+	display: grid;
+	align-content: space-between;
+	inset: -70px -8vw -84px;
+}
 .seuil .etroit {
 	width: min(480px, 100% - 32px);
 	margin-block: 32px;

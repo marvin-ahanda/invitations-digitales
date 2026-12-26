@@ -26,9 +26,9 @@
 	grid-template-columns: minmax(0, 1fr);
 	justify-items: center;
 	/* Le nom des fêtes se cale en bas du premier écran. */
-	grid-template-rows: repeat(4, auto) 1fr;
+	grid-template-rows: repeat(3, auto) 1fr;
 	min-height: min(914px, calc(100svh - 52px));
-	padding: 126px var(--marge) 0;
+	padding: clamp(126px, 18.5svh, 168px) var(--marge) 0;
 	overflow: hidden;
 	isolation: isolate;
 }
@@ -263,41 +263,9 @@ h1 span + span {
 	transform: translateY(1px);
 }
 
-.chiffres {
-	display: flex;
-	align-items: center;
-	margin-top: 52px;
-	text-align: center;
-}
-.chiffres div {
-	display: flex;
-	flex-direction: column-reverse;
-	gap: 11px;
-	padding: 4px 36px;
-}
-.chiffres div + div {
-	border-left: 1px solid var(--filet-fort);
-}
-.chiffres dd {
-	font:
-		400 40px/1 lexend,
-		sans-serif;
-	letter-spacing: -0.055em;
-	word-spacing: -0.05em;
-	color: var(--fort);
-	font-variant-numeric: tabular-nums;
-}
-.chiffres dt {
-	color: var(--gris);
-	font-size: 13px;
-	font-weight: 500;
-	line-height: 1;
-	white-space: nowrap;
-}
-
 .noms {
 	align-self: end;
-	margin-top: 40px;
+	margin-top: 56px;
 	text-align: center;
 }
 .noms > p {
@@ -1741,11 +1709,11 @@ h1 span + span {
 	}
 }
 @media (min-width: 1024px) {
-	.fetes {
-		padding: 28px min(var(--marge), 32px) 12px;
+	.appel {
+		margin-top: 44px;
 	}
-	.chiffres {
-		margin-top: 24px;
+	.fetes {
+		padding: 46px min(var(--marge), 32px) 12px;
 	}
 	.noms > p {
 		display: block;
@@ -1773,7 +1741,7 @@ h1 span + span {
 		display: none;
 	}
 }
-/* Écran étroit : deux lignes au-dessus du titre, la troisième entre les fêtes et les chiffres. */
+/* Écran étroit : les deux lignes passent au-dessus du titre. */
 @media (max-width: 700px), (max-width: 1023px) and (orientation: portrait) {
 	.heros {
 		--ligne: 146px;
@@ -1792,20 +1760,12 @@ h1 span + span {
 	.bandes p {
 		margin-bottom: 12px;
 	}
-	.bandes p:nth-child(3) {
-		position: absolute;
-		bottom: 126px;
-		margin: 0;
-	}
 	.bandes::after {
 		background: linear-gradient(
 			rgb(var(--voile) / 0.08) calc(var(--ligne) * 2 - 128px),
 			rgb(var(--voile) / 0.9) calc(var(--ligne) * 2 - 60px) calc(var(--ligne) * 2 + 48px),
 			rgb(var(--voile) / 0.08) calc(var(--ligne) * 2 + 128px)
 		);
-	}
-	.chiffres {
-		margin-top: calc(var(--ligne) + 66px);
 	}
 }
 @media (min-width: 701px) and (max-width: 1023px) and (orientation: portrait) {
@@ -1857,17 +1817,8 @@ h1 span + span {
 	.extrait:nth-child(4) {
 		right: calc(50% - 134px);
 	}
-	.chiffres div {
-		padding: 4px 18px;
-	}
-	.chiffres dd {
-		font-size: 26px;
-	}
-	.chiffres dt {
-		font-size: 11.5px;
-	}
 	.noms {
-		margin-top: 38px;
+		margin-top: 52px;
 	}
 	.noms > p {
 		display: block;
