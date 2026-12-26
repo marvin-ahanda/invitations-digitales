@@ -4,13 +4,13 @@ import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { envoiActif, envoyerCourriel } from "./courriel.ts";
-import { sansAccents } from "./modele.ts";
+import { lireWhatsapp, sansAccents } from "./modele.ts";
 import type { Utilisateur } from "./modele.ts";
 import { texte } from "./saisie.ts";
 import type { Erreurs, Formulaire } from "./saisie.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
-import { PageCompte } from "./vues/compte.tsx";
+import { PageCompte, PageMonCompte } from "./vues/compte.tsx";
 
 const JOUR = 86_400_000;
 const COOKIE = "session";
@@ -89,7 +89,7 @@ export const chargerUtilisateur: MiddlewareHandler<Env> = async (c, next) => {
 		"utilisateur",
 		s
 			? await env.DB.prepare(
-					`SELECT u.id, email, prenom, formule, admin, (SELECT COUNT(*) FROM evenements JOIN alertes ON evenement_id = evenements.id
+					`SELECT u.id, email, prenom, telephone, formule, admin, (SELECT COUNT(*) FROM evenements JOIN alertes ON evenement_id = evenements.id
 						WHERE evenements.utilisateur_id = u.id AND le > alertes_vues) nouvelles
 						FROM sessions s JOIN utilisateurs u ON u.id = utilisateur_id WHERE empreinte = ? AND expire_le > ? AND desactive_le IS NULL`,
 				)
@@ -156,11 +156,36 @@ const lireSuite = (c: Context<Env>) => {
 /** En développement, le lien s'écrit dans la console. */
 const lienPossible = () => import.meta.env.DEV || envoiActif();
 
-/** Facultatif : vide convient aussi. */
-export const telephoneValable = (t: string) => !t || /^\+?[\d\s().-]{6,30}$/.test(t);
 /** Ce qui retrouve un client dans l'administration. */
-export const chercheClient = (prenom: string, email: string, telephone: string) =>
+const chercheClient = (prenom: string, email: string, telephone: string) =>
 	sansAccents(`${prenom} ${email} ${telephone.replaceAll(/\D/g, "")}`).trim();
+
+const SANS_PRENOM = "Indiquez votre prénom.",
+	MAUVAIS_NUMERO =
+		"Ce numéro n'est pas valable. Au Cameroun, il a 9 chiffres ; ailleurs, commencez par + et l'indicatif.";
+const prenomValable = (p: string) => p !== "" && p.length <= 60;
+
+/** Change le prénom ou le numéro WhatsApp d'un client. Refuse un numéro qui ne peut pas être juste ; vide l'efface. */
+export async function noterClient(
+	id: number,
+	change: { prenom?: string | undefined; telephone?: string | undefined },
+): Promise<boolean> {
+	const telephone = change.telephone ? lireWhatsapp(change.telephone) : change.telephone;
+	const u = await env.DB.prepare("SELECT prenom, email, telephone FROM utilisateurs WHERE id = ?")
+		.bind(id)
+		.first<{ prenom: string; email: string; telephone: string }>();
+	if (!u || telephone === null) {
+		return false;
+	}
+	const prenom = change.prenom ?? u.prenom,
+		numero = telephone ?? u.telephone;
+	await env.DB.prepare(
+		"UPDATE utilisateurs SET prenom = ?, telephone = ?, cherche = ? WHERE id = ?",
+	)
+		.bind(prenom, numero, chercheClient(prenom, u.email, numero), id)
+		.run();
+	return true;
+}
 
 export const comptes = new Hono<Env>();
 
@@ -174,16 +199,17 @@ comptes.post("/inscription", async (c) => {
 	const prenom = texte(f, "prenom"),
 		email = texte(f, "email").toLowerCase(),
 		telephone = texte(f, "telephone"),
+		whatsapp = lireWhatsapp(telephone),
 		cle = lireCle(f);
 	const erreurs: Erreurs = {};
-	if (!prenom || prenom.length > 60) {
-		erreurs["prenom"] = "Indiquez votre prénom.";
+	if (!prenomValable(prenom)) {
+		erreurs["prenom"] = SANS_PRENOM;
 	}
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) {
 		erreurs["email"] = "Cette adresse n'est pas valide.";
 	}
-	if (!telephoneValable(telephone)) {
-		erreurs["telephone"] = "Ce numéro n'est pas valable.";
+	if (!whatsapp) {
+		erreurs["telephone"] = telephone ? MAUVAIS_NUMERO : "Indiquez votre numéro WhatsApp.";
 	}
 	if (!cle) {
 		erreurs["mdp"] = SANS_CLE;
@@ -191,7 +217,7 @@ comptes.post("/inscription", async (c) => {
 	if (await tropDEssais(c)) {
 		erreurs["mdp"] = TROP;
 	}
-	if (cle && !Object.keys(erreurs).length) {
+	if (cle && whatsapp && !Object.keys(erreurs).length) {
 		const r = await env.DB.prepare(
 			"INSERT INTO utilisateurs (email, prenom, mot_de_passe, cree_le, telephone, cherche) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (email) DO NOTHING RETURNING id",
 		)
@@ -200,8 +226,8 @@ comptes.post("/inscription", async (c) => {
 				prenom,
 				await hacher(cle),
 				Date.now(),
-				telephone,
-				chercheClient(prenom, email, telephone),
+				whatsapp,
+				chercheClient(prenom, email, whatsapp),
 			)
 			.first<{ id: number }>();
 		if (r) {
@@ -220,6 +246,28 @@ comptes.post("/inscription", async (c) => {
 		/>,
 		422,
 	);
+});
+
+comptes.get("/", exigerCompte, (c) => afficher(c, <PageMonCompte u={c.var.utilisateur!} />));
+/** Toute la fiche, ou le numéro seul quand « Mes cartons » le demande. */
+comptes.post("/", exigerCompte, async (c) => {
+	const f = (await c.req.parseBody()) as Formulaire,
+		u = c.var.utilisateur!,
+		fiche = f["prenom"] !== undefined,
+		prenom = fiche ? texte(f, "prenom") : u.prenom,
+		telephone = texte(f, "telephone");
+	const erreurs: Erreurs = {};
+	if (!prenomValable(prenom)) {
+		erreurs["prenom"] = SANS_PRENOM;
+	}
+	if (!lireWhatsapp(telephone)) {
+		erreurs["telephone"] = MAUVAIS_NUMERO;
+	}
+	if (Object.keys(erreurs).length || !(await noterClient(u.id, { prenom, telephone }))) {
+		return afficher(c, <PageMonCompte u={{ ...u, prenom, telephone }} erreurs={erreurs} />, 422);
+	}
+	message(c, fiche ? "Compte mis à jour." : "Merci, votre numéro est enregistré.");
+	return c.redirect(fiche ? "/compte" : "/evenements", 303);
 });
 
 comptes.get("/connexion", (c) =>

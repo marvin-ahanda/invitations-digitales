@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { cle, Navigateur, organisateur, ORIGINE } from "./outils.ts";
+import { lireWhatsapp } from "../src/modele.ts";
+import { cle, Navigateur, organisateur, ORIGINE, proprietaire } from "./outils.ts";
 
 const connexion = async (n: Navigateur, email: string, mdp: string, suite = "") =>
 	n.envoyer(`/compte/connexion${suite}`, { email, cle: await cle(mdp) });
@@ -13,6 +14,7 @@ describe("inscription", () => {
 		const r = await n.envoyer("/compte/inscription", {
 			prenom: "Awa",
 			email: " Awa@Exemple.fr ",
+			telephone: "6 55 44 33 22",
 			cle: await cle("motdepasse-1"),
 		});
 		expect(r.status).toBe(303);
@@ -36,10 +38,12 @@ describe("inscription", () => {
 		expect(s).toBeNull();
 	});
 	it.each([
-		[{ prenom: "", email: "a@b.fr", cle: CLE }, "Indiquez votre prénom."],
-		[{ prenom: "A", email: "pas-une-adresse", cle: CLE }, "pas valide"],
-		[{ prenom: "A", email: "a@b.fr", mdp: "en-clair-1" }, "Activez JavaScript"],
-		[{ prenom: "A", email: "a@b.fr", cle: "trop-courte" }, "Activez JavaScript"],
+		[{ prenom: "", email: "a@b.fr", telephone: "655443322", cle: CLE }, "Indiquez votre prénom."],
+		[{ prenom: "A", email: "pas-une-adresse", telephone: "655443322", cle: CLE }, "pas valide"],
+		[{ prenom: "A", email: "a@b.fr", cle: CLE }, "Indiquez votre numéro WhatsApp."],
+		[{ prenom: "A", email: "a@b.fr", telephone: "65544332", cle: CLE }, "il a 9 chiffres"],
+		[{ prenom: "A", email: "a@b.fr", telephone: "655443322", mdp: "x" }, "Activez JavaScript"],
+		[{ prenom: "A", email: "a@b.fr", telephone: "655443322", cle: "x" }, "Activez JavaScript"],
 	])("refuse une saisie incomplète (%o)", async (champs, attendu) => {
 		const r = await new Navigateur().envoyer("/compte/inscription", champs);
 		expect(r.status).toBe(422);
@@ -50,9 +54,94 @@ describe("inscription", () => {
 		const r = await new Navigateur().envoyer("/compte/inscription", {
 			prenom: "Autre",
 			email: email.toUpperCase(),
+			telephone: "655443322",
 			cle: await cle("motdepasse-2"),
 		});
 		expect(r.status).toBe(422);
+	});
+});
+
+describe("numéro WhatsApp", () => {
+	const numero = async (n: Navigateur) =>
+		env.DB.prepare("SELECT telephone FROM utilisateurs WHERE email = ?")
+			.bind(n.email)
+			.first<string>("telephone");
+	it.each([
+		["6 55 44 33 22", "+237655443322"],
+		["655-44-33-22", "+237655443322"],
+		["237655443322", "+237655443322"],
+		["00237 655 44 33 22", "+237655443322"],
+		["+237 222 23 40 50", "+237222234050"],
+		["+33 6 12 34 56 78", "+33612345678"],
+		["0033612345678", "+33612345678"],
+	])("se lit comme on l'écrit (%s)", (saisie, attendu) => {
+		expect(lireWhatsapp(saisie)).toBe(attendu);
+	});
+	it.each([
+		"",
+		"abc",
+		"65544332",
+		"0655443322",
+		"855443322",
+		"+0612345678",
+		"+33 6 12",
+		"6".repeat(20),
+	])("se refuse quand il ne peut pas être juste (%s)", (saisie) => {
+		expect(lireWhatsapp(saisie)).toBeNull();
+	});
+	it("est demandé à l'inscription et gardé au format international", async () => {
+		const n = await organisateur();
+		expect(await numero(n)).toBe("+237655443322");
+		expect(await new Navigateur().lire("/compte/inscription")).toMatch(
+			/name="telephone"[^>]*required/,
+		);
+	});
+	it("se demande sur « Mes cartons » aux comptes ouverts avant, jusqu'à la réponse", async () => {
+		const n = await organisateur(),
+			demande = 'action="/compte"';
+		expect(await n.lire("/evenements")).not.toContain(demande);
+		await env.DB.prepare("UPDATE utilisateurs SET telephone = '' WHERE email = ?")
+			.bind(n.email)
+			.run();
+		expect(await n.lire("/evenements")).toContain(demande);
+		const refus = await n.envoyer("/compte", { telephone: "12" });
+		expect(refus.status).toBe(422);
+		expect(await refus.text()).toContain("il a 9 chiffres");
+		const r = await n.envoyer("/compte", { telephone: "+33 6 12 34 56 78" });
+		expect([r.status, r.headers.get("Location")]).toEqual([303, "/evenements"]);
+		expect(await numero(n)).toBe("+33612345678");
+		expect(await n.lire("/evenements")).not.toContain(demande);
+	});
+	it("ne se demande pas au propriétaire du site", async () => {
+		const p = await proprietaire();
+		await env.DB.prepare("UPDATE utilisateurs SET telephone = '' WHERE email = ?")
+			.bind(p.email)
+			.run();
+		expect(await p.lire("/evenements")).not.toContain('action="/compte"');
+	});
+	it("se change dans « Mon compte », avec le prénom, et retrouve le client dans l'administration", async () => {
+		const n = await organisateur(),
+			p = await proprietaire();
+		expect(await n.lire("/compte")).toContain('value="+237 6 55 44 33 22"');
+		const r = await n.envoyer("/compte", { prenom: "Clémence", telephone: "677 01 02 03" });
+		expect(r.headers.get("Location")).toBe("/compte");
+		expect(await numero(n)).toBe("+237677010203");
+		for (const q of ["clemence", "677010203"]) {
+			const liste = await p.lire(`/admin/clients?q=${q}`);
+			expect(liste).toContain(n.email);
+			expect(liste).toContain("+237 6 77 01 02 03");
+		}
+		const vide = await n.envoyer("/compte", { prenom: " ", telephone: "" });
+		expect(vide.status).toBe(422);
+		expect(await numero(n)).toBe("+237677010203");
+	});
+	it("reste fermé à qui n'est pas connecté", async () => {
+		for (const r of [
+			await new Navigateur().aller("/compte"),
+			await new Navigateur().envoyer("/compte", { telephone: "655443322" }),
+		]) {
+			expect(r.headers.get("Location")).toBe("/compte/connexion?suite=%2Fcompte");
+		}
 	});
 });
 

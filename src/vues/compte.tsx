@@ -1,3 +1,7 @@
+import { useContext } from "hono/jsx";
+import { numeroLisible } from "../modele.ts";
+import type { Utilisateur } from "../modele.ts";
+import { ContexteInfos } from "../rendu.tsx";
 import type { Erreurs } from "../saisie.ts";
 import { Carrousel } from "./carrousel.tsx";
 import { Champ, Page } from "./page.tsx";
@@ -10,6 +14,71 @@ const TITRES = {
 	nouveau: ["Nouveau mot de passe", "Enregistrer"],
 	perime: ["Ce lien n'est plus valable", ""],
 } as const;
+
+/** Le numéro où l'on joint le client et où il reçoit une musique ou une vidéo commandée. */
+export const ChampWhatsapp = ({
+	valeur = "",
+	erreur,
+	label = "Votre numéro WhatsApp",
+}: {
+	valeur?: string | undefined;
+	erreur?: string | undefined;
+	label?: string;
+}) => (
+	<Champ
+		nom="telephone"
+		label={label}
+		type="tel"
+		value={numeroLisible(valeur)}
+		erreur={erreur}
+		required
+		maxlength={30}
+		pattern={String.raw`[+0-9 \(\).\-]{8,30}`}
+		title="Un numéro de téléphone, comme 6 55 44 33 22"
+		placeholder="6 55 44 33 22"
+		autocomplete="tel"
+		aide="Nous vous y écrivons. Hors du Cameroun, commencez par + et l'indicatif."
+	/>
+);
+
+/** Sur « Mes cartons », tant qu'un compte ouvert autrefois n'a pas donné son numéro. */
+export function DemandeWhatsapp() {
+	const { utilisateur } = useContext(ContexteInfos);
+	return utilisateur && !utilisateur.telephone && !utilisateur.admin ? (
+		<form method="post" action="/compte" class="panneau demande">
+			<ChampWhatsapp />
+			<button class="bouton">Enregistrer</button>
+		</form>
+	) : null;
+}
+
+export const PageMonCompte = ({ u, erreurs = {} }: { u: Utilisateur; erreurs?: Erreurs }) => (
+	<Page titre="Mon compte">
+		<section class="etroit">
+			<h1>Mon compte</h1>
+			<form method="post" class="pile">
+				<Champ
+					nom="prenom"
+					label="Prénom"
+					value={u.prenom}
+					erreur={erreurs["prenom"]}
+					required
+					maxlength={60}
+					autocomplete="given-name"
+				/>
+				<ChampWhatsapp valeur={u.telephone} erreur={erreurs["telephone"]} />
+				<Champ
+					nom="email"
+					label="Adresse e-mail"
+					value={u.email}
+					readonly
+					aide="Elle sert à vous connecter et ne se change pas ici."
+				/>
+				<button class="bouton">Enregistrer</button>
+			</form>
+		</section>
+	</Page>
+);
 
 export function PageCompte({
 	page,
@@ -83,16 +152,7 @@ export function PageCompte({
 								/>
 							)}
 							{page === "inscription" && (
-								<Champ
-									nom="telephone"
-									label="Téléphone WhatsApp (facultatif)"
-									type="tel"
-									value={valeurs["telephone"]}
-									erreur={erreurs["telephone"]}
-									maxlength={30}
-									autocomplete="tel"
-									aide="Pour vous prévenir quand votre carton est prêt."
-								/>
+								<ChampWhatsapp valeur={valeurs["telephone"]} erreur={erreurs["telephone"]} />
 							)}
 							{page !== "oubli" && (
 								<Champ

@@ -284,6 +284,7 @@ describe("nouveau carton", () => {
 		const fin = await n.envoyer(`/compte/inscription${suite}`, {
 			prenom: "Awa",
 			email: "suite@exemple.fr",
+			telephone: "655443322",
 			cle: await cle("motdepasse-1"),
 		});
 		expect(fin.headers.get("Location")).toBe(voulu);
@@ -296,6 +297,7 @@ describe("nouveau carton", () => {
 				{
 					prenom: "Awa",
 					email: `piege${Math.random()}@exemple.fr`,
+					telephone: "655443322",
 					cle: await cle("motdepasse-1"),
 				},
 			);

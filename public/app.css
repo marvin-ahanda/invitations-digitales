@@ -135,8 +135,11 @@ main > .message + .seuil {
 .contenu {
 	margin: 44px var(--marge) 96px;
 }
-.contenu > .vide {
+.contenu > :is(.vide, .demande) {
 	margin-top: 28px;
+}
+.demande {
+	max-width: 620px;
 }
 .etroit {
 	width: min(560px, 100% - 32px);

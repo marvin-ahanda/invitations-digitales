@@ -61,14 +61,14 @@ describe("tableau du Studio", () => {
 		const { p, n, code } = await preparer({ titre: "Zénobie & Ulrich" }),
 			{ commande } = await dossier(code),
 			{ utilisateur_id: client } = await evenement(code);
-		await p.envoyer(`/admin/clients/${client}`, { telephone: "+237 6 55 44 33 22" });
+		await p.envoyer(`/admin/clients/${client}`, { telephone: "+237 6 99 88 77 66" });
 		for (const q of [
 			`CT-${String(commande.id).padStart(5, "0")}`,
 			code,
 			`Bonjour ! Référence : ${code}`,
 			"zenobie",
 			n.email,
-			"655 44 33 22",
+			"699 88 77 66",
 		]) {
 			expect(await p.lire(`/admin/studio?q=${encodeURIComponent(q)}`), q).toContain(fiche(code));
 		}
@@ -416,17 +416,19 @@ describe("prévenir le client", () => {
 			{ utilisateur_id: client } = await evenement(code);
 		await couvrir(p, code);
 		await p.envoyer(`${fiche(code)}/envoyer`);
-		expect(await p.lire(fiche(code))).not.toContain("Prévenir sur WhatsApp");
-		await p.envoyer(`${fiche(code)}/telephone`, { telephone: "655443322" });
 		const page = await p.lire(fiche(code));
 		expect(page).toContain("https://wa.me/237655443322?text=");
 		expect(page).toContain("Votre invitation personnalisée est prête !");
-		await p.envoyer(`${fiche(code)}/telephone`, { telephone: "abc" });
-		expect(
-			await env.DB.prepare("SELECT telephone FROM utilisateurs WHERE id = ?")
+		const numero = async (telephone: string) => {
+			await p.envoyer(`${fiche(code)}/telephone`, { telephone });
+			return env.DB.prepare("SELECT telephone FROM utilisateurs WHERE id = ?")
 				.bind(client)
-				.first<string>("telephone"),
-		).toBe("655443322");
+				.first<string>("telephone");
+		};
+		expect(await numero("+33 6 12 34 56 78")).toBe("+33612345678");
+		expect(await numero("abc")).toBe("+33612345678");
+		expect(await numero("")).toBe("");
+		expect(await p.lire(fiche(code))).not.toContain("Prévenir sur WhatsApp");
 	});
 	it("garde un fichier utilisé, et refuse de le détacher", async () => {
 		const { p, code } = await preparer();

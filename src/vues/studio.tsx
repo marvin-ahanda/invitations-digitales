@@ -13,6 +13,7 @@ import {
 	FUSEAUX,
 	heureLongue,
 	nomType,
+	numeroLisible,
 	programme,
 	TYPES,
 } from "../modele.ts";
@@ -260,7 +261,7 @@ export const ListeStudio = ({
 									{numero({ id: x.commande })}, {x.titre}
 								</a>
 								<small>
-									{x.prenom} ({x.email}){x.telephone && `, ${x.telephone}`}
+									{x.prenom} ({x.email}){x.telephone && `, ${numeroLisible(x.telephone)}`}
 								</small>
 								<small>
 									{nomType(x)}, {dateLongue(x.date)}, forfait {x.forfait_nom},{" "}
@@ -594,17 +595,17 @@ export function FicheStudio({
 							</dd>
 						</div>
 						<div>
-							<dt>Téléphone</dt>
+							<dt>WhatsApp</dt>
 							<dd>
 								<details open={false}>
-									<summary>{e.telephone || "Ajouter"}</summary>
+									<summary>{numeroLisible(e.telephone) || "Ajouter"}</summary>
 									<form method="post" action={`${base}/telephone`} class="outils">
 										<input
 											name="telephone"
 											type="tel"
-											value={e.telephone}
+											value={numeroLisible(e.telephone)}
 											maxlength={30}
-											aria-label="Téléphone du client"
+											aria-label="Numéro WhatsApp du client"
 										/>
 										<button class="bouton petit second">Enregistrer</button>
 									</form>

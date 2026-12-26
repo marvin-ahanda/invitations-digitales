@@ -17,6 +17,7 @@ import type { Erreurs, SaisieInvite } from "../saisie.ts";
 import { Equipe } from "./auxiliaires.tsx";
 import { Carte } from "./carte.tsx";
 import { Depassement } from "./forfait.tsx";
+import { DemandeWhatsapp } from "./compte.tsx";
 import type { Depasse } from "./forfait.tsx";
 import { Champ, Page } from "./page.tsx";
 
@@ -40,6 +41,7 @@ export const Tableau = ({ evenements }: { evenements: Array<Confie> }) => (
 					</a>
 				)}
 			</div>
+			<DemandeWhatsapp />
 			{evenements.length ? (
 				<ul class="cartons">
 					{evenements.map((e, n) => (

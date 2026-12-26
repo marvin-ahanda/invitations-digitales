@@ -13,7 +13,7 @@ import {
 	rembourserPartie,
 } from "../commandes.ts";
 import type { Dossier } from "../commandes.ts";
-import { chercheClient, ouvrirAcces } from "../comptes.tsx";
+import { noterClient, ouvrirAcces } from "../comptes.tsx";
 import { lireDoublons, trancherDoublon } from "../doublons.ts";
 import type { LigneDoublon } from "../doublons.ts";
 import { Refus } from "../fichiers.ts";
@@ -32,7 +32,6 @@ import {
 import type { Forfait, Paiement, Production } from "../forfaits.ts";
 import { sansAccents, TYPES } from "../modele.ts";
 import { ecrireReglages, lireReglages } from "../reglages.ts";
-import { noterTelephone } from "../studio.tsx";
 import {
 	atelierDe,
 	COMMANDE,
@@ -306,7 +305,7 @@ export const OUTILS_CLIENTS = [
 	outil(
 		"update_client",
 		"Modifier un client",
-		"Change le prénom ou le téléphone d'un client. L'e-mail et le mot de passe ne se changent pas ici : ils servent à se connecter.",
+		"Change le prénom ou le numéro WhatsApp d'un client. L'e-mail et le mot de passe ne se changent pas ici : ils servent à se connecter.",
 		{
 			client_id: CLIENT,
 			first_name: z.string().trim().min(1).max(60).optional(),
@@ -322,17 +321,8 @@ export const OUTILS_CLIENTS = [
 			if (u.admin) {
 				throw new Refus("Le compte administrateur ne se modifie pas depuis un assistant.");
 			}
-			if (a.phone !== undefined && !(await noterTelephone(u.id, a.phone))) {
+			if (!(await noterClient(u.id, { prenom: a.first_name, telephone: a.phone?.trim() }))) {
 				throw new Refus("Ce numéro n'est pas valable.");
-			}
-			if (a.first_name !== undefined) {
-				await env.DB.prepare("UPDATE utilisateurs SET prenom = ?, cherche = ? WHERE id = ?")
-					.bind(
-						a.first_name,
-						chercheClient(a.first_name, u.email, a.phone?.trim() ?? u.telephone),
-						u.id,
-					)
-					.run();
 			}
 			return { ressource: `Client ${u.id}`, donnees: { client_id: u.id, updated: true } };
 		},

@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { courrielPret } from "./avis.ts";
 import { lireDossier, noterCommande } from "./commandes.ts";
-import { chercheClient, telephoneValable } from "./comptes.tsx";
+import { noterClient } from "./comptes.tsx";
 import { envoiActif } from "./courriel.ts";
 import { COLONNES_FICHIER, lireEnvoi, preparer, raison, servir, taille } from "./fichiers.ts";
 import type { Envoi, Fichier } from "./fichiers.ts";
@@ -526,27 +526,10 @@ studio.post(
 	}),
 );
 
-/** Le téléphone du client, pour le prévenir et pour le retrouver. */
-export async function noterTelephone(client: number, saisie: string): Promise<boolean> {
-	const t = saisie.trim();
-	if (!telephoneValable(t)) {
-		return false;
-	}
-	const u = await env.DB.prepare("SELECT prenom, email FROM utilisateurs WHERE id = ?")
-		.bind(client)
-		.first<{ prenom: string; email: string }>();
-	if (!u) {
-		return false;
-	}
-	await env.DB.prepare("UPDATE utilisateurs SET telephone = ?, cherche = ? WHERE id = ?")
-		.bind(t, chercheClient(u.prenom, u.email, t), client)
-		.run();
-	return true;
-}
 studio.post(
 	"/:code/telephone",
 	avec(async (c, a, f) => {
-		if (!(await noterTelephone(a.e.utilisateur_id, texte(f, "telephone")))) {
+		if (!(await noterClient(a.e.utilisateur_id, { telephone: texte(f, "telephone") }))) {
 			message(c, "Ce numéro n'est pas valable.", true);
 			return c.redirect(base(a), 303);
 		}

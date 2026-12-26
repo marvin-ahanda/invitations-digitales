@@ -137,6 +137,8 @@ npx cf d1 raw UUID --sql "UPDATE utilisateurs SET admin = 1 WHERE email = 'vous@
 
 Le lien « Administration » apparaît alors en haut du site. Avec `admin = 0`, la même commande retire le droit.
 
+**Le numéro WhatsApp de chaque client** est obligatoire à l'inscription. Le site le garde au format international et le montre dans **Administration > Clients**, avec un bouton pour écrire au client. Un compte ouvert avant cette règle le donne sur « Mes cartons ». Chacun change le sien dans « Mon compte » (`/compte`).
+
 Un compte passé en Pro le reste jusqu'à ce que vous le changiez : le forfait le plus complet est offert à ses nouveaux événements.
 
 ## Forfaits et paiement
@@ -187,7 +189,7 @@ Le guide est dans [docs/outils-organisateur.md](docs/outils-organisateur.md).
 | Fichier                          | Contenu                                                       |
 | -------------------------------- | ------------------------------------------------------------- |
 | `src/index.tsx`                  | Point d'entrée, en-têtes de sécurité, pages d'erreur          |
-| `src/comptes.tsx`                | Inscription, connexion, mot de passe oublié                   |
+| `src/comptes.tsx`                | Inscription, connexion, « Mon compte », mot de passe oublié   |
 | `src/evenements.tsx`             | Espace de l'organisateur : cartons, invités, envois, entrée   |
 | `src/acces.ts`                   | Qui gère un carton, et le suivi de ce que chacun a fait       |
 | `src/auxiliaires.tsx`            | Les auxiliaires d'un carton et leur lien personnel            |

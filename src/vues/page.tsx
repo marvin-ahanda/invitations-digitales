@@ -102,6 +102,14 @@ const Cloche = ({ nombre }: { nombre: number }) => (
 	</a>
 );
 
+const MonCompte = () => (
+	<a class="cloche ordinateur" href="/compte" aria-label="Mon compte" title="Mon compte">
+		<svg viewBox="0 0 24 24" aria-hidden="true">
+			<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.2a7.5 7.5 0 0 1 15 0" />
+		</svg>
+	</a>
+);
+
 /** Les mêmes liens, en clair sur ordinateur et dans le menu au téléphone. */
 function Entete() {
 	const { utilisateur, auxiliaire, chemin } = useContext(ContexteInfos);
@@ -154,6 +162,7 @@ function Entete() {
 			<div class="actions">
 				<Cloche nombre={chemin === "/notifications" ? 0 : (utilisateur?.nouvelles ?? 0)} />
 				<BoutonMode />
+				{utilisateur && <MonCompte />}
 				<form class="ordinateur" method="post" action="/compte/deconnexion">
 					<button class="touche discrete">Se déconnecter</button>
 				</form>
@@ -164,6 +173,11 @@ function Entete() {
 					<BoutonMenu />
 					<div>
 						{liens}
+						{utilisateur && (
+							<a href="/compte" aria-current={ici("/compte")}>
+								Mon compte
+							</a>
+						)}
 						<form method="post" action="/compte/deconnexion">
 							<button>Se déconnecter</button>
 						</form>

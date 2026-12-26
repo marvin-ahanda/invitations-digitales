@@ -7,7 +7,7 @@ import { adminCommandes } from "./admin-commandes.tsx";
 import { assistants } from "./assistants.tsx";
 import { bibliotheque } from "./bibliotheque.tsx";
 import { lireDoublons, trancherDoublon } from "./doublons.ts";
-import { exigerAdmin, exigerCompte, ouvrirAcces } from "./comptes.tsx";
+import { exigerAdmin, exigerCompte, noterClient, ouvrirAcces } from "./comptes.tsx";
 import { exportations } from "./exportations.tsx";
 import { garderApercu, numeroPage, STATS } from "./evenements.tsx";
 import { FORMULES, sansAccents } from "./modele.ts";
@@ -19,7 +19,7 @@ import type { Env } from "./rendu.tsx";
 import { texte } from "./saisie.ts";
 import type { Erreurs, Formulaire } from "./saisie.ts";
 import { etatPaiement } from "./saspay.ts";
-import { CONDITION_A_FAIRE, noterTelephone, studio } from "./studio.tsx";
+import { CONDITION_A_FAIRE, studio } from "./studio.tsx";
 import {
 	FicheClient,
 	FicheEvenement,
@@ -187,7 +187,7 @@ admin.post("/clients/:id{[0-9]+}", async (c) => {
 	const f = (await c.req.parseBody()) as Formulaire,
 		formule = texte(f, "formule");
 	if (f["telephone"] !== undefined) {
-		const bon = await noterTelephone(Number(c.req.param("id")), texte(f, "telephone"));
+		const bon = await noterClient(Number(c.req.param("id")), { telephone: texte(f, "telephone") });
 		message(c, bon ? "Numéro enregistré." : "Ce numéro n'est pas valable.", !bon);
 		return c.redirect(c.req.path, 303);
 	}

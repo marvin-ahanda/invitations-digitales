@@ -69,6 +69,7 @@ export async function organisateur(formule = "decouverte"): Promise<Navigateur> 
 	const r = await n.envoyer("/compte/inscription", {
 		prenom: "Test",
 		email: n.email,
+		telephone: "655 44 33 22",
 		cle: await cle("motdepasse-1"),
 	});
 	if (r.status !== 303) {

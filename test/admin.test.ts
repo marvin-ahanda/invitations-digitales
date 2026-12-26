@@ -75,6 +75,7 @@ describe("accès à l'administration", () => {
 		await n.envoyer("/compte/inscription", {
 			prenom: "Malin",
 			email: n.email,
+			telephone: "655443322",
 			cle: await cle("motdepasse-1"),
 			admin: "1",
 			formule: "pro",
@@ -205,6 +206,7 @@ describe("événements des clients", () => {
 		await n.envoyer("/compte/inscription", {
 			prenom: "<script>p",
 			email: n.email,
+			telephone: "655443322",
 			cle: await cle("motdepasse-1"),
 		});
 		const code = await creer(n, { titre: "<script>t", lieu: "<script>l" }),

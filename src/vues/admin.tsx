@@ -13,8 +13,11 @@ import {
 	FORMULES,
 	FUSEAUX,
 	heureLongue,
+	lienWhatsapp,
 	limites,
 	nomType,
+	numeroLisible,
+	numeroWhatsapp,
 	programme,
 } from "../modele.ts";
 import type { Evenement, Stats } from "../modele.ts";
@@ -134,6 +137,7 @@ const ligneClient = (u: LigneClient) =>
 		<div>
 			<a href="/admin/clients/${u.id}">${u.prenom}</a>
 			<small>${u.email}</small>
+			${u.telephone && html`<small>${numeroLisible(u.telephone)}</small>`}
 			<small
 				>Inscription le ${dateLongue(u.inscription)}, ${nombre(u.evenements, "événement")}</small
 			>
@@ -312,14 +316,23 @@ export const FicheClient = ({
 			<form method="post" class="panneau pile">
 				<Champ
 					nom="telephone"
-					label="Téléphone"
+					label="Numéro WhatsApp"
 					type="tel"
-					value={u.telephone}
+					value={numeroLisible(u.telephone)}
 					maxlength={30}
-					aide="Sert à prévenir ce client sur WhatsApp quand son carton est prêt."
 				/>
-				<div>
+				<div class="outils">
 					<button class="bouton petit second">Enregistrer</button>
+					{u.telephone && (
+						<a
+							class="bouton petit whatsapp"
+							href={lienWhatsapp(numeroWhatsapp(u.telephone, ""), `Bonjour ${u.prenom},`)}
+							target="_blank"
+							rel="noopener"
+						>
+							Lui écrire
+						</a>
+					)}
 				</div>
 			</form>
 			{!u.admin && (

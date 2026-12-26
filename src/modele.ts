@@ -5,6 +5,8 @@ export interface Utilisateur {
 	id: number;
 	email: string;
 	prenom: string;
+	/** Son numéro WhatsApp, au format international. Vide pour les comptes ouverts avant qu'il soit demandé. */
+	telephone: string;
 	formule: string;
 	/** 1 pour le propriétaire du site. */
 	admin: number;
@@ -368,6 +370,15 @@ export function numeroWhatsapp(telephone: string, indicatif: string): string {
 	} // indicatif saisi sans le +
 	return indicatif + (SANS_ZERO.has(indicatif) ? n.replace(/^0/, "") : n);
 }
+
+/** Le numéro d'un client au format international (+237655443322), ou null s'il ne peut pas être juste. */
+export function lireWhatsapp(saisie: string): string | null {
+	const n = /^\+?[\d\s().-]{6,30}$/.test(saisie) ? numeroWhatsapp(saisie, "237") : "";
+	return /^237[26]\d{8}$|^(?!237)[1-9]\d{7,14}$/.test(n) ? `+${n}` : null;
+}
+/** « +237 6 55 44 33 22 » : les numéros du Cameroun, comme on les écrit. */
+export const numeroLisible = (telephone: string) =>
+	telephone.replace(/^\+237(\d)(\d\d)(\d\d)(\d\d)(\d\d)$/, "+237 $1 $2 $3 $4 $5");
 
 export const lienWhatsapp = (numero: string, texte: string) =>
 	`https://wa.me/${numero}?text=${encodeURIComponent(texte)}`;

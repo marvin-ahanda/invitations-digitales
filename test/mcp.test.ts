@@ -439,7 +439,7 @@ describe("Clients et commandes", () => {
 			phone: "+237 699 00 11 22",
 		});
 		const apres = await outil(claude, "get_client", { client_id: id });
-		expect(apres.d).toMatchObject({ first_name: "Awa", phone: "+237 699 00 11 22" });
+		expect(apres.d).toMatchObject({ first_name: "Awa", phone: "+237699001122" });
 		expect((await outil(claude, "search_clients", { query: "awa" })).d.total).toBe(1);
 		expect(
 			(await outil(claude, "update_client", { client_id: id, phone: "abc" })).refus,
