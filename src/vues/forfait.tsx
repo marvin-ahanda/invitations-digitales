@@ -551,7 +551,7 @@ export function PageForfait({
 								</a>
 							)}
 							{photo && !peut(e, "photo") && c.nombre_invites < photo.min && (
-								<form method="post" action={`${base}/forfait/nombre`}>
+								<form method="post" class="pile" action={`${base}/forfait/nombre`}>
 									<p>
 										Pour montrer votre photo à vos invités, il faut un forfait payant, à partir de{" "}
 										{fcfa(photo.prix)}.
