@@ -4022,3 +4022,44 @@ p.attente {
 		padding: 0 18px 22px;
 	}
 }
+
+/* Connexion avec Google */
+.google {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	width: 100%;
+}
+.google svg {
+	flex: none;
+	width: 20px;
+	height: 20px;
+}
+.ou {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin: 0;
+	color: var(--gris);
+	font-size: 14px;
+}
+.ou::before,
+.ou::after {
+	flex: 1;
+	height: 1px;
+	background: var(--filet-fort);
+	content: "";
+}
+.acces-google {
+	margin-top: 32px;
+}
+.sans-mdp {
+	margin-top: 24px;
+}
+.sans-mdp summary {
+	cursor: pointer;
+}
+.sans-mdp form {
+	margin-top: 16px;
+}

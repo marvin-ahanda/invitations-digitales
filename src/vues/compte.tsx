@@ -1,4 +1,5 @@
 import { useContext } from "hono/jsx";
+import { googleActif } from "../identite-google.ts";
 import { numeroLisible } from "../modele.ts";
 import type { Utilisateur } from "../modele.ts";
 import { ContexteInfos } from "../rendu.tsx";
@@ -14,6 +15,32 @@ const TITRES = {
 	nouveau: ["Nouveau mot de passe", "Enregistrer"],
 	perime: ["Ce lien n'est plus valable", ""],
 } as const;
+
+/** Le bouton de Google, avec son sigle officiel. Rien tant que ses clés ne sont pas posées. */
+export const BoutonGoogle = ({ texte, suite = "" }: { texte: string; suite?: string }) =>
+	googleActif() ? (
+		<a class="bouton second google" href={`/compte/google${suite}`}>
+			<svg viewBox="0 0 48 48" aria-hidden="true">
+				<path
+					fill="#EA4335"
+					d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
+				/>
+				<path
+					fill="#4285F4"
+					d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
+				/>
+				<path
+					fill="#FBBC05"
+					d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
+				/>
+				<path
+					fill="#34A853"
+					d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
+				/>
+			</svg>
+			{texte}
+		</a>
+	) : null;
 
 /** Le numéro où l'on joint le client et où il reçoit une musique ou une vidéo commandée. */
 export const ChampWhatsapp = ({
@@ -58,7 +85,16 @@ export function DemandeWhatsapp() {
 	) : null;
 }
 
-export const PageMonCompte = ({ u, erreurs = {} }: { u: Utilisateur; erreurs?: Erreurs }) => (
+export const PageMonCompte = ({
+	u,
+	acces,
+	erreurs = {},
+}: {
+	u: Utilisateur;
+	/** Comment ce compte s'ouvre : avec Google, avec un mot de passe, ou les deux. */
+	acces: { relie: number; mdp: number };
+	erreurs?: Erreurs;
+}) => (
 	<Page titre="Mon compte">
 		<section class="etroit">
 			<h1>Mon compte</h1>
@@ -82,6 +118,26 @@ export const PageMonCompte = ({ u, erreurs = {} }: { u: Utilisateur; erreurs?: E
 				/>
 				<button class="bouton">Enregistrer</button>
 			</form>
+			{googleActif() && (
+				<div class="panneau acces-google">
+					<h2>Connexion avec Google</h2>
+					{acces.relie ? (
+						<>
+							<p>Votre compte Google est relié.</p>
+							{!!acces.mdp && (
+								<form method="post" action="/compte/google/delier">
+									<button class="lien">Retirer Google</button>
+								</form>
+							)}
+						</>
+					) : (
+						<>
+							<p>Reliez-le pour vous connecter sans mot de passe.</p>
+							<BoutonGoogle texte="Relier mon compte Google" />
+						</>
+					)}
+				</div>
+			)}
 		</section>
 	</Page>
 );
@@ -123,6 +179,12 @@ export function PageCompte({
 					)}
 					{page === "oubli" && !actif && (
 						<p class="message erreur">L'envoi d'e-mails n'est pas encore activé sur ce site.</p>
+					)}
+					{(page === "inscription" || page === "connexion") && googleActif() && (
+						<>
+							<BoutonGoogle texte="Continuer avec Google" suite={versSuite} />
+							<p class="ou">ou avec votre adresse e-mail</p>
+						</>
 					)}
 					{bouton && actif && (
 						<form method="post" class="pile" data-mdp={page === "oubli" ? undefined : ""}>

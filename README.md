@@ -116,6 +116,15 @@ Tant qu'ils ne sont pas réglés, la page indique que l'envoi n'est pas activé.
 - indiquer l'expéditeur dans `EXPEDITEUR` (`cloudflare.config.ts`), par exemple `Carton <bonjour@exemple.fr>`, puis redéployer ;
 - dans le tableau de bord Cloudflare, ouvrir l'application, puis **Settings > Variables and Secrets > Add**, et ajouter la clé avec le type **Secret** et le nom `RESEND_CLE`. Elle est conservée d'un déploiement à l'autre.
 
+### Connexion avec Google
+
+Tant que les deux clés manquent, aucun bouton Google n'apparaît. Pour l'activer :
+
+- dans [Google Cloud](https://console.cloud.google.com/auth/clients), créer un identifiant client OAuth de type **Application Web**, avec l'URI de redirection `https://<adresse du site>/compte/google/retour`, puis passer l'application en production (**Audience**) ;
+- dans Cloudflare, **Settings > Variables and Secrets > Add**, ajouter deux variables de type **Secret** : `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`.
+
+Le site ne reçoit que le nom, l'adresse et l'identifiant Google, et ne garde aucun jeton. Une adresse déjà inscrite ne se relie qu'avec son mot de passe ; s'il est oublié, une adresse gérée par Google peut le remplacer, ce qui déconnecte les autres appareils (`src/google.tsx`). Si l'adresse du site change, ajouter la nouvelle URI de redirection dans Google.
+
 ## Régler et administrer
 
 - **Nom du site :** `NOM_SITE` dans `cloudflare.config.ts`.

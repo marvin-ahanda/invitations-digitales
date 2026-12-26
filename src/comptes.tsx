@@ -30,16 +30,17 @@ export const empreinte = async (s: string) =>
  * se connecter, et chaque essai pour retrouver un mot de passe coûte les 600 000 tours.
  * Ainsi le serveur ne calcule presque rien : l'offre gratuite de Workers limite à 10 ms par requête.
  */
-const lireCle = (f: Formulaire) => {
+export const lireCle = (f: Formulaire) => {
 	const cle = texte(f, "cle");
 	return /^[0-9a-f]{64}$/.test(cle) ? cle : null;
 };
-const SANS_CLE = "Le mot de passe n'a pas pu être protégé. Activez JavaScript, puis réessayez.";
+export const SANS_CLE =
+	"Le mot de passe n'a pas pu être protégé. Activez JavaScript, puis réessayez.";
 async function hacher(cle: string): Promise<string> {
 	const sel = hex(crypto.getRandomValues(new Uint8Array(16)));
 	return `${sel}$${await empreinte(sel + cle)}`;
 }
-async function verifier(cle: string, stocke: string): Promise<boolean> {
+export async function verifier(cle: string, stocke: string): Promise<boolean> {
 	const [sel, h] = stocke.split("$") as [string, string];
 	return crypto.subtle.timingSafeEqual(octets(await empreinte(sel + cle)), octets(h));
 }
@@ -48,7 +49,7 @@ const LEURRE = `${"00".repeat(16)}$${"00".repeat(32)}`;
 
 export const secret = () => hex(crypto.getRandomValues(new Uint8Array(32)));
 
-async function ouvrirSession(c: Context<Env>, id: number) {
+export async function ouvrirSession(c: Context<Env>, id: number) {
 	const s = secret();
 	await env.DB.batch([
 		env.DB.prepare("DELETE FROM sessions WHERE expire_le < ?").bind(Date.now()),
@@ -60,7 +61,7 @@ async function ouvrirSession(c: Context<Env>, id: number) {
 	]);
 	poserCookie(c, COOKIE, s, 30 * JOUR);
 }
-const poserCookie = (c: Context<Env>, nom: string, valeur: string, duree: number) =>
+export const poserCookie = (c: Context<Env>, nom: string, valeur: string, duree: number) =>
 	setCookie(c, nom, valeur, {
 		httpOnly: true,
 		sameSite: "Lax",
@@ -134,7 +135,7 @@ export async function ouvrirAcces(id: number, oui: boolean): Promise<string | nu
 
 export const adresseIp = (c: Context<Env>) => c.req.header("CF-Connecting-IP") ?? "local";
 /** 20 envois par minute, pour la connexion et l'inscription, depuis une même adresse IP. */
-const tropDEssais = async (c: Context<Env>) =>
+export const tropDEssais = async (c: Context<Env>) =>
 	!(await env.LIMITE.limit({ key: `compte:${adresseIp(c)}` })).success;
 /** 20 images par minute pour un compte ou un appareil. */
 export const tropDEnvois = async (c: Context<Env>) =>
@@ -147,9 +148,9 @@ export const tropDeReponses = async (c: Context<Env>, code: string, jeton: strin
 		})
 	).success;
 
-const TROP = "Trop d'essais. Patientez une minute.";
+export const TROP = "Trop d'essais. Patientez une minute.";
 /** La page à ouvrir une fois connecté, si c'est bien une page du site. */
-const lireSuite = (c: Context<Env>) => {
+export const lireSuite = (c: Context<Env>) => {
 	const s = c.req.query("suite");
 	return s && /^\/[a-z0-9]/i.test(s) ? s : undefined;
 };
@@ -157,13 +158,13 @@ const lireSuite = (c: Context<Env>) => {
 const lienPossible = () => import.meta.env.DEV || envoiActif();
 
 /** Ce qui retrouve un client dans l'administration. */
-const chercheClient = (prenom: string, email: string, telephone: string) =>
+export const chercheClient = (prenom: string, email: string, telephone: string) =>
 	sansAccents(`${prenom} ${email} ${telephone.replaceAll(/\D/g, "")}`).trim();
 
-const SANS_PRENOM = "Indiquez votre prénom.",
+export const SANS_PRENOM = "Indiquez votre prénom.",
 	MAUVAIS_NUMERO =
 		"Ce numéro n'est pas valable. Au Cameroun, il a 9 chiffres ; ailleurs, commencez par + et l'indicatif.";
-const prenomValable = (p: string) => p !== "" && p.length <= 60;
+export const prenomValable = (p: string) => p !== "" && p.length <= 60;
 
 /** Change le prénom ou le numéro WhatsApp d'un client. Refuse un numéro qui ne peut pas être juste ; vide l'efface. */
 export async function noterClient(
@@ -248,7 +249,16 @@ comptes.post("/inscription", async (c) => {
 	);
 });
 
-comptes.get("/", exigerCompte, (c) => afficher(c, <PageMonCompte u={c.var.utilisateur!} />));
+const lireAcces = async (id: number) =>
+	(await env.DB.prepare(
+		"SELECT google_id IS NOT NULL relie, mot_de_passe <> '' mdp FROM utilisateurs WHERE id = ?",
+	)
+		.bind(id)
+		.first<{ relie: number; mdp: number }>())!;
+comptes.get("/", exigerCompte, async (c) => {
+	const u = c.var.utilisateur!;
+	return afficher(c, <PageMonCompte u={u} acces={await lireAcces(u.id)} />);
+});
 /** Toute la fiche, ou le numéro seul quand « Mes cartons » le demande. */
 comptes.post("/", exigerCompte, async (c) => {
 	const f = (await c.req.parseBody()) as Formulaire,
@@ -264,7 +274,15 @@ comptes.post("/", exigerCompte, async (c) => {
 		erreurs["telephone"] = MAUVAIS_NUMERO;
 	}
 	if (Object.keys(erreurs).length || !(await noterClient(u.id, { prenom, telephone }))) {
-		return afficher(c, <PageMonCompte u={{ ...u, prenom, telephone }} erreurs={erreurs} />, 422);
+		return afficher(
+			c,
+			<PageMonCompte
+				u={{ ...u, prenom, telephone }}
+				erreurs={erreurs}
+				acces={await lireAcces(u.id)}
+			/>,
+			422,
+		);
 	}
 	message(c, fiche ? "Compte mis à jour." : "Merci, votre numéro est enregistré.");
 	return c.redirect(fiche ? "/compte" : "/evenements", 303);
@@ -296,8 +314,9 @@ comptes.post("/connexion", async (c) => {
 	)
 		.bind(email)
 		.first<{ id: number; mot_de_passe: string; desactive_le: number | null }>();
-	const bon = await verifier(cle, u?.mot_de_passe ?? LEURRE);
-	if (!u || !bon) {
+	const bon = await verifier(cle, u?.mot_de_passe || LEURRE);
+	// Un compte ouvert avec Google n'a pas de mot de passe.
+	if (!u?.mot_de_passe || !bon) {
 		return refus("Adresse ou mot de passe incorrect.");
 	}
 	if (u.desactive_le) {

@@ -11,6 +11,7 @@ import { chargerUtilisateur, comptes } from "./comptes.tsx";
 import { entree, evenements } from "./evenements.tsx";
 import { EXEMPLES, lireExemple } from "./exemples.ts";
 import { lireGrille, TOUS_DROITS } from "./forfaits.ts";
+import { google } from "./google.tsx";
 import { exemple, jour } from "./modele.ts";
 import type { Invite, Stats } from "./modele.ts";
 import { STYLES } from "./ouvertures/index.tsx";
@@ -101,6 +102,7 @@ app.get("/exemples/:cle", (c) => {
 			)
 		: c.notFound();
 });
+app.route("/compte/google", google);
 app.route("/compte", comptes);
 app.route("/evenements", evenements);
 app.route("/entree", entree);
