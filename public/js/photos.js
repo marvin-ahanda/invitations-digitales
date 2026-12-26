@@ -14,7 +14,7 @@ function reduire(im, cote) {
 	return t;
 }
 /** WebP, ou JPEG quand le navigateur ne sait pas l'écrire (Safari). */
-async function compresser(toile, qualite) {
+export async function compresser(toile, qualite) {
 	const webp = await enImage(toile, "image/webp", qualite);
 	if (webp?.type === "image/webp") {
 		return webp;

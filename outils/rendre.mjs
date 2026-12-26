@@ -1,5 +1,5 @@
-// Photographie les affiches du catalogue, complètes : textes de src/exemples.ts et photos d'exemple de
-// outils/affiches/cartons. Sert à outils/modeles.mjs et à outils/bandes.mjs. Demande Playwright avec Chromium.
+// Photographie la première page des exemples de src/exemples.ts, avec leurs photos de public/premieres.
+// Sert à outils/exemples.mjs et à outils/bandes.mjs. Demande Playwright avec Chromium.
 import fs from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
@@ -11,15 +11,35 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const racine = path.join(import.meta.dirname, "..");
 const TYPES = { ".css": "text/css", ".webp": "image/webp", ".woff2": "font/woff2" };
 
-/**
- * Écrit <dossier>/<clé>.png, en 1080 × 1920, et renvoie les clés dans l'ordre du catalogue.
- * Pour celles de « silhouettes », écrit aussi <clé>-silhouette.png : le carton avant la photo du client.
- */
-export async function rendre(dossier, silhouettes = []) {
-	const paquet = path.join(dossier, "affiches.mjs");
+/** Deux premières pages sans photo, montrées en petit sur l'accueil. Noms imaginaires. */
+const SANS_PHOTO = {
+	dot: {
+		type: "dot",
+		modele: "photo-noces",
+		style: '{"palette":"terre","ecriture":"affirmee"}',
+		titre: "Aïcha & Samuel",
+		surtitre: "Les familles Mballa et Diop",
+		phrase: "vous invitent à la dot de leurs enfants",
+		date: "2027-04-10",
+	},
+	hommage: {
+		type: "hommage",
+		modele: "photo-paraphe",
+		style: '{"palette":"noir","ecriture":"elegante"}',
+		titre: "Papa Emmanuel",
+		surtitre: "La famille Tchoumi",
+		phrase: "vous invite à vous joindre à elle pour cet hommage",
+		date: "2027-02-27",
+	},
+};
+
+/** Écrit <dossier>/<clé>.png, en 1080 × 1920, pour chaque exemple puis pour chaque page sans photo. */
+export async function rendre(dossier) {
+	const paquet = path.join(dossier, "premieres.mjs");
 	await build({
 		stdin: {
-			contents: `export { EXEMPLES, montrer } from "./src/exemples.ts"; export { Affiche } from "./src/affiches/index.tsx";`,
+			contents: `export { EXEMPLES } from "./src/exemples.ts"; export { exemple } from "./src/modele.ts"; export { clePremiere } from "./src/themes.ts";
+				export { lireCadrage } from "./src/premiere/cadrage.ts"; export { Premiere } from "./src/premiere/index.tsx";`,
 			resolveDir: racine,
 			loader: "ts",
 		},
@@ -30,8 +50,24 @@ export async function rendre(dossier, silhouettes = []) {
 		jsxImportSource: "hono/jsx",
 		outfile: paquet,
 		logLevel: "error",
+		// Le programme lit sa configuration chez Cloudflare : ici, rien à lire.
+		plugins: [
+			{
+				name: "cloudflare",
+				setup(b) {
+					b.onResolve({ filter: /^cloudflare:/ }, () => ({ path: "env", namespace: "vide" }));
+					b.onLoad({ filter: /.*/, namespace: "vide" }, () => ({
+						contents: "export const env = {};",
+					}));
+				},
+			},
+		],
 	});
-	const { EXEMPLES, montrer, Affiche } = await import(pathToFileURL(paquet).href);
+	const m = await import(pathToFileURL(paquet).href);
+	const cartons = {
+		...Object.fromEntries(Object.entries(m.EXEMPLES).map(([cle, x]) => [cle, x.e])),
+		...Object.fromEntries(Object.entries(SANS_PHOTO).map(([cle, x]) => [cle, m.exemple(x)])),
+	};
 	let page = "";
 	const serveur = http.createServer((q, r) => {
 		if (q.url === "/") {
@@ -39,10 +75,7 @@ export async function rendre(dossier, silhouettes = []) {
 			r.end(page);
 			return;
 		}
-		const url = path.normalize(q.url),
-			fichier = url.startsWith("/personnes/")
-				? path.join(racine, "outils/affiches/cartons", path.basename(url))
-				: path.join(racine, "public", url);
+		const fichier = path.join(racine, "public", path.normalize(q.url));
 		if (!fs.existsSync(fichier)) {
 			r.statusCode = 404;
 			r.end();
@@ -56,17 +89,13 @@ export async function rendre(dossier, silhouettes = []) {
 	});
 	const nav = await chromium.launch(),
 		onglet = await nav.newPage({ viewport: { width: 1080, height: 1920 } });
-	const vues = Object.keys(EXEMPLES).map((cle) => [cle, cle]);
-	for (const cle of silhouettes) {
-		vues.push([cle, `${cle}-silhouette`]);
-	}
-	for (const [cle, nom] of vues) {
-		const svg = Affiche({
-			e: montrer(EXEMPLES[cle]),
-			cle,
-			...(nom === cle && { photo: `/personnes/${cle}.webp` }),
-			// Une seule affiche montre une deuxième photo, dans un cadre.
-			...(cle === "coeurs" && { photo2: "/personnes/coeurs-losange.webp" }),
+	for (const [cle, e] of Object.entries(cartons)) {
+		const svg = m.Premiere({
+			e,
+			cle: m.clePremiere(e.modele),
+			photo: e.portrait_id ? `/premieres/${e.portrait_id}` : "",
+			silhouette: e.silhouette_id ? `/premieres/${e.silhouette_id}` : "",
+			cadrage: m.lireCadrage(e.cadrage),
 		});
 		page = `<!doctype html><link rel="stylesheet" href="/carte.css"><style>body{margin:0}svg{display:block}</style>${svg}`;
 		await onglet.goto(`http://127.0.0.1:${serveur.address().port}/`);
@@ -74,10 +103,10 @@ export async function rendre(dossier, silhouettes = []) {
 			await document.fonts.ready;
 			await Promise.all([...document.querySelectorAll("image")].map((x) => x.decode?.()));
 		});
-		await onglet.waitForTimeout(150);
-		await onglet.screenshot({ path: path.join(dossier, `${nom}.png`) });
+		await onglet.waitForTimeout(200);
+		await onglet.screenshot({ path: path.join(dossier, `${cle}.png`) });
 	}
 	await nav.close();
 	serveur.close();
-	return Object.keys(EXEMPLES);
+	return { exemples: Object.keys(m.EXEMPLES), autres: Object.keys(SANS_PHOTO) };
 }

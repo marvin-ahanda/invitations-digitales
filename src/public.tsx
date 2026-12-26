@@ -23,6 +23,7 @@ import { cleNom, texte } from "./saisie.ts";
 import { imageFond } from "./themes.ts";
 import type { Erreurs, Formulaire } from "./saisie.ts";
 import { Carton } from "./vues/carton.tsx";
+import { placesPermises } from "./vues/reponse.tsx";
 
 export const invitations = new Hono<Env>();
 
@@ -82,10 +83,14 @@ invitations.get("/:code/apercu.jpg", async (c) => {
 	});
 });
 
-/** La couverture importée, ou la photo du client posée entre le fond d'une affiche et ses textes. */
+/**
+ * La première page : la photo du client et sa silhouette, la couverture importée, ou l'ancien calque d'une affiche. La photo
+ * n'est publique que si le forfait la comprend.
+ */
 invitations.get("/:code/image/:id", async (c) => {
 	const e = await env.DB.prepare(
 		`SELECT e.id, code, publie, ${taille(c)} image FROM evenements e JOIN fichiers f ON f.id IN (couverture_id, calque_id)
+			OR (f.id IN (portrait_id, silhouette_id) AND instr(droits, '"photo"'))
 		WHERE code = ? AND f.id = ?`,
 	)
 		.bind(c.req.param("code"), c.req.param("id"))
@@ -163,7 +168,7 @@ async function page(
 			invite={invite}
 			origine={new URL(c.req.url).origin}
 			retour={(!e.publie && (await gestion(c, e))) || ""}
-			ouvert={reponsesOuvertes(e) && (!!invite || !!e.inscription_libre)}
+			ouvert={reponsesOuvertes(e)}
 			album={
 				e.galerie_active && peut(e, "galerie")
 					? (JSON.parse(e.galerie) as Array<string>).map((id) => `/i/${e.code}/galerie/${id}`)
@@ -203,8 +208,15 @@ async function repondre(c: Context<Env>, avecJeton: boolean) {
 	}
 	const { e } = l;
 	let i: Invite | null = l.i;
-	if (!reponsesOuvertes(e) || !peut(e, "rsvp") || (!i && !e.inscription_libre)) {
-		message(c, "Les réponses sont closes.", true);
+	const ouvertes = reponsesOuvertes(e);
+	if (!ouvertes || !e.publie) {
+		message(
+			c,
+			ouvertes
+				? "Ceci est un aperçu : vos invités pourront répondre dès que le carton sera en ligne."
+				: "Les réponses sont closes.",
+			true,
+		);
 		return c.redirect(`${c.req.path}?vu#reponse`, 303);
 	}
 	const f = (await c.req.parseBody()) as Formulaire;
@@ -216,14 +228,16 @@ async function repondre(c: Context<Env>, avecJeton: boolean) {
 		telephone: texte(f, "telephone"),
 	};
 	const erreurs: Erreurs = {},
-		places = i?.places ?? 1,
-		presents = Number(v.presents);
+		places = placesPermises(i),
+		presents = v.reponse === "oui" ? Number(v.presents) : 0;
 	if (v.reponse !== "oui" && v.reponse !== "non") {
 		erreurs["reponse"] = "Choisissez une réponse.";
 	}
 	if (v.reponse === "oui" && !(Number.isInteger(presents) && presents >= 1 && presents <= places)) {
 		erreurs["presents"] =
-			`Votre carton est valable pour ${places} personne${places > 1 ? "s" : ""}.`;
+			i && !i.libre
+				? `Votre carton est valable pour ${places} personne${places > 1 ? "s" : ""}.`
+				: `Indiquez un nombre entre 1 et ${places}.`;
 	}
 	if (v.message.length > 500) {
 		erreurs["message"] = "500 caractères au maximum.";
@@ -245,10 +259,25 @@ async function repondre(c: Context<Env>, avecJeton: boolean) {
 	if (Object.keys(erreurs).length) {
 		return page(c, e, i, { erreurs, valeurs: v });
 	}
+	/** Le forfait n'a plus assez de places pour cette réponse. */
+	const complet = async () => {
+		const reste = await env.DB.prepare(
+			"SELECT capacite - (SELECT COALESCE(SUM(places), 0) FROM invites WHERE evenement_id = ?1 AND id <> ?2) FROM evenements WHERE id = ?1",
+		)
+			.bind(e.id, i?.id ?? 0)
+			.raw<[number]>();
+		const n = Math.max(0, reste[0][0]);
+		erreurs[n ? "presents" : "reponse"] =
+			`${n ? `Il ne reste que ${n} place${n > 1 ? "s" : ""}` : "La liste est complète"}. Contactez l'organisateur.`;
+		return page(c, e, i, { erreurs, valeurs: v });
+	};
 	if (!i) {
+		// Chaque personne annoncée compte dans la capacité du forfait. Une absence ne prend aucune place.
 		i = await env.DB.prepare(
-			`INSERT INTO invites (evenement_id, jeton, nom, telephone, vu_le, cherche, cle_nom, cle_tel) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
-			WHERE (SELECT COALESCE(SUM(places), 0) FROM invites WHERE evenement_id = ?1) < (SELECT capacite FROM evenements WHERE id = ?1)
+			`INSERT INTO invites (evenement_id, jeton, nom, telephone, vu_le, cherche, cle_nom, cle_tel, places, libre)
+			SELECT id, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 1 FROM evenements WHERE id = ?1
+			AND (SELECT COUNT(*) FROM invites WHERE evenement_id = ?1) < 3 * capacite
+			AND (?9 = 0 OR ?9 + (SELECT COALESCE(SUM(places), 0) FROM invites WHERE evenement_id = ?1) <= capacite)
 			RETURNING *`,
 		)
 			.bind(
@@ -260,25 +289,24 @@ async function repondre(c: Context<Env>, avecJeton: boolean) {
 				sansAccents(`${v.nom} ${v.telephone}`),
 				identite.cle_nom,
 				identite.cle_tel,
+				presents,
 			)
 			.first<Invite>();
 		if (!i) {
-			return page(c, e, null, {
-				erreurs: { nom: "La liste est complète. Contactez l'organisateur." },
-				valeurs: v,
-			});
+			return complet();
 		}
 	}
-	const r = {
-		reponse: v.reponse as Invite["reponse"],
-		presents: v.reponse === "oui" ? presents : 0,
-		message: v.message,
-	};
-	await env.DB.prepare(
-		"UPDATE invites SET reponse = ?, presents = ?, message = ?, repondu_le = ? WHERE id = ?",
+	const r = { reponse: v.reponse as Invite["reponse"], presents, message: v.message };
+	const { meta } = await env.DB.prepare(
+		`UPDATE invites SET reponse = ?1, presents = ?2, message = ?3, repondu_le = ?4, places = iif(libre, ?2, places)
+		WHERE id = ?5 AND (NOT libre OR ?2 <= places OR ?2 + (SELECT COALESCE(SUM(places), 0) FROM invites WHERE evenement_id = ?6 AND id <> ?5)
+			<= (SELECT capacite FROM evenements WHERE id = ?6))`,
 	)
-		.bind(r.reponse, r.presents, r.message, Date.now(), i.id)
+		.bind(r.reponse, r.presents, r.message, Date.now(), i.id, e.id)
 		.run();
+	if (!meta.changes) {
+		return complet();
+	}
 	// L'invité n'attend pas que l'organisateur soit prévenu, et une panne de cet envoi ne lui montre rien.
 	c.executionCtx.waitUntil(
 		alerter(e, i, r, new URL(c.req.url).origin).catch((error: unknown) => console.error(error)),

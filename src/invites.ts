@@ -63,20 +63,22 @@ export function lireReponse(choix: string, places: number) {
 }
 /** Enregistre un invité. Faux si ses places dépasseraient la capacité du forfait. */
 export async function changerInvite(
-	ancien: Pick<Invite, "id" | "evenement_id">,
+	ancien: Pick<Invite, "id" | "evenement_id" | "libre">,
 	i: SaisieInvite,
 	{ reponse, presents }: ReturnType<typeof lireReponse>,
 ): Promise<boolean> {
+	// Qui a répondu « non » par le lien commun ne prend aucune place. Un nombre fixé par l'organisateur le devient pour l'invité.
+	const places = ancien.libre && reponse === "non" ? 0 : i.places;
 	const r = await env.DB.prepare(
 		`UPDATE invites SET nom = ?1, telephone = ?2, places = ?3, numero_table = ?4, cherche = ?9, arrives = MIN(arrives, ?3),
 			repondu_le = CASE WHEN reponse = ?5 AND presents = ?6 THEN repondu_le ELSE ?7 END, reponse = ?5, presents = ?6,
-			cle_nom = ?10, cle_tel = ?11 WHERE id = ?8 AND (?3 <= places OR ?3 +
+			cle_nom = ?10, cle_tel = ?11, libre = iif(?3 IN (0, places), libre, 0) WHERE id = ?8 AND (?3 <= places OR ?3 +
 			(SELECT COALESCE(SUM(places), 0) FROM invites WHERE evenement_id = ?12 AND id <> ?8) <= (SELECT capacite FROM evenements WHERE id = ?12))`,
 	)
 		.bind(
 			i.nom,
 			i.telephone,
-			i.places,
+			places,
 			i.numero_table,
 			reponse,
 			presents,

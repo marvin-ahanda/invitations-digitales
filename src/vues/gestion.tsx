@@ -1,19 +1,24 @@
 import { Activer } from "./alertes.tsx";
 import { html } from "hono/html";
 import type { Gere } from "../acces.ts";
-import { peut } from "../forfaits.ts";
+import { fcfa, peut } from "../forfaits.ts";
 import type { Forfait } from "../forfaits.ts";
-import { dateLongue, heureLongue, jour, lienWhatsapp, titreComplet } from "../modele.ts";
+import {
+	dateLongue,
+	heureLongue,
+	jour,
+	lienWhatsapp,
+	MES_IMAGES,
+	titreComplet,
+} from "../modele.ts";
 import type { Evenement, Invite, Ligne, Stats } from "../modele.ts";
 import { MAX_CONTACTS } from "../saisie.ts";
 import type { Erreurs, SaisieInvite } from "../saisie.ts";
-import { cleAffiche } from "../themes.ts";
 import { Equipe } from "./auxiliaires.tsx";
 import { Carte } from "./carte.tsx";
 import { Depassement } from "./forfait.tsx";
 import type { Depasse } from "./forfait.tsx";
 import { Champ, Page } from "./page.tsx";
-import { BoutonPhoto, FenetrePhoto, SuiviPhoto } from "./photo.tsx";
 
 export const s = (n: number) => (n > 1 ? "s" : "");
 export const statut = (e: Pick<Evenement, "date" | "publie">) =>
@@ -46,7 +51,7 @@ export const Tableau = ({ evenements }: { evenements: Array<Confie> }) => (
 									<p>{dateLongue(e.date)}</p>
 									{e.confie_par && <p>Confié par {e.confie_par}</p>}
 									<p>
-										{peut(e, "rsvp")
+										{peut(e, "liste") || e.total
 											? `${e.oui} réponse${s(e.oui)} positive${s(e.oui)} sur ${e.total} invité${s(e.total)}`
 											: "Carton commun, à partager"}
 									</p>
@@ -68,7 +73,7 @@ export const Tableau = ({ evenements }: { evenements: Array<Confie> }) => (
 			) : (
 				<div class="vide">
 					<p>
-						Votre premier carton prend quelques minutes : un décor, vos noms, une date et un lieu.
+						Votre premier carton prend quelques minutes : une photo, vos noms, une date et un lieu.
 					</p>
 					<a class="bouton" href="/evenements/nouveau">
 						Créer mon premier carton
@@ -109,6 +114,23 @@ const ligne = (e: Evenement, i: Ligne, lien: string) => {
 		</div>
 	</li>`;
 };
+/** Une réponse au carton commun, à lire. Elle se retire si elle n'a rien à faire là. */
+const ligneReponse = (e: Evenement, i: Ligne) =>
+	html`<li>
+		<div>
+			<b>${i.nom}</b>
+			<small>${i.telephone}</small>
+			${i.message && html`<q>${i.message}</q>`}
+		</div>
+		<span class="statut ${i.reponse}"
+			>${i.reponse === "oui" ? `${i.presents} personne${s(i.presents)}` : REPONSES[i.reponse]}</span
+		>
+		<div class="outils">
+			<form method="post" action="/evenements/${e.code}/invites/${i.id}/supprimer">
+				<button class="lien">Retirer</button>
+			</form>
+		</div>
+	</li>`;
 const ligneEntree = (e: Evenement, i: Ligne) => {
 	const n = i.arrives || i.presents || i.places;
 	return html`<li>
@@ -192,8 +214,8 @@ export function PageEvenement({
 	origine: string;
 	reste: number;
 	apercuPerime: boolean;
-	/** De quoi remplir la fenêtre des forfaits, tant que la photo n'est pas comprise. */
-	offre?: Array<Forfait> | null;
+	/** Le premier forfait qui montre la photo du client, tant que ses invités ne la voient pas. */
+	offre?: Forfait | null;
 } & Pagination) {
 	const base = `/evenements/${e.code}`;
 	const filtres: Array<[string, string, number]> = [
@@ -208,23 +230,39 @@ export function PageEvenement({
 	).map((x) => peut(e, x));
 	const montres = filtres.filter(([c]) => !c || (c === "a_envoyer" ? avancee : suivi)),
 		commun = `${origine}/i/${e.code}`;
+	const placesRestantes = (
+		<p class={reste > 0 ? undefined : "message erreur"}>
+			{reste > 0
+				? `Il reste ${reste} place${s(reste)} sur ${e.capacite} dans votre forfait.`
+				: `Votre forfait est complet : ${st.inscrits} personnes sur ${e.capacite}.`}{" "}
+			<a href={`${base}/forfait`}>{reste > 0 ? "Voir mon forfait" : "Accueillir plus d'invités"}</a>
+		</p>
+	);
 	return (
-		<Page titre={e.titre} scripts={offre ? ["gestion", "offre"] : ["gestion"]}>
+		<Page titre={e.titre} scripts={["gestion"]}>
 			<section class="contenu evenement">
 				<aside
 					data-apercu={apercuPerime ? `${base}/apercu-lien?version=${e.modifie_le}` : undefined}
 				>
-					<div class="carton-photo">
-						<Carte e={e} />
-						{offre && <BoutonPhoto e={e} />}
-					</div>
+					<Carte e={e} />
+					{offre && (
+						<a class="photo-attend" href={`${base}/forfait`}>
+							<Carte e={{ ...e, images: MES_IMAGES }} mini essai />
+							<span>
+								<b>Votre photo vous attend</b>
+								<small>
+									Vos invités la verront avec le forfait {offre.nom}, {fcfa(offre.prix)}.
+								</small>
+								<span class="bouton petit">Montrer ma photo</span>
+							</span>
+						</a>
+					)}
 					<a class="bouton second" href={`${base}/modifier`}>
 						Modifier le carton
 					</a>
 					<a class="bouton second" href={`${base}/style`}>
 						Personnaliser le style
 					</a>
-					<SuiviPhoto e={e} />
 					<a class="bouton second" href={`${base}/galerie`}>
 						Ma galerie photos
 					</a>
@@ -305,17 +343,17 @@ export function PageEvenement({
 						</div>
 					</div>
 					<Equipe e={e} />
+					{e.nouvelles > 0 && (
+						<a class="prete nouvelles" href="/notifications">
+							<strong>
+								{e.nouvelles > 1 ? `${e.nouvelles} nouvelles réponses` : "Une nouvelle réponse"}
+							</strong>
+							<span class="bouton petit">Voir</span>
+						</a>
+					)}
+					<Activer compact />
 					{liste ? (
 						<>
-							{e.nouvelles > 0 && (
-								<a class="prete nouvelles" href="/notifications">
-									<strong>
-										{e.nouvelles > 1 ? `${e.nouvelles} nouvelles réponses` : "Une nouvelle réponse"}
-									</strong>
-									<span class="bouton petit">Voir</span>
-								</a>
-							)}
-							{peut(e, "rsvp") && <Activer compact />}
 							<dl class="chiffres">
 								<div>
 									<dt>Personnes attendues</dt>
@@ -429,25 +467,47 @@ export function PageEvenement({
 										: "Choisissez vos invités dans vos contacts, ou ajoutez-les un par un. Chacun aura son lien personnel."}
 								</p>
 							)}
-							<p class={reste > 0 ? undefined : "message erreur"}>
-								{reste > 0
-									? `Il reste ${reste} place${s(reste)} sur ${e.capacite} dans votre forfait.`
-									: `Votre forfait est complet : ${st.inscrits} personnes sur ${e.capacite}.`}{" "}
-								<a href={`${base}/forfait`}>
-									{reste > 0 ? "Voir mon forfait" : "Accueillir plus d'invités"}
-								</a>
-							</p>
+							{placesRestantes}
 						</>
 					) : (
-						<div class="equipe partage">
-							<p>
-								<b>Un carton commun pour tous vos invités.</b> Partagez son lien. Pour une liste
-								nominative et le suivi des réponses, passez à un forfait payant.
-							</p>
-							<a class="bouton petit" href={`${base}/forfait`}>
-								Voir les forfaits
-							</a>
-						</div>
+						<>
+							<h2>Réponses</h2>
+							{st.total > 0 ? (
+								<>
+									<dl class="chiffres">
+										<div>
+											<dt>Personnes attendues</dt>
+											<dd>{st.personnes}</dd>
+										</div>
+										<div>
+											<dt>Oui</dt>
+											<dd>{st.oui}</dd>
+										</div>
+										<div>
+											<dt>Non</dt>
+											<dd>{st.non}</dd>
+										</div>
+									</dl>
+									<ul class="invites">{invites.map((i) => ligneReponse(e, i))}</ul>
+									<Pages page={page} pages={pages} />
+								</>
+							) : (
+								<p class="vide">
+									Partagez le lien du carton. À la fin, vos invités disent s'ils viennent, combien
+									ils seront, et vous laissent un message. Tout arrive ici.
+								</p>
+							)}
+							{placesRestantes}
+							<div class="equipe partage">
+								<p>
+									<b>Un carton commun pour tous vos invités.</b> Un forfait payant y ajoute votre
+									photo, et un lien au nom de chaque invité.
+								</p>
+								<a class="bouton petit" href={`${base}/forfait`}>
+									Voir les forfaits
+								</a>
+							</div>
+						</>
 					)}
 
 					<div class="fin">
@@ -460,13 +520,6 @@ export function PageEvenement({
 					</div>
 				</div>
 			</section>
-			{offre && (
-				<FenetrePhoto cle={cleAffiche(e.modele)} grille={offre}>
-					<a class="bouton" href={`${base}/forfait`}>
-						Voir le forfait
-					</a>
-				</FenetrePhoto>
-			)}
 		</Page>
 	);
 }
@@ -559,7 +612,7 @@ export const FicheInvite = ({
 						type="number"
 						min={1}
 						max={20}
-						value={v?.places ?? 1}
+						value={v?.places || 1}
 						erreur={erreurs["places"]}
 						required
 						aide="L'invité et ses accompagnateurs."
@@ -800,19 +853,27 @@ export function Porte({
 							<dd>{i.numero_table || "Aucune"}</dd>
 						</div>
 					</dl>
-					<form method="post" class="pile">
-						<Champ
-							nom="arrives"
-							label="Personnes qui entrent"
-							type="number"
-							inputmode="numeric"
-							min={0}
-							max={i.places}
-							value={defaut}
-							required
-						/>
-						<button class="bouton">Valider l'entrée</button>
-					</form>
+					{i.places > 0 ? (
+						<form method="post" class="pile">
+							<Champ
+								nom="arrives"
+								label="Personnes qui entrent"
+								type="number"
+								inputmode="numeric"
+								min={0}
+								max={i.places}
+								value={defaut}
+								required
+							/>
+							<button class="bouton">Valider l'entrée</button>
+						</form>
+					) : (
+						<p>
+							Cette personne avait répondu non, elle n'a donc pas de place.{" "}
+							<a href={`/evenements/${e.code}/invites/${i.id}`}>Lui en donner une</a>, puis scannez
+							de nouveau son code.
+						</p>
+					)}
 					<p class="retour">
 						<a href={`/evenements/${e.code}/entree`}>Retour à la liste</a>
 					</p>

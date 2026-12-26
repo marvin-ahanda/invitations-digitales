@@ -190,11 +190,6 @@ describe("un auxiliaire gère le carton", () => {
 		expect(r.headers.get("Location")).toBe(`/evenements/${code}`);
 		await a.envoyer(`/evenements/${code}/publier`);
 		expect(await evenement(code)).toMatchObject({ titre: "Rose & Junior", publie: 1 });
-		expect((await a.envoyer(`/evenements/${code}/photo`)).headers.get("Location")).toMatch(
-			/^https:\/\/wa\.me\//,
-		);
-		expect((await evenement(code)).photo_demandee_le).not.toBeNull();
-		expect((await a.aller(`/evenements/${code}/fichiers`)).status).toBe(200);
 		const image = await a.aller(
 			`/evenements/${code}/apercu-lien?version=${(await evenement(code)).modifie_le}`,
 			{

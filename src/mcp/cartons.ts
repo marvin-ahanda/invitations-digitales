@@ -11,6 +11,7 @@ import {
 	modifierFichier,
 } from "../bibliotheque.tsx";
 import type { Range } from "../bibliotheque.tsx";
+import { ECRITURES } from "../ecritures.ts";
 import { COLONNES_FICHIER, POIDS_MAX, Refus } from "../fichiers.ts";
 import type { Fichier } from "../fichiers.ts";
 import { PAIEMENTS, peut, PRODUCTION } from "../forfaits.ts";
@@ -37,7 +38,6 @@ import {
 	CADRES,
 	DISPOSITIONS,
 	ecrireStyle,
-	ECRITURES,
 	LIBRES,
 	lireStyle,
 	MAX_TEXTE_RUBRIQUE,
@@ -97,7 +97,7 @@ const parmi = (x: object, description: string) =>
 	z
 		.enum(["", ...Object.keys(x)])
 		.optional()
-		.describe(`${description} Vide : comme le modèle.`);
+		.describe(`${description} Vide : comme la première page.`);
 const TEINTE = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const styleLisible = (s: Style) => ({
 	palette: s.palette,
@@ -143,7 +143,6 @@ const lisible = (c: Contenu) => ({
 	age: c.age,
 	contact: c.contact,
 	reply_deadline: c.limite_reponse,
-	open_registration: oui(c.inscription_libre),
 	whatsapp_message: c.message_envoi,
 	program: programme(c).map((y) => ({ time: y.heure, title: y.titre, place: y.lieu })),
 	style: styleLisible(lireStyle(c)),
@@ -394,8 +393,8 @@ export const OUTILS_CARTONS = [
 	),
 	outil(
 		"list_invitation_options",
-		"Modèles et options",
-		"Tous les choix possibles pour un carton : types d'événement, modèles, ouvertures, couleurs de thème et fuseaux horaires.",
+		"Choix et options",
+		"Tous les choix possibles pour un carton : types d'événement, premières pages, ouvertures, couleurs de thème et fuseaux horaires.",
 		{},
 		"lecture",
 		async () => ({
@@ -424,7 +423,7 @@ export const OUTILS_CARTONS = [
 		"Change les couleurs, l'écriture, les animations, la place des photos ou les rubriques d'un carton, dans le brouillon. Ne donnez que ce qui change. Les choix sont dans list_invitation_options, à « style ». Sur une affiche, seuls les noms changent d'écriture et de couleur ; une couverture importée ne change pas.",
 		{
 			order: COMMANDE,
-			reset: z.boolean().optional().describe("Repartir du style du modèle, avant le reste."),
+			reset: z.boolean().optional().describe("Repartir du style de départ, avant le reste."),
 			palette: parmi(PALETTES, "Couleurs toutes prêtes."),
 			custom_colors: z
 				.object({ background: TEINTE, text: TEINTE, accent: TEINTE })
@@ -515,12 +514,12 @@ export const OUTILS_CARTONS = [
 	outil(
 		"update_invitation",
 		"Modifier un carton",
-		"Change les textes, le modèle, les couleurs ou les informations d'un carton, dans le brouillon. Ne donnez que ce qui change. Le carton en ligne ne bouge pas avant la publication. Choix possibles : list_invitation_options.",
+		"Change les textes, la première page, les couleurs ou les informations d'un carton, dans le brouillon. Ne donnez que ce qui change. Le carton en ligne ne bouge pas avant la publication. Choix possibles : list_invitation_options.",
 		{
 			order: COMMANDE,
 			event_type: z.enum(Object.keys(TYPES) as [string, ...Array<string>]).optional(),
 			event_name: mot("Nom de l'événement, quand le type est « autre »."),
-			template: mot("Identifiant du modèle."),
+			template: mot("Identifiant de la première page."),
 			opening: mot("Identifiant de l'ouverture."),
 			hosts: mot("Qui invite."),
 			title: mot("Noms ou titre."),
@@ -537,7 +536,6 @@ export const OUTILS_CARTONS = [
 			age: z.number().int().min(0).max(999).optional(),
 			contact: mot("Contact."),
 			reply_deadline: mot("Date limite de réponse, AAAA-MM-JJ. Vide pour l'enlever."),
-			open_registration: z.boolean().optional().describe("Inscription libre avec le lien commun."),
 			whatsapp_message: mot("Message d'envoi. Doit contenir {lien}."),
 			program: z
 				.array(
@@ -561,7 +559,6 @@ export const OUTILS_CARTONS = [
 			// Le même contrôle que le formulaire du site : la saisie d'un assistant n'a pas de passe-droit.
 			const f: Formulaire = {
 				...Object.fromEntries(SAISIS.map((k) => [k, String(avant[k])])),
-				inscription_libre: (a.open_registration ?? avant.inscription_libre) ? "1" : "",
 				age: String(a.age ?? avant.age),
 				"couleurs[]": a.theme_colors ?? avant.couleurs.split(",").filter(Boolean),
 				"etape_heure[]": etapes.map((y) => y.time),
@@ -576,7 +573,7 @@ export const OUTILS_CARTONS = [
 				}
 			}
 			const inconnues = a.theme_colors?.filter((k) => !Object.hasOwn(COULEURS, k)) ?? [];
-			const { e, erreurs } = lireEvenement(f);
+			const { e, erreurs } = lireEvenement(f, avant.modele);
 			if (inconnues.length) {
 				erreurs["couleurs"] = `Couleurs inconnues : ${inconnues.join(", ")}.`;
 			}
@@ -755,7 +752,7 @@ export const OUTILS_CARTONS = [
 						status: v.statut,
 						...dire(v.contenu),
 					})),
-					note: "asset_id vide : c'est le modèle du site qui sert de première page.",
+					note: "asset_id vide : la première page est composée par le site.",
 				},
 			};
 		},
@@ -1064,7 +1061,7 @@ export const OUTILS_CARTONS = [
 	outil(
 		"get_received_files",
 		"Fichiers d'une commande",
-		"Les images rattachées à une commande : photos de galerie du client et montages de l'administrateur. Les photos envoyées sur WhatsApp n'y sont pas tant qu'elles ne sont pas importées.",
+		"Les images rattachées à une commande : la photo de la première page, sa silhouette, les photos de galerie du client et les images importées par l'administrateur.",
 		{ order: COMMANDE },
 		"lecture",
 		async (a, x) => {

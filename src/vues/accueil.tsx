@@ -1,20 +1,19 @@
 import { env } from "cloudflare:workers";
 import { useContext } from "hono/jsx";
-import { EXEMPLES, montrer } from "../exemples.ts";
+import { EXEMPLES } from "../exemples.ts";
 import type { Forfait } from "../forfaits.ts";
-import { lireOuverture, Ouverture } from "../ouvertures/index.tsx";
+import { Ouverture } from "../ouvertures/index.tsx";
 import { ContexteInfos } from "../rendu.tsx";
-import { nomModele } from "../themes.ts";
 import { styleTheme } from "./carte.tsx";
 import { Carrousel, Extrait, Extraits } from "./carrousel.tsx";
+import { ImageExemple } from "./exemple.tsx";
 import { Film } from "./film.tsx";
 import { TarifsAccueil } from "./forfait.tsx";
 import { BoutonMenu, BoutonMode, Charte, Html, Marque, Message } from "./page.tsx";
-import { ImageModele } from "./photo.tsx";
 
 const TITRE = "Une invitation qu'on a envie d'ouvrir";
 const RESUME =
-	"Choisissez un modèle et son ouverture, écrivez vos noms, envoyez sur WhatsApp. Chaque invité reçoit son carton et vous répond en un geste.";
+	"Choisissez votre photo, écrivez quelques mots, envoyez sur WhatsApp. Chaque invité ouvre son carton et vous répond en un geste.";
 
 /** Garde le signe avec son mot : jamais un « ? » seul en début de ligne. */
 const lier = (texte: string) => texte.replaceAll(/ (?=[?!:;»])|(?<=«) /g, "\u00a0");
@@ -34,48 +33,60 @@ const ENSEIGNES = [
 	["Diplôme", "cinzel", 1.1],
 ] as const;
 
-/** Textes d'exemple, signalés comme tels sur la page. À remplacer par de vrais avis : [prénom, ville, fête, modèle, avis]. */
+/** Les fêtes proposées d'emblée : type d'événement, nom, et les deux vignettes qui l'illustrent. */
+const FETES = [
+	["mariage", "Mariage", "esther-et-ludovic", "mariage-titilayo"],
+	["anniversaire", "Anniversaire", "ornella", "ryan"],
+	["dot", "Dot", "dot", "mariage-chisom"],
+	["bapteme", "Baptême", "naissance-stephen", "eden"],
+	["naissance", "Naissance", "naissance-comfort", "naissance-mashud"],
+	["diplome", "Diplôme", "diplome-grace", "diplome-princilia"],
+	["soiree", "Soirée, gala", "gala-noir", "fete-afro"],
+	["hommage", "Hommage", "hommage", "culte-demain"],
+] as const;
+
+/** Textes d'exemple, signalés comme tels sur la page. À remplacer par de vrais avis : [prénom, ville, fête, exemple, avis]. */
 const TEMOIGNAGES = [
 	[
 		"Sandrine",
 		"Douala",
 		"Mariage",
-		"ocre",
+		"esther-et-ludovic",
 		"Ma belle-mère a touché la porte et a poussé un cri en nous voyant apparaître. Elle l'a ensuite montrée à tout le quartier.",
 	],
 	[
 		"Collins",
 		"Bamenda",
 		"Dot",
-		"drape",
+		"dot",
 		"Le rideau rouge s'est ouvert, et les deux familles en ont parlé avant même la cérémonie. Chacun avait son invitation, à son nom.",
 	],
 	[
 		"Estelle",
 		"Yaoundé",
-		"Baptême",
-		"ciel",
+		"Premier anniversaire",
+		"eden",
 		"J'ai collé ma liste depuis Excel. Les messages WhatsApp étaient déjà écrits, il ne me restait qu'à les envoyer.",
 	],
 	[
 		"Arnaud",
 		"Kribi",
 		"Anniversaire",
-		"boss",
+		"ryan",
 		"Je savais qui venait et combien de personnes prévoir. Pour le traiteur, ça change tout.",
 	],
 	[
 		"Mireille",
 		"Bafoussam",
 		"Hommage",
-		"adieu",
+		"hommage",
 		"Pour papa, nous voulions quelque chose de digne. Le carton est resté sobre, et la famille à l'étranger a pu répondre aussi.",
 	],
 	[
 		"Aïssatou",
 		"Garoua",
-		"Diplôme",
-		"toque",
+		"Trente ans",
+		"ornella",
 		"À l'entrée, on scannait le QR code et la table s'affichait. Pas de file, pas de liste froissée.",
 	],
 ] as const;
@@ -83,15 +94,15 @@ const TEMOIGNAGES = [
 const QUESTIONS = [
 	[
 		`C'est quoi, ${env.NOM_SITE} ?`,
-		`${env.NOM_SITE} crée des invitations digitales qui s'ouvrent comme de vraies : une enveloppe, une double porte, un cadeau à déballer. Vous composez le carton, vous l'envoyez sur WhatsApp, et vous suivez les réponses de vos invités au même endroit.`,
+		`${env.NOM_SITE} crée des invitations digitales qui s'ouvrent comme de vraies : une enveloppe, une double porte, un cadeau à déballer. Vous choisissez votre photo, vous écrivez vos mots, vous envoyez sur WhatsApp, et vous suivez les réponses de vos invités au même endroit.`,
 	],
 	[
 		"Est-ce gratuit ?",
-		"Oui, pour un petit comité : le forfait Découverte est gratuit, avec tous les modèles et toutes les ouvertures. Au-delà, vous payez une seule fois par événement, selon le nombre d'invités, sans abonnement. Les prix sont juste au-dessus, dans la section Tarifs.",
+		"Oui, pour un petit comité : le forfait Découverte est gratuit, avec toutes les ouvertures, les couleurs et les écritures. Votre photo sur le carton commence au forfait Essentiel. Vous payez alors une seule fois par événement, selon le nombre d'invités, sans abonnement. Les prix sont juste au-dessus, dans la section Tarifs.",
 	],
 	[
 		"Comment créer mon carton ?",
-		"Touchez « Créer mon carton », ou « Recréer » sous un modèle qui vous plaît. Le modèle est déjà prêt : mettez vos noms, la date, le lieu et votre programme. L'aperçu suit chaque mot.",
+		"Touchez « Créer mon carton ». Choisissez votre photo, puis écrivez le nom, la date, le lieu et le programme. L'aperçu suit chaque mot, et vous faites tout vous-même, sur votre téléphone.",
 	],
 	[
 		"Comment mes invités le reçoivent-ils ?",
@@ -103,11 +114,11 @@ const QUESTIONS = [
 	],
 	[
 		"Puis-je mettre ma photo sur le carton ?",
-		"Oui, sur les onze modèles de l'accueil. Le montage est compris dans les forfaits payants : vous nous envoyez votre photo sur WhatsApp, nous la posons sur votre carton, et chaque invité la découvre. Rien n'est à déposer sur le site. Sans photo, le carton s'envoie tel quel, gratuitement.",
+		"Oui, et c'est elle qu'on voit en premier. Choisissez-la dans votre téléphone : le site détache la personne du fond, place son nom et accorde les couleurs. Rien à envoyer, rien à attendre. C'est compris dans tous les forfaits payants. Sans photo, le carton reste élégant, et gratuit pour un petit comité.",
 	],
 	[
 		"Comment savoir qui vient ?",
-		"Vous voyez qui a ouvert son invitation, qui vient, qui ne vient pas, et combien de personnes prévoir. Les réponses reçues de vive voix s'ajoutent en un geste.",
+		"Chaque carton se termine par la même question : serez-vous des nôtres ? Vos invités répondent oui ou non, disent combien ils seront et vous laissent un message. Vous êtes prévenu à chaque réponse.",
 	],
 	[
 		"Peut-on gérer le carton à plusieurs ?",
@@ -119,7 +130,7 @@ const QUESTIONS = [
 	],
 	[
 		"Puis-je modifier le carton après l'envoi ?",
-		"Oui. Changez l'heure, le lieu ou le modèle quand vous voulez : les liens déjà envoyés montrent aussitôt la nouvelle version.",
+		"Oui. Changez l'heure, le lieu ou la photo quand vous voulez : les liens déjà envoyés montrent aussitôt la nouvelle version.",
 	],
 	[
 		"Et pour un hommage ou des obsèques ?",
@@ -145,9 +156,7 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 	const vers = (chemin: string) =>
 		utilisateur ? chemin : `/compte/inscription?suite=${encodeURIComponent(chemin)}`;
 	const creer = vers("/evenements/nouveau"),
-		recreer = (cle: string) => vers(`/evenements/nouveau?comme=${cle}`);
-	const modeles = Object.entries(EXEMPLES),
-		fetes = modeles.filter(([, m]) => m.fete);
+		pour = (type: string) => vers(`/evenements/nouveau?type=${type}`);
 	return (
 		<Html
 			titre={`Invitations digitales | ${env.NOM_SITE}`}
@@ -168,7 +177,7 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 			<header class="entete">
 				<Marque />
 				<nav class="rubriques" aria-label="Rubriques">
-					<a href="#modeles">Modèles</a>
+					<a href="#exemples">Exemples</a>
 					<a href="#video">Vidéo</a>
 					<a href="#temoignages">Témoignages</a>
 					<a href={tarifs}>Tarifs</a>
@@ -176,11 +185,11 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 				</nav>
 				<div class="actions">
 					<BoutonMode />
-					<a class="touche discrete" href="#modeles">
+					<a class="touche discrete" href="#exemples">
 						<svg viewBox="0 0 24 24" aria-hidden="true">
 							<path d="M4 5h7v14H4zM14.5 5H20v6h-5.5zM14.5 14H20v5h-5.5z" />
 						</svg>
-						<span>Voir les modèles</span>
+						<span>Voir des exemples</span>
 					</a>
 					{connecte ? (
 						<a class="touche vive" href="/evenements">
@@ -194,7 +203,7 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 					<details class={connecte ? "menu" : "menu visiteur"}>
 						<BoutonMenu />
 						<div>
-							<a href="#modeles">Modèles à recréer</a>
+							<a href="#exemples">Exemples de cartons</a>
 							<a href="#video">Exemple en vidéo</a>
 							<a href="#temoignages">Témoignages</a>
 							<a href={tarifs}>Tarifs</a>
@@ -226,13 +235,14 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 						<small>Gratuit pour commencer, sans application à installer</small>
 					</a>
 					<nav class="fetes" aria-label="Commencer par votre événement">
-						{fetes.map(([cle, { fete }], n) => (
-							<a href={recreer(cle)}>
+						{FETES.map(([type, nom, ...vignettes]) => (
+							<a href={pour(type)}>
 								<span aria-hidden="true">
-									<Extrait cle={cle} />
-									<Extrait cle={modeles[(n + 4) % modeles.length][0]} />
+									{vignettes.map((x) => (
+										<Extrait cle={`mini-${x}`} />
+									))}
 								</span>
-								{fete}
+								{nom}
 							</a>
 						))}
 						<a href={creer}>Une autre fête</a>
@@ -251,73 +261,58 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 					</div>
 				</section>
 
-				<section class="rayon" id="modeles">
-					<h2>Modèles à recréer</h2>
+				<section class="rayon" id="exemples">
+					<h2>Exemples de cartons</h2>
 					<p>
-						Onze cartons complets, onze façons de les ouvrir. Touchez un carton pour revoir son
-						ouverture. Il vous plaît&nbsp;? <a href={creer}>Faites-en le vôtre</a>
+						Une photo, quelques mots&nbsp;: voilà ce que vous pouvez créer. Touchez un carton pour
+						l'ouvrir comme un invité.
 					</p>
-					<div class="galerie">
-						<ul class="cartons">
-							{modeles.map(([cle, m]) => {
-								const e = montrer(m);
-								return (
-									<li>
-										<div class="vitrine" inert>
-											<div class="carte" style={styleTheme(e)}>
-												<ImageModele cle={cle} />
-											</div>
-											<template>
-												<Ouverture e={e} invite={null} marque={`-${e.ouverture}`} mini />
-											</template>
-										</div>
-										<button
-											type="button"
-											class="rejouer"
-											aria-label={`Rejouer l'ouverture : ${lireOuverture(e.ouverture).nom}`}
-										/>
-										<a
-											class="recreer"
-											href={recreer(cle)}
-											aria-label={`Recréer le modèle ${nomModele(e.modele)}`}
-										>
-											Recréer
-										</a>
-									</li>
-								);
-							})}
-							<li class="autre-fete">
-								<a href={creer}>
-									Une autre fête&nbsp;?
-									<b>Choisir un décor libre</b>
+					<ul class="cartons">
+						{Object.entries(EXEMPLES).map(([cle, { fete, e }]) => (
+							<li>
+								<div class="vitrine" inert>
+									<div class="carte" style={styleTheme(e)}>
+										<ImageExemple cle={cle} />
+									</div>
+									<template>
+										<Ouverture e={e} invite={null} marque={`-${e.ouverture}`} mini />
+									</template>
+								</div>
+								<p>
+									<b>{e.titre}</b>
+									{fete}
+								</p>
+								<a href={`/exemples/${cle}`} aria-label={`Ouvrir le carton ${e.titre}, ${fete}`}>
+									<span class="touche discrete">Ouvrir</span>
 								</a>
 							</li>
-						</ul>
-						<div class="avec-photo">
-							<div class="avant-apres" aria-hidden="true">
-								<figure>
-									<ImageModele cle="ocre-silhouette" />
-									<figcaption>Vos noms</figcaption>
-								</figure>
-								<figure class="apres">
-									<ImageModele cle="ocre" />
-									<figcaption>Votre photo</figcaption>
-								</figure>
-							</div>
-							<div>
-								<h3>Et avec votre photo&nbsp;?</h3>
-								<p>
-									Mettez vos noms, la date et le lieu, puis envoyez-nous votre photo sur WhatsApp.
-									Nous la posons à sa place, et vos invités vous découvrent en ouvrant le carton.
-								</p>
-								<p>
-									Le montage est compris dans tous les forfaits payants.{" "}
-									<a href={tarifs}>Voir les tarifs</a>
-								</p>
-								<a class="touche vive" href={creer}>
-									Choisir un modèle
-								</a>
-							</div>
+						))}
+					</ul>
+					<div class="avec-photo">
+						<div class="avant-apres" aria-hidden="true">
+							<figure>
+								<ImageExemple cle="photo" />
+								<figcaption>Votre photo</figcaption>
+							</figure>
+							<figure class="apres">
+								<ImageExemple cle="esther-et-ludovic" />
+								<figcaption>Votre carton</figcaption>
+							</figure>
+						</div>
+						<div>
+							<h3>Il part de votre photo</h3>
+							<p>
+								Choisissez-la dans votre téléphone. Le site détache la personne du fond, place son
+								nom et accorde les couleurs. Vous voyez le résultat tout de suite, et vous changez
+								ce que vous voulez.
+							</p>
+							<p>
+								Votre photo est comprise dans tous les forfaits payants.{" "}
+								<a href={tarifs}>Voir les tarifs</a>
+							</p>
+							<a class="touche vive" href={creer}>
+								Créer mon carton
+							</a>
 						</div>
 					</div>
 					<div class="video" id="video">
@@ -337,7 +332,7 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 						{TEMOIGNAGES.map(([prenom, ville, fete, cle, texte]) => (
 							<li>
 								<figure>
-									<ImageModele cle={cle} />
+									<ImageExemple cle={cle} />
 									<p>
 										<b>{fete}</b>
 										<small>Exemple</small>
@@ -387,9 +382,9 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 						<nav aria-labelledby={`pied-${n}`}>
 							<h2 id={`pied-${n}`}>{titre}</h2>
 							<ul>
-								{fetes.slice(n * 5, n * 5 + 5).map(([cle, { fete }]) => (
+								{FETES.slice(n * 4, n * 4 + 4).map(([type, nom]) => (
 									<li>
-										<a href={recreer(cle)}>{fete}</a>
+										<a href={pour(type)}>{nom}</a>
 									</li>
 								))}
 							</ul>
@@ -399,7 +394,7 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 						<h2 id="pied-decouvrir">Découvrir</h2>
 						<ul>
 							<li>
-								<a href="#modeles">Modèles</a>
+								<a href="#exemples">Exemples</a>
 							</li>
 							<li>
 								<a href="#video">Vidéo</a>
@@ -439,7 +434,7 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 					<span>
 						© {new Date().getUTCFullYear()} {env.NOM_SITE}
 					</span>
-					<span>Les noms et les lieux des modèles sont imaginaires.</span>
+					<span>Les noms et les lieux des exemples sont imaginaires.</span>
 				</p>
 				<div class="geant" aria-hidden="true">
 					{env.NOM_SITE}

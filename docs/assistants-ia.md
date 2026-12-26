@@ -100,7 +100,7 @@ L = lecture, M = modification directe, A = votre accord est demandé.
 | -------------------------- | --------------------------------- | --- |
 | `search_invitations`       | Chercher un carton                | L   |
 | `get_invitation`           | Consulter un carton               | L   |
-| `list_invitation_options`  | Modèles et options                | L   |
+| `list_invitation_options`  | Pages, ouvertures et styles       | L   |
 | `update_invitation`        | Modifier un carton                | M   |
 | `update_invitation_style`  | Personnaliser le style            | M   |
 | `create_draft`             | Créer une version de travail      | M   |

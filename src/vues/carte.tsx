@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { Affiche } from "../affiches/index.tsx";
 import { ContexteMarque, ContexteNom } from "../affiches/pieces.tsx";
+import { melanger } from "../couleur.ts";
 import { peut } from "../forfaits.ts";
 import {
 	aCouverture,
@@ -11,12 +12,14 @@ import {
 	titreComplet,
 } from "../modele.ts";
 import type { Evenement } from "../modele.ts";
+import { lireCadrage } from "../premiere/cadrage.ts";
+import { CARRES, Premiere } from "../premiere/index.tsx";
 import { allure, allureDecor, styleNom } from "../style.ts";
-import { AFFICHES, cleAffiche, imageFond, tailleTitre } from "../themes.ts";
+import { AFFICHES, cleAffiche, clePremiere, imageFond, tailleTitre } from "../themes.ts";
 
 export const styleTheme = (e: Pick<Evenement, "modele"> & { style?: string }) => {
 	const { theme: t, variante: v } = allure(e);
-	return `--fond:${v.fond};--encre:${v.encre};--accent:${v.accent};--sur-accent:${v.surAccent};--titre:'${t.police}';--corps:'${t.corps}';--graisse:${t.graisse ?? 400}`;
+	return `--fond:${v.fond};--encre:${v.encre};--accent:${v.accent};--sur-accent:${v.surAccent};--doux:${melanger(v.fond, v.encre, 0.07)};--filet:${melanger(v.fond, v.accent, 0.45)};--titre:'${t.police}';--corps:'${t.corps}';--graisse:${t.graisse ?? 400}${t.capitales ? ";--casse:uppercase" : ""}`;
 };
 
 /** Longueur de chaque mot. */
@@ -26,20 +29,36 @@ const adresse = (e: Evenement, id: string) => `${e.images ?? `/i/${e.code}/image
 /** Le calque de la photo du client, cadré par le propriétaire du site pour ce modèle. */
 const photoDe = (e: Evenement) => (etatPhoto(e) === "posee" ? adresse(e, e.calque_id!) : undefined);
 
+/** La photo choisie par le client, sa silhouette et son cadrage. Les invités la voient si le forfait la comprend. */
+export function portraitDe(e: Evenement, essai = false) {
+	const cadrage = e.portrait_id && (essai || peut(e, "photo")) ? lireCadrage(e.cadrage) : null;
+	return cadrage
+		? {
+				photo: adresse(e, e.portrait_id!),
+				silhouette: e.silhouette_id ? adresse(e, e.silhouette_id) : "",
+				cadrage,
+			}
+		: null;
+}
+
 /** Le carton. Toutes les tailles suivent sa largeur ; data-image sert à le dessiner en JPEG (public/js/image.js). */
 export function Carte({
 	e,
 	invite,
 	mini,
 	leger,
+	essai = false,
 }: {
 	e: Evenement;
 	invite?: string;
+	/** Le client regarde son propre carton : il y voit sa photo même avant de l'avoir payée. */
+	essai?: boolean;
 	mini?: boolean;
 	/** Dans une longue liste, une affiche se réduit à son fond et à son titre : la dessiner prend une milliseconde. */
 	leger?: boolean;
 }) {
-	const cle = cleAffiche(e.modele);
+	const cle = cleAffiche(e.modele),
+		page = clePremiere(e.modele);
 	if (aCouverture(e)) {
 		const [l, h] = e.couverture_taille.split("x").map(Number),
 			image = adresse(e, e.couverture_id!),
@@ -58,6 +77,29 @@ export function Carte({
 					alt={`${titreComplet(e)}, ${dateLongue(e.date)}, ${heureLongue(e.heure)}, ${e.lieu}`}
 				/>
 				{filigrane && <p class="filigrane">{filigrane}</p>}
+			</article>
+		);
+	}
+	if (page) {
+		const portrait = portraitDe(e, essai);
+		if (leger) {
+			return (
+				<article class="carte premiere legere" style={styleTheme(e)}>
+					{portrait && <img src={`${portrait.photo}?mini`} alt="" loading="lazy" />}
+					<h2 class="titre">{e.titre}</h2>
+				</article>
+			);
+		}
+		const carre = CARRES[portrait ? (portrait.silhouette ? page : "paraphe") : "sans"];
+		return (
+			<article
+				class="carte premiere"
+				data-image={mini ? undefined : JSON.stringify({ carre })}
+				style={styleTheme(e)}
+			>
+				<ContexteMarque.Provider value={!peut(e, "sans_filigrane")}>
+					<Premiere e={e} cle={page} cadrage={null} repere={mini ? "v" : "p"} {...portrait} />
+				</ContexteMarque.Provider>
 			</article>
 		);
 	}

@@ -5,7 +5,16 @@ import type { Context } from "hono";
 import { acteur, monEvenement, noter } from "./acces.ts";
 import type { Gere } from "./acces.ts";
 import { tropDEnvois } from "./comptes.tsx";
-import { lireEnvoi, preparer, raison, Refus, servir, taille } from "./fichiers.ts";
+import {
+	EN_ATTENTE,
+	lireEnvoi,
+	preparer,
+	PREMIERE,
+	raison,
+	Refus,
+	servir,
+	taille,
+} from "./fichiers.ts";
 import type { Envoi } from "./fichiers.ts";
 import { DROITS, peut } from "./forfaits.ts";
 import { lireReglages } from "./reglages.ts";
@@ -80,13 +89,19 @@ export const ecrirePlaces = (evenement: number, p: Places) => [
 		AND EXISTS (SELECT 1 FROM evenements WHERE id = ?1 AND instr(droits, '"galerie"'))`,
 	).bind(evenement, JSON.stringify(p)),
 ];
-/** Efface pour de bon les photos du client qui ne servent plus : ni dans la galerie, ni dans une version gardée. */
+/**
+ * Efface pour de bon les photos du client qui ne servent plus : ni sur le carton, ni dans une version gardée. Les dernières
+ * photos de première page attendent un jour, dans un formulaire peut-être encore ouvert.
+ */
 export const effacerInutiles = (evenement: number) =>
 	env.DB.prepare(
 		`DELETE FROM fichiers WHERE evenement_id = ?1 AND origine = 'client'
 		AND id NOT IN (SELECT fichier_id FROM galerie_photos WHERE evenement_id = ?1)
+		AND NOT EXISTS (SELECT 1 FROM evenements WHERE id = ?1 AND fichiers.id IN (portrait_id, silhouette_id))
+		AND (dossier <> '${PREMIERE}' OR cree_le < ?2 OR id NOT IN (SELECT id FROM fichiers
+			WHERE evenement_id = ?1 AND dossier = '${PREMIERE}' ORDER BY cree_le DESC, rowid DESC LIMIT ${EN_ATTENTE}))
 		AND NOT EXISTS (SELECT 1 FROM versions WHERE evenement_id = ?1 AND (instr(contenu, fichiers.id) OR instr(etapes, fichiers.id)))`,
-	).bind(evenement);
+	).bind(evenement, Date.now() - 86_400_000);
 
 export const galerie = new Hono<Env>();
 

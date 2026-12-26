@@ -6,6 +6,7 @@ import { monEvenement, noter } from "./acces.ts";
 import type { Gere } from "./acces.ts";
 import { peut } from "./forfaits.ts";
 import { lirePlaces } from "./galerie.tsx";
+import { MES_IMAGES } from "./modele.ts";
 import type { Evenement, Invite } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
@@ -58,17 +59,20 @@ const INVITE = {
 	presents: 0,
 	reponse: "attente",
 	message: "",
+	libre: 0,
 } as Invite;
 /** La page entière, telle qu'un invité la verra. */
 export const apercevoir = (c: C, e: Evenement, album: Array<string>) =>
 	afficher(
 		c,
 		<Carton
-			e={{ ...e, publie: 1 }}
+			e={{ ...e, publie: 1, images: MES_IMAGES }}
 			invite={INVITE}
 			origine={new URL(c.req.url).origin}
 			retour=""
 			ouvert
+			muet
+			essai
 			direct
 			album={e.galerie_active && peut(e, "galerie") ? album : []}
 		/>,
@@ -116,7 +120,7 @@ personnaliser.post(
 				? e.publie
 					? "Votre style est enregistré. Vos invités le voient déjà."
 					: "Votre style est enregistré."
-				: "Votre carton a repris le style de son modèle.",
+				: "Votre carton a repris son style de départ.",
 		);
 		return c.redirect(base(e), 303);
 	}),

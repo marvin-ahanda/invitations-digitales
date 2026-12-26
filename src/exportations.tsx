@@ -9,7 +9,7 @@ import type { Evenement, Invite } from "./modele.ts";
 import { afficher } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { PageQr } from "./vues/assistants.tsx";
-import { qrCode } from "./vues/carton.tsx";
+import { qrCode } from "./vues/reponse.tsx";
 
 type C = Context<Env>;
 /** Protégé par admin.tsx, qui le monte. */

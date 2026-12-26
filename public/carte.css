@@ -1,4 +1,34 @@
 @font-face {
+	font-family: caveat-brush;
+	src: url(/polices/caveat-brush.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: italiana;
+	src: url(/polices/italiana.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: playfair-display;
+	src: url(/polices/playfair-display.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: anton;
+	src: url(/polices/anton.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: league-gothic;
+	src: url(/polices/league-gothic.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: fredoka;
+	src: url(/polices/fredoka.woff2);
+	font-display: swap;
+}
+@font-face {
 	font-family: great-vibes;
 	src: url(/polices/great-vibes.woff2);
 	font-display: swap;
@@ -179,8 +209,28 @@
 	place-items: center;
 	text-align: center;
 }
+.carte.premiere.legere > img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 20%;
+}
+.carte.premiere.legere:has(img) {
+	align-items: end;
+}
+.carte.premiere.legere img + .titre {
+	z-index: 1;
+	margin: 0;
+	padding: 26cqw 6cqw 9cqw;
+	width: 100%;
+	background: linear-gradient(#0000, #000b 62%);
+	color: #fff;
+}
 .carte.legere .titre {
 	margin: 0 6cqw;
+	text-transform: var(--casse, none);
 	font-weight: var(--graisse);
 	line-height: 1.12;
 	color: var(--encre);

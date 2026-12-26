@@ -3,6 +3,7 @@ import { lireDossier, offrir } from "../src/commandes.ts";
 import { lireGrille } from "../src/forfaits.ts";
 import { jour, MESSAGE_ENVOI } from "../src/modele.ts";
 import type { Evenement, Invite } from "../src/modele.ts";
+import { MODELES } from "../src/themes.ts";
 
 export const ORIGINE = "https://carton.test";
 export type Champs = Record<string, string | File | Array<string>>;
@@ -88,7 +89,7 @@ export async function proprietaire(): Promise<Navigateur> {
 
 export const carton = (champs: Champs = {}): Champs => ({
 	type: "mariage",
-	modele: "wax-cobalt",
+	modele: "photo-noces",
 	titre: "Aïcha & Samuel",
 	date: jour(30),
 	heure: "15:00",
@@ -100,24 +101,34 @@ export const carton = (champs: Champs = {}): Champs => ({
 	...champs,
 });
 
-/** Crée un carton et renvoie son code. Il reçoit le forfait le plus complet, sauf demande contraire. */
+/**
+ * Crée un carton et renvoie son code. Il reçoit le forfait le plus complet, sauf demande contraire. Un ancien modèle ne se
+ * choisit plus : il est posé dans la base, comme sur les cartons d'avant.
+ */
 export async function creer(
 	n: Navigateur,
-	champs: Champs = {},
+	{ modele = "photo-noces", ...reste }: Champs = {},
 	publier = true,
 	forfait = "ultra",
 ): Promise<string> {
+	const ancien = MODELES.includes(modele as string) ? null : (modele as string),
+		champs = { ...reste, modele: ancien ? "photo-noces" : modele };
 	let r = await n.envoyer("/evenements/nouveau", carton(champs));
 	// Les essais reprennent souvent les mêmes noms : l'administration autorise, comme en vrai (doublons.test.ts).
 	for (let k = 0; r.status === 409 && k < 40; k++) {
 		await env.DB.prepare("UPDATE doublons SET statut = 'autorise'").run();
 		r = await n.envoyer("/evenements/nouveau", carton(champs));
 	}
-	const code = /^\/evenements\/([a-z0-9]{10})(\/forfait|\/fichiers)?$/.exec(
+	const code = /^\/evenements\/([a-z0-9]{10})(\/forfait)?$/.exec(
 		r.headers.get("Location") ?? "",
 	)?.[1];
 	if (!code) {
 		throw new Error(`Carton refusé : ${r.status} ${r.headers.get("Location")}`);
+	}
+	if (ancien) {
+		await env.DB.prepare("UPDATE evenements SET modele = ? WHERE code = ?")
+			.bind(ancien, code)
+			.run();
 	}
 	if (forfait !== "decouverte") {
 		await accorder(code, forfait);

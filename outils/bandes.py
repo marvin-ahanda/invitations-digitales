@@ -25,9 +25,9 @@ def coller(images, hauteur, ecart, arrondi):
 c = json.load(sys.stdin)
 sortie = c["sortie"]
 taches, mesures = [], {}
-for nom, fichiers in c["bandes"].items():
-    images = [Image.open(f).convert("RGB") for f in fichiers]
-    for genre, r in (("avif", c["image"]), ("webp", c["secours"])):
+for nom, b in c["bandes"].items():
+    images = [Image.open(f).convert("RGB") for f in b["fichiers"]]
+    for genre, r in (("avif", b["image"]), ("webp", b["secours"])):
         h = r["hauteur"]
         bande, places = coller(images, h, round(h * c["ecart"]), round(h * 0.045))
         if genre == "avif":

@@ -35,7 +35,8 @@ describe("cloisonnement entre comptes", () => {
 			base,
 			`${base}/modifier`,
 			`${base}/supprimer`,
-			`${base}/fichiers`,
+			`${base}/galerie`,
+			`${base}/style`,
 			`${base}/entree`,
 			`${base}/invites/ajouter`,
 			`${base}/invites/importer`,
@@ -48,6 +49,7 @@ describe("cloisonnement entre comptes", () => {
 			`${base}/publier`,
 			`${base}/supprimer`,
 			`${base}/apercu-lien`,
+			`${base}/portrait`,
 			`${base}/invites/ajouter`,
 			`${base}/invites/importer`,
 			`${base}/invites/${i.id}`,
@@ -115,7 +117,7 @@ describe("limite des événements sans forfait payé", () => {
 		const n = await organisateur("pro");
 		await creer(n);
 		await creer(n);
-		expect((await n.lire("/evenements")).match(/class="carte"/g)).toHaveLength(2);
+		expect((await n.lire("/evenements")).match(/<article class="carte /g)).toHaveLength(2);
 	});
 });
 
@@ -143,7 +145,7 @@ describe("carton", () => {
 		[{ lieu: "" }, "Indiquez le lieu."],
 		[{ date: "2027-02-30" }, "Indiquez une date valide."],
 		[{ heure: "25:00" }, "Indiquez une heure valide."],
-		[{ modele: "../../secret" }, "Choisissez une option de la liste."],
+		[{ modele: "../../secret" }, "Cette première page ne se propose plus."],
 		[{ limite_reponse: jour(90) }, "après l&#39;événement"],
 		[{ lien_carte: "javascript:alert(1)" }, "doit commencer par https://"],
 		[{ message_envoi: "Bonjour" }, "Gardez {lien}"],
@@ -207,13 +209,11 @@ describe("événement nommé par le client", () => {
 		const n = await organisateur("pro"),
 			code = await creer(n, autre);
 		const page = await n.lire(`/i/${code}`);
-		expect(page).toContain('<p class="occasion">Départ à la retraite</p>');
+		expect(page).toMatch(/<text[^>]*>DÉPART À LA RETRAITE<\/text>/);
 		expect(page).toContain('property="og:title" content="Départ à la retraite, Rose Mballa"');
 		expect((await n.lire(`/i/${code}/agenda.ics`)).replaceAll("\r\n ", "")).toContain(
 			String.raw`SUMMARY:Départ à la retraite\, Rose Mballa`,
 		);
-		const demande = await n.envoyer(`/evenements/${code}/photo`);
-		expect(demande.headers.get("Location")).toContain(encodeURIComponent("Départ à la retraite"));
 		const [i] = await inviter(n, code, "Awa;677000000;1");
 		const envoi = await n.envoyer(`/evenements/${code}/invites/${i.id}/envoyer`);
 		expect(decodeURIComponent(envoi.headers.get("Location")!)).toContain(
@@ -222,7 +222,12 @@ describe("événement nommé par le client", () => {
 		expect(await n.lire(`/evenements/nouveau?copie=${code}`)).toContain(autre.nom_type);
 		// Le titre le dit déjà : pas de répétition.
 		const titre = "Le départ à la retraite de Rose";
-		expect(await n.lire(`/i/${await creer(n, { ...autre, titre })}`)).not.toContain('occasion"');
+		expect(await n.lire(`/i/${await creer(n, { ...autre, titre })}`)).not.toContain("RETRAITE<");
+	});
+	it("reste lisible sur les cartons déjà créés avec un ancien décor", async () => {
+		const n = await organisateur(),
+			code = await creer(n, { ...autre, modele: "wax-cobalt" });
+		expect(await n.lire(`/i/${code}`)).toContain('<p class="occasion">Départ à la retraite</p>');
 	});
 	it("exige le nom pour « Autre » et l'oublie pour les autres types", async () => {
 		const n = await organisateur("pro");
@@ -275,12 +280,14 @@ describe("thème de la fête", () => {
 });
 
 describe("fichiers du client", () => {
-	it("n'offre aucun champ de fichier et ignore ceux qu'on enverrait quand même", async () => {
-		const n = await organisateur();
-		expect(await n.lire("/evenements/nouveau")).not.toContain('type="file"');
-		const photo = new File([JPEG], "photo.jpg", { type: "image/jpeg" });
-		const code = await creer(n, { photo });
-		expect(await n.lire(`/i/${code}`)).not.toContain("photo");
+	it("n'accepte la photo que par son propre chemin, jamais au milieu du formulaire", async () => {
+		const n = await organisateur(),
+			champ = /<input[^>]*type="file"[^>]*>/.exec(await n.lire("/evenements/nouveau"))?.[0];
+		// Sans nom, le navigateur n'envoie pas le fichier d'origine : la photo part allégée, à part.
+		expect(champ).not.toContain("name=");
+		const portrait_id = new File([JPEG], "photo.jpg", { type: "image/jpeg" });
+		const code = await creer(n, { portrait_id });
+		expect(await evenement(code)).toMatchObject({ portrait_id: null, silhouette_id: null });
 		expect((await n.aller(`/i/${code}/photo.jpg`)).status).toBe(404);
 	});
 });
@@ -291,7 +298,7 @@ describe("image montrée par WhatsApp", () => {
 			code = await creer(n),
 			anonyme = new Navigateur();
 		const avant = await anonyme.aller(`/i/${code}/apercu.jpg`);
-		expect(avant.headers.get("Location")).toBe("/decors/wax-cobalt-mini.webp");
+		expect(avant.headers.get("Location")).toBe("/partage.jpg");
 		const { modifie_le } = await evenement(code);
 		expect(await poserApercu(n, code, 1)).toBe(422);
 		expect(await poserApercu(n, code, modifie_le)).toBe(204);
@@ -337,7 +344,7 @@ describe("liste des invités", () => {
 	});
 	it("retrouve un invité par son nom, son téléphone ou sa table, même après une correction", async () => {
 		const n = await organisateur(),
-			code = await creer(n, { inscription_libre: "1" });
+			code = await creer(n);
 		await inviter(n, code, "Zoé Mbarga;677 11 22 33;2;Baobab\nPaul");
 		await new Navigateur().envoyer(`/i/${code}`, { nom: "Éric Ndo", reponse: "oui" });
 		const trouver = async (q: string) =>

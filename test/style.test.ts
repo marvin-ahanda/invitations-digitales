@@ -1,10 +1,10 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
 import { contraste } from "../src/couleur.ts";
+import { ECRITURES } from "../src/ecritures.ts";
 import {
 	corriger,
 	ecrireStyle,
-	ECRITURES,
 	LIBRES,
 	lireStyle,
 	nettoyer,
@@ -170,7 +170,7 @@ describe("page « Personnaliser »", () => {
 		const e = await evenement(code);
 		await n.envoyer(`/evenements/${code}/modifier`, {
 			type: e.type,
-			modele: "marbre-blanc",
+			modele: "photo-nom",
 			titre: "Aïcha et Samuel",
 			date: e.date,
 			heure: "16:00",
@@ -181,7 +181,7 @@ describe("page « Personnaliser »", () => {
 			style: "",
 		});
 		const apres = await evenement(code);
-		expect([apres.modele, apres.style]).toEqual(["marbre-blanc", e.style]);
+		expect([apres.modele, apres.style]).toEqual(["photo-nom", e.style]);
 		expect(e.style).toContain("wax");
 	});
 	it("reprend le style sur un carton réutilisé, une fois nettoyé", async () => {
@@ -232,6 +232,6 @@ describe("style dans le Studio", () => {
 });
 
 it("propose des écritures et des rubriques complètes", () => {
-	expect(Object.keys(ECRITURES)).toHaveLength(15);
+	expect(Object.keys(ECRITURES)).toHaveLength(20);
 	expect(LIBRES).toEqual(["libre1", "libre2", "libre3"]);
 });

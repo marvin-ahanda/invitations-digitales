@@ -1,4 +1,9 @@
-/** Catalogue des cartons : les affiches (src/affiches) et les décors simples, dessinés par outils/decors.cjs. */
+/**
+ * Les premières pages des cartons. Aujourd'hui, le client met sa photo dans l'une des mises en page PREMIERES (src/premiere).
+ * Les affiches (src/affiches) et les décors, dessinés par outils/decors.cjs, restent pour les cartons déjà créés avec eux.
+ */
+import { habitDe } from "./ecritures.ts";
+
 export interface Variante {
 	nom: string;
 	fond: string;
@@ -26,6 +31,8 @@ export interface Allure {
 	chasse: number;
 	/** Corps des initiales du couple (« A&S ») pour qu'elles tiennent dans un cachet large de 100. */
 	sigle: number;
+	/** Les titres s'écrivent en capitales. */
+	capitales?: boolean;
 }
 
 export interface Theme extends Allure {
@@ -57,6 +64,89 @@ const v = (
 	// Un fond est clair quand son vert, qui compte le plus pour l'œil, est clair.
 	ombre: Number.parseInt(fond.slice(3, 5), 16) > 128 ? velours : "#000000",
 });
+
+export interface ModelePremiere extends Allure {
+	/** Ce qu'elle a de particulier, en quelques mots. */
+	aide: string;
+	/** Clé de ECRITURES. */
+	ecriture: string;
+	variante: Variante;
+	/** Pour un événement où l'on fête un âge. */
+	age?: boolean;
+}
+const premiere = (
+	nom: string,
+	aide: string,
+	ecriture: string,
+	variante: Variante,
+	age = false,
+): ModelePremiere => ({
+	nom,
+	aide,
+	ecriture,
+	variante,
+	...habitDe(ecriture),
+	...(age ? { age } : null),
+});
+/** Les mises en page de la photo du client. Leur modèle s'écrit « photo-nom ». */
+export const PREMIERES: Record<string, ModelePremiere> = {
+	nom: premiere(
+		"Grand prénom",
+		"Le prénom, immense, passe derrière la tête",
+		"ronde",
+		v("", "#fbf0e0", "#16243f", "#a9662a", "#ffffff", "#8f5420", "#ffe0ad"),
+	),
+	noces: premiere(
+		"Élégance",
+		"Deux noms en lettres fines, sur la couleur de votre choix",
+		"fine",
+		v("", "#3d0b18", "#fcefe9", "#f0bf8f", "#3d0b18", "#6d1a2a", "#f0cfa0"),
+	),
+	plus: premiere(
+		"Un an de plus",
+		"Un grand « +1 » derrière vous",
+		"impact",
+		v("", "#08244a", "#ffffff", "#e9f34a", "#08244a", "#17477f", "#e9f34a"),
+		true,
+	),
+	age: premiere(
+		"L'âge en grand",
+		"Les chiffres de part et d'autre du visage",
+		"geante",
+		v("", "#2b0f52", "#ffffff", "#ffc23d", "#2b0f52", "#4d2690", "#ffd98a"),
+		true,
+	),
+	paraphe: premiere(
+		"Signature",
+		"La photo entière, le nom écrit à la main",
+		"signature",
+		v("", "#15110e", "#f8f2e9", "#eccb95", "#15110e", "#3a2d22", "#eccb95"),
+	),
+};
+/**
+ * Ce qui va le mieux à chaque fête. Le formulaire part de là, et suit le type d'événement tant que le client n'a pas choisi
+ * lui-même. Une palette ou une écriture vide est celle de la mise en page.
+ */
+export const CONSEILS: Record<
+	string,
+	{ page: string; ouverture: string; palette: string; ecriture: string }
+> = {
+	mariage: { page: "noces", ouverture: "porte", palette: "", ecriture: "" },
+	dot: { page: "noces", ouverture: "ecrin", palette: "chocolat", ecriture: "affirmee" },
+	anniversaire: { page: "nom", ouverture: "ballons", palette: "fuchsia", ecriture: "geante" },
+	bapteme: { page: "nom", ouverture: "nuages", palette: "ciel", ecriture: "ronde" },
+	naissance: { page: "nom", ouverture: "ballons", palette: "", ecriture: "" },
+	diplome: { page: "paraphe", ouverture: "parchemin", palette: "nuit", ecriture: "elegante" },
+	soiree: { page: "nom", ouverture: "rideau", palette: "noir", ecriture: "artdeco" },
+	professionnel: { page: "paraphe", ouverture: "enveloppe", palette: "blanc", ecriture: "moderne" },
+	hommage: { page: "paraphe", ouverture: "petales", palette: "noir", ecriture: "elegante" },
+	autre: { page: "nom", ouverture: "cadeau", palette: "", ecriture: "" },
+};
+/** Les modèles que propose le formulaire. */
+export const MODELES = Object.keys(PREMIERES).map((cle) => `photo-${cle}`);
+/** La clé d'une mise en page, ou rien pour un ancien modèle. */
+export const clePremiere = (modele: string) =>
+	modele.startsWith("photo-") && Object.hasOwn(PREMIERES, modele.slice(6)) ? modele.slice(6) : "";
 
 export interface ModeleAffiche extends Allure {
 	variante: Variante;
@@ -329,7 +419,8 @@ export const THEMES: Record<string, Theme> = {
 export const DECORS = Object.entries(THEMES).flatMap(([cle, t]) =>
 	Object.keys(t.variantes).map((c) => `${cle}-${c}`),
 );
-export const MODELES = [...Object.keys(AFFICHES).map((cle) => `affiche-${cle}`), ...DECORS];
+/** Les anciens modèles : ils ne se choisissent plus, mais les cartons qui en ont un le gardent. */
+export const ANCIENS = [...Object.keys(AFFICHES).map((cle) => `affiche-${cle}`), ...DECORS];
 
 /** La clé d'une affiche, ou rien pour un décor simple. */
 export const cleAffiche = (modele: string) =>
@@ -344,6 +435,10 @@ export function lireDecor(modele: string): { theme: Theme; variante: Variante } 
 	return { theme, variante: theme.variantes[nom] };
 }
 export function lireModele(modele: string): { theme: Allure; variante: Variante } {
+	const page = clePremiere(modele);
+	if (page) {
+		return { theme: PREMIERES[page], variante: PREMIERES[page].variante };
+	}
 	const cle = cleAffiche(modele);
 	return cle ? { theme: AFFICHES[cle], variante: AFFICHES[cle].variante } : lireDecor(modele);
 }
@@ -353,8 +448,11 @@ export function nomModele(modele: string): string {
 	const { theme, variante } = lireModele(modele);
 	return [theme.nom, variante.nom].filter(Boolean).join(" ");
 }
-/** L'image de fond d'un modèle, que reprennent la doublure de l'enveloppe et la reliure du livre. */
+/** L'image de fond d'un ancien modèle, que reprennent la doublure de l'enveloppe et la reliure du livre. */
 export function imageFond(modele: string, mini = false): string {
+	if (clePremiere(modele)) {
+		return "/partage.jpg";
+	}
 	const cle = cleAffiche(modele);
 	return cle
 		? `/affiches/${AFFICHES[cle].motif}.webp`

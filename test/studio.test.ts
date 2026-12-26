@@ -122,6 +122,21 @@ describe("couverture importée", () => {
 			expect((await n.aller(x)).status).toBe(404);
 		}
 	});
+	it("se regarde sans rien enregistrer : la réponse d'un aperçu n'est pas envoyée", async () => {
+		const { p, n, code } = await preparer();
+		await couvrir(p, code);
+		await p.envoyer(`${fiche(code)}/envoyer`);
+		const pages = {
+			studio: await p.lire(`${fiche(code)}/apercu`),
+			validation: await n.lire(`${avis(code)}/apercu`),
+			style: await (await n.envoyer(`/evenements/${code}/style/apercu`, {})).text(),
+		};
+		for (const [ou, page] of Object.entries(pages)) {
+			const formulaire = /<form[^>]*data-essai[^>]*>/.exec(page)?.[0] ?? "";
+			expect(formulaire, ou).toContain('method="get"');
+			expect(formulaire, ou).not.toContain(`/i/${code}`);
+		}
+	});
 	it("suit le parcours complet : envoi, accord du client, publication", async () => {
 		const { p, n, code } = await preparer();
 		await couvrir(p, code);
@@ -283,7 +298,7 @@ describe("textes, versions et avis du client", () => {
 		const { p, n, code } = await preparer({ contact: "Tante Rose" });
 		await p.envoyer(
 			`${fiche(code)}/modifier`,
-			carton({ contact: "Tante Rose", titre: "Aïcha & Samuel Mballa", modele: "affiche-ocre" }),
+			carton({ contact: "Tante Rose", titre: "Aïcha & Samuel Mballa", modele: "photo-nom" }),
 		);
 		const page = await p.lire(fiche(code));
 		expect(page).toMatch(/<del>Aïcha &amp; Samuel<\/del>\s*<ins>Aïcha &amp; Samuel Mballa<\/ins>/);
@@ -294,7 +309,7 @@ describe("textes, versions et avis du client", () => {
 		await publier(n, code);
 		expect(await evenement(code)).toMatchObject({
 			titre: "Aïcha & Samuel Mballa",
-			modele: "affiche-ocre",
+			modele: "photo-nom",
 			contact: "Tante Rose",
 		});
 		expect(await p.lire("/admin/studio?q=mballa")).toContain(fiche(code));

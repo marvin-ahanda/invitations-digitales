@@ -387,7 +387,7 @@ export const PageReglages = ({
 					value={r.acompte}
 					required
 					erreur={erreurs["acompte"]}
-					aide="Le solde se règle après la livraison du montage. À 100, tout se paie à la commande."
+					aide="L'acompte ouvre le forfait. Le nom du site quitte le carton une fois le solde payé. À 100, tout se paie d'un coup."
 				/>
 				<Champ
 					nom="paiement"
@@ -469,7 +469,6 @@ export function FicheEvenement({
 		["Mot aux invités", e.mot],
 		["Programme", etapes.join("\n")],
 		["Répondre avant le", e.limite_reponse && dateLongue(e.limite_reponse)],
-		["Inscription libre", e.inscription_libre ? "Oui" : "Non"],
 		["Message WhatsApp", e.message_envoi],
 	];
 	return (

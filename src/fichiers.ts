@@ -28,6 +28,10 @@ export const POIDS_MAX = 900_000;
 /** Offre gratuite de D1 : 500 Mo par base. */
 export const ESPACE = 500_000_000;
 const POIDS_MINI = 120_000;
+/** Dossier des photos de première page : celle qu'un formulaire ouvert n'a pas encore enregistrée ne s'efface pas. */
+export const PREMIERE = "premiere";
+/** Au-delà, les plus anciennes de ces photos en attente s'effacent : cinq essais, chacun avec sa silhouette. */
+export const EN_ATTENTE = 10;
 
 export interface Envoi {
 	image: Uint8Array;
@@ -49,7 +53,11 @@ export function raison(error: unknown): string {
 /** Contrôle une image et prépare son enregistrement. Le contenu est examiné ici, quoi qu'en dise le navigateur. */
 export function preparer(
 	{ image, mini, nom }: Envoi,
-	qui: Pick<Fichier, "origine" | "auteur" | "evenement_id"> & { dossier?: string },
+	qui: Pick<Fichier, "origine" | "auteur" | "evenement_id"> & {
+		dossier?: string;
+		/** Le compte à qui elle appartient, tant qu'elle n'est sur aucun carton. */
+		utilisateur_id?: number;
+	},
 ): { fichier: Fichier; requete: D1PreparedStatement } {
 	const lue = examiner(image),
 		petite = mini.length ? examiner(mini) : lue;
@@ -59,8 +67,9 @@ export function preparer(
 	if (image.length > POIDS_MAX || mini.length > POIDS_MINI) {
 		throw new Refus("Cette image est trop lourde.");
 	}
+	const { utilisateur_id: utilisateur = null, ...reste } = qui;
 	const fichier: Fichier = {
-		...qui,
+		...reste,
 		id: jeton(16),
 		nom: nom.trim().slice(0, 120) || "Image",
 		dossier: qui.dossier ?? "",
@@ -73,7 +82,7 @@ export function preparer(
 	return {
 		fichier,
 		requete: env.DB.prepare(
-			`INSERT INTO fichiers (${COLONNES_FICHIER}, cherche, mini, donnees) VALUES (${"?, ".repeat(14)}?)`,
+			`INSERT INTO fichiers (${COLONNES_FICHIER}, utilisateur_id, cherche, mini, donnees) VALUES (${"?, ".repeat(15)}?)`,
 		).bind(
 			fichier.id,
 			fichier.evenement_id,
@@ -87,6 +96,7 @@ export function preparer(
 			fichier.poids,
 			fichier.cree_le,
 			null,
+			utilisateur,
 			sansAccents(`${fichier.nom} ${fichier.dossier}`),
 			// Sans miniature, et si l'image est déjà légère, elle en tient lieu.
 			mini.length ? mini.toBase64() : image.length <= POIDS_MINI ? "" : donnees,

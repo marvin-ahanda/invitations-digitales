@@ -1,6 +1,6 @@
-// Compose les trois lignes du carrousel en haut de l'accueil, une par thème : mariages, anniversaires, autres fêtes.
-// Chacune mêle les cartons du catalogue (src/exemples.ts) et les affiches de outils/affiches. Une seule image par
-// ligne : l'offre gratuite compte chaque fichier servi, et limite leur poids total.
+// Compose les deux lignes du carrousel en haut de l'accueil, mariages puis anniversaires, et une ligne de vignettes
+// pour les raccourcis par fête. Elles mêlent les exemples (src/exemples.ts) et les affiches de outils/affiches. Une
+// seule image par ligne : l'offre gratuite compte chaque fichier servi, et limite leur poids total.
 // Écrit public/bandes/*.avif, une version légère en .webp pour les vieux navigateurs, et src/bandes.ts.
 // Usage : node outils/bandes.mjs   (Node 22.18 ou plus, Playwright avec Chromium, Python avec Pillow 11.3 ou plus)
 import { execFileSync } from "node:child_process";
@@ -10,82 +10,78 @@ import path from "node:path";
 import { rendre } from "./rendre.mjs";
 
 const racine = path.join(import.meta.dirname, "..");
-/** Les images sont à la taille des cadres du carrousel : 290 px de haut au plus. */
-const IMAGE = { hauteur: 300, qualite: 31 },
-	SECOURS = { hauteur: 150, qualite: 24 },
-	ECART = 0.061; // entre deux cartons, en part de la hauteur
+/** Les images sont à la taille de leurs cadres : 290 px de haut au plus dans le carrousel, 55 dans les raccourcis. */
+const TAILLES = {
+	mariages: { image: { hauteur: 300, qualite: 31 }, secours: { hauteur: 150, qualite: 24 } },
+	anniversaires: { image: { hauteur: 300, qualite: 31 }, secours: { hauteur: 150, qualite: 24 } },
+	vignettes: { image: { hauteur: 110, qualite: 40 }, secours: { hauteur: 80, qualite: 30 } },
+};
+const ECART = 0.061; // entre deux cartons, en part de la hauteur
 
-/** Une ligne par thème, dans l'ordre d'affichage. Un mot seul désigne un carton du catalogue, les autres une affiche. */
+/** Une ligne par thème, dans l'ordre d'affichage. « + » désigne un exemple, les autres noms une affiche. */
 const BANDES = {
 	mariages: [
 		"mariage-titilayo",
-		"coeurs",
 		"mariage-nancy",
-		"emeraude",
+		"+esther-et-ludovic",
 		"mariage-thabo",
-		"petales",
 		"mariage-edwin",
 		"mariage-chisom",
-		"ocre",
 		"mariage-andrew",
 		"mariage-ogochukwu",
-		"drape",
 		"mariage-josephine",
 		"mariage-linus",
 		"mariage-lawrence",
 	],
 	anniversaires: [
 		"anniversaire-tosa",
-		"boss",
+		"+ornella",
 		"anniversaire-prince",
 		"anniversaire-25",
-		"confettis",
+		"+eden",
 		"anniversaire-celine",
 		"anniversaire-mabel",
-		"chiffres",
+		"+ryan",
 		"anniversaire-juin",
 		"anniversaire-oluwatobiloba",
 		"anniversaire-emeka",
 	],
-	// Naissances, diplômes, puis les hommages entre deux veillées, loin des fêtes.
-	autres: [
+	vignettes: [
+		"+esther-et-ludovic",
+		"mariage-titilayo",
+		"+dot",
+		"mariage-chisom",
+		"+ornella",
+		"+ryan",
+		"+eden",
 		"naissance-stephen",
-		"ciel",
 		"naissance-comfort",
 		"naissance-mashud",
-		"diplome-princilia",
-		"toque",
 		"diplome-grace",
-		"diplome-jography",
-		"culte-veillee",
-		"hommage-mavouba",
-		"adieu",
-		"hommage-adewole",
-		"hommage-ada",
-		"culte-demain",
+		"diplome-princilia",
 		"gala-noir",
-		"gala-rotaract",
-		"fete-couleurs",
 		"fete-afro",
-		"fete-after",
+		"+hommage",
+		"culte-demain",
 	],
 };
 
 const temporaire = fs.mkdtempSync(path.join(os.tmpdir(), "bandes-"));
-const catalogue = await rendre(temporaire);
+await rendre(temporaire);
 const fichier = (x) =>
-	x.includes("-")
-		? path.join(racine, `outils/affiches/${x}.webp`)
-		: path.join(temporaire, `${x}.png`);
-const bandes = Object.fromEntries(Object.entries(BANDES).map(([nom, l]) => [nom, l.map(fichier)]));
+	x.startsWith("+")
+		? path.join(temporaire, `${x.slice(1)}.png`)
+		: path.join(racine, `outils/affiches/${x}.webp`);
+const bandes = Object.fromEntries(
+	Object.entries(BANDES).map(([nom, l]) => [nom, { fichiers: l.map(fichier), ...TAILLES[nom] }]),
+);
+fs.rmSync(path.join(racine, "public/bandes"), { recursive: true, force: true });
 fs.mkdirSync(path.join(racine, "public/bandes"), { recursive: true });
 const mesures = JSON.parse(
 	execFileSync("python3", [path.join(import.meta.dirname, "bandes.py")], {
 		input: JSON.stringify({
 			sortie: path.join(racine, "public/bandes"),
 			bandes,
-			image: IMAGE,
-			secours: SECOURS,
 			ecart: ECART,
 		}),
 		stdio: ["pipe", "pipe", "inherit"],
@@ -93,24 +89,29 @@ const mesures = JSON.parse(
 );
 fs.rmSync(temporaire, { recursive: true });
 // Les longueurs et les positions sont en hauteurs de ligne : elles valent pour toutes les tailles d'écran.
-const enHauteurs = (x) => Number((x / IMAGE.hauteur).toFixed(4));
+const enHauteurs = (nom, x) => Number((x / TAILLES[nom].image.hauteur).toFixed(4));
 const lignes = Object.entries(mesures).map(
-	([nom, { largeur }]) => `\t{ nom: "${nom}", longueur: ${enHauteurs(largeur)} },`,
+	([nom, { largeur }]) => `\t{ nom: "${nom}", longueur: ${enHauteurs(nom, largeur)} },`,
 );
-const places = catalogue.map((cle) => {
-	const [nom, liste] = Object.entries(BANDES).find(([, l]) => l.includes(cle));
-	return `\t${cle}: { nom: "${nom}", x: ${enHauteurs(mesures[nom].places[liste.indexOf(cle)])} },`;
-});
+const places = Object.entries(mesures).flatMap(([nom, m]) =>
+	BANDES[nom].flatMap((x, n) =>
+		nom === "vignettes" || x.startsWith("+")
+			? [
+					`\t"${nom === "vignettes" ? "mini-" : ""}${x.replace("+", "")}": { nom: "${nom}", x: ${enHauteurs(nom, m.places[n])} },`,
+				]
+			: [],
+	),
+);
 fs.writeFileSync(
 	path.join(racine, "src/bandes.ts"),
 	`// Écrit par outils/bandes.mjs. Longueurs et positions sont comptées en hauteurs de ligne.
 
-/** Les trois lignes du carrousel de l'accueil, une par thème : public/bandes/<nom>.avif et .webp. */
+/** Les deux lignes du carrousel de l'accueil, puis les vignettes des raccourcis : public/bandes/<nom>.avif et .webp. */
 export const BANDES = [
 ${lignes.join("\n")}
 ];
 
-/** Où se trouve chaque carton du catalogue dans ces lignes : x est son bord gauche. */
+/** Où se trouve un carton dans ces lignes : x est son bord gauche. */
 export const PLACES: Record<string, { nom: string; x: number }> = {
 ${places.join("\n")}
 };

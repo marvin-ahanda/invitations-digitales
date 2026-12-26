@@ -23,7 +23,7 @@ export const Carrousel = () => (
 	</div>
 );
 
-/** Un carton du catalogue, découpé dans sa ligne du carrousel : rien de plus à télécharger. --h est sa hauteur. */
+/** Un carton découpé dans sa ligne d'images : rien de plus à télécharger. --h est sa hauteur. */
 export const Extrait = ({ cle }: { cle: string }) => {
 	const { nom, x } = PLACES[cle];
 	return (
@@ -40,7 +40,7 @@ export const Extrait = ({ cle }: { cle: string }) => {
 /** Les quatre cartons posés autour de « Créer mon carton ». */
 export const Extraits = () => (
 	<>
-		{["ocre", "boss", "ciel", "coeurs"].map((cle) => (
+		{["esther-et-ludovic", "ornella", "ryan", "eden"].map((cle) => (
 			<Extrait cle={cle} />
 		))}
 	</>

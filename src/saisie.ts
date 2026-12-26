@@ -1,7 +1,8 @@
 /** Lecture et contrôle des formulaires. */
 import { CLES } from "./ouvertures/index.tsx";
-import { ecrireStyle, lireStyle } from "./style.ts";
-import { MODELES } from "./themes.ts";
+import { lireCadrage } from "./premiere/cadrage.ts";
+import { ecrireStyle, lireStyle, nettoyer } from "./style.ts";
+import { ANCIENS, MODELES } from "./themes.ts";
 import {
 	COULEURS,
 	exemple,
@@ -11,7 +12,7 @@ import {
 	sansAccents,
 	TYPES,
 } from "./modele.ts";
-import type { Etape, Evenement } from "./modele.ts";
+import type { Etape, Evenement, PORTRAIT } from "./modele.ts";
 
 export type Erreurs = Record<string, string>;
 export type Formulaire = Record<string, string | File | Array<string | File>>;
@@ -50,10 +51,42 @@ const LONGUEURS: Partial<Record<keyof Evenement, number>> = {
 	message_envoi: 800,
 };
 
-const lireStyleTransporte = (style: string) => ecrireStyle(lireStyle({ style }));
+/** Le style d'un carton avec les couleurs et l'écriture choisies dans son formulaire. Le reste vient de « Personnaliser ». */
+export function changerHabit(style: string, f: Formulaire): string {
+	const s = lireStyle({ style }),
+		palette = texte(f, "palette");
+	return ecrireStyle(
+		f["palette"] === undefined
+			? s
+			: nettoyer({
+					...s,
+					ecriture: texte(f, "ecriture"),
+					// Deux palettes tirées de la photo : le navigateur a rempli les trois couleurs libres.
+					palette: palette === "fonce" || palette === "clair" ? "libre" : palette,
+					couleurs: Object.fromEntries(
+						["fond", "encre", "accent"].map((k) => [k, texte(f, `couleur_${k}`)]),
+					),
+				}),
+	);
+}
 
-/** Renvoie toujours un événement affichable, même quand la saisie est incomplète. */
-export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs } {
+/** La photo choisie pour la première page : le numéro de ses fichiers, et où est la personne. */
+function lirePortrait(f: Formulaire): Pick<Evenement, (typeof PORTRAIT)[number]> {
+	const image = (cle: string) => (/^[a-z0-9]{16}$/.test(texte(f, cle)) ? texte(f, cle) : null),
+		cadrage = lireCadrage(texte(f, "cadrage")),
+		portrait = cadrage && image("portrait_id");
+	return {
+		portrait_id: portrait,
+		silhouette_id: portrait && image("silhouette_id"),
+		cadrage: portrait ? JSON.stringify(cadrage) : "",
+	};
+}
+
+/**
+ * Renvoie toujours un événement affichable, même quand la saisie est incomplète. Un ancien modèle ne se choisit plus : seul
+ * le carton qui l'a déjà, donné par « actuel », le garde.
+ */
+export function lireEvenement(f: Formulaire, actuel = ""): { e: Evenement; erreurs: Erreurs } {
 	const erreurs: Erreurs = {};
 	const e = exemple({ titre: "", lieu: "" });
 	for (const [cle, max] of Object.entries(LONGUEURS) as Array<[keyof Evenement, number]>) {
@@ -79,12 +112,18 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 		// Absent d'un formulaire ouvert avant l'arrivée de ce champ.
 		erreurs["nom_type"] = "Donnez un nom à votre événement.";
 	}
-	choisir("modele", MODELES);
+	choisir("modele", ANCIENS.includes(actuel) ? [...MODELES, actuel] : MODELES);
+	if (erreurs["modele"]) {
+		erreurs["modele"] =
+			"Cette première page ne se propose plus. Ajoutez votre photo, ou enregistrez de nouveau.";
+	}
 	// Sans ce champ, l'ouverture d'un carton neuf reste.
 	if (f["ouverture"] !== undefined) {
 		choisir("ouverture", CLES);
 	}
 	choisir("fuseau", Object.keys(FUSEAUX));
+	// « Aïcha&Samuel » : le carton met chaque nom sur sa ligne, il lui faut les espaces. « R&B » reste entier.
+	e.titre = e.titre.replaceAll(/(?<=\p{L}{2})\s*&\s*(?=\p{L}{2})/gu, " & ").slice(0, 60);
 	if (!e.titre) {
 		erreurs["titre"] = "Indiquez les noms ou le titre.";
 	}
@@ -127,7 +166,6 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 		erreurs["message_envoi"] =
 			"Gardez {lien} dans le message, sinon l'invité ne recevra pas son carton.";
 	}
-	e.inscription_libre = texte(f, "inscription_libre") ? 1 : 0;
 
 	const envoyees = new Set(liste(f, "couleurs[]"));
 	const couleurs = Object.keys(COULEURS).filter((c) => envoyees.has(c));
@@ -151,8 +189,9 @@ export function lireEvenement(f: Formulaire): { e: Evenement; erreurs: Erreurs }
 		erreurs["programme"] = "Chaque étape a besoin d'une heure et d'un titre.";
 	}
 	e.programme = JSON.stringify(etapes);
-	// Le style ne se choisit pas ici : le formulaire le transporte pour l'aperçu, et pour un carton repris.
-	e.style = lireStyleTransporte(texte(f, "style"));
+	// Couleurs et écriture se choisissent ici, le reste du style dans « Personnaliser » : le formulaire le transporte.
+	e.style = changerHabit(texte(f, "style"), f);
+	Object.assign(e, lirePortrait(f));
 	e.cherche = sansAccents(`${e.titre} ${e.lieu} ${e.nom_type}`);
 	return { e, erreurs };
 }

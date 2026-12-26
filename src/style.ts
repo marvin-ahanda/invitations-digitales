@@ -4,8 +4,10 @@
  */
 import type { Police } from "./affiches/texte.ts";
 import { BLANC, clarte, contraste, lisible, melanger, NOIR } from "./couleur.ts";
+import { corpsDe, ECRITURES, habitDe } from "./ecritures.ts";
+import { sobre } from "./modele.ts";
 import type { Evenement } from "./modele.ts";
-import { cleAffiche, lireDecor, lireModele } from "./themes.ts";
+import { cleAffiche, clePremiere, lireDecor, lireModele, PREMIERES } from "./themes.ts";
 import type { Allure, Theme, Variante } from "./themes.ts";
 
 export interface Couleurs {
@@ -28,145 +30,9 @@ export const PALETTES: Record<string, Couleurs & { nom: string }> = {
 	ciel: { nom: "Bleu ciel", fond: "#e3f0fa", encre: "#17364f", accent: "#1b5f9a" },
 	lavande: { nom: "Lavande", fond: "#f0ebfa", encre: "#33254f", accent: "#6b45a8" },
 	wax: { nom: "Wax", fond: "#1436a8", encre: "#ffffff", accent: "#ffc61a" },
-};
-
-/** Un titre et le texte qui l'accompagne. Les largeurs viennent des polices elles-mêmes. */
-interface Ecriture {
-	nom: string;
-	police: Police;
-	corps: string;
-	/** Largeur moyenne d'une lettre du titre, en em, avec un peu de marge. */
-	chasse: number;
-	interligne: number;
-	sigle: number;
-	/** Une écriture liée ne s'écrit pas tout en capitales. */
-	liee?: boolean;
-}
-export const ECRITURES: Record<string, Ecriture> = {
-	calligraphie: {
-		nom: "Calligraphie",
-		police: "great-vibes",
-		corps: "jost",
-		chasse: 0.44,
-		interligne: 1.05,
-		sigle: 30,
-		liee: true,
-	},
-	plume: {
-		nom: "Plume",
-		police: "pinyon-script",
-		corps: "eb-garamond",
-		chasse: 0.42,
-		interligne: 1.08,
-		sigle: 38,
-		liee: true,
-	},
-	signature: {
-		nom: "Signature",
-		police: "allison",
-		corps: "figtree",
-		chasse: 0.33,
-		interligne: 0.95,
-		sigle: 46,
-		liee: true,
-	},
-	pinceau: {
-		nom: "Pinceau",
-		police: "kaushan",
-		corps: "montserrat",
-		chasse: 0.46,
-		interligne: 1.14,
-		sigle: 37,
-		liee: true,
-	},
-	manuscrite: {
-		nom: "Écrite à la main",
-		police: "patrick-hand",
-		corps: "patrick-hand",
-		chasse: 0.43,
-		interligne: 1.08,
-		sigle: 42,
-	},
-	classique: {
-		nom: "Classique",
-		police: "gilda-display",
-		corps: "eb-garamond",
-		chasse: 0.53,
-		interligne: 1.1,
-		sigle: 34,
-	},
-	antique: {
-		nom: "Antique",
-		police: "cinzel",
-		corps: "eb-garamond",
-		chasse: 0.66,
-		interligne: 1.14,
-		sigle: 33,
-	},
-	elegante: {
-		nom: "Élégante",
-		police: "marcellus",
-		corps: "jost",
-		chasse: 0.56,
-		interligne: 1.12,
-		sigle: 36,
-	},
-	artdeco: {
-		nom: "Art déco",
-		police: "amarante",
-		corps: "figtree",
-		chasse: 0.49,
-		interligne: 1.1,
-		sigle: 40,
-	},
-	affirmee: {
-		nom: "Affirmée",
-		police: "yeseva-one",
-		corps: "jost",
-		chasse: 0.57,
-		interligne: 1.1,
-		sigle: 37,
-	},
-	moderne: {
-		nom: "Moderne",
-		police: "lexend",
-		corps: "figtree",
-		chasse: 0.66,
-		interligne: 1.08,
-		sigle: 34,
-	},
-	epuree: {
-		nom: "Épurée",
-		police: "outfit-400",
-		corps: "outfit",
-		chasse: 0.54,
-		interligne: 1.1,
-		sigle: 36,
-	},
-	affiche: {
-		nom: "Affiche",
-		police: "bebas-neue",
-		corps: "montserrat",
-		chasse: 0.42,
-		interligne: 1,
-		sigle: 46,
-	},
-	retro: {
-		nom: "Rétro",
-		police: "shrikhand",
-		corps: "jost",
-		chasse: 0.62,
-		interligne: 1.08,
-		sigle: 33,
-	},
-	festive: {
-		nom: "Festive",
-		police: "bowlby-one",
-		corps: "jost",
-		chasse: 0.72,
-		interligne: 1.08,
-		sigle: 32,
-	},
+	caramel: { nom: "Crème et caramel", fond: "#fbf0e0", encre: "#16243f", accent: "#a9662a" },
+	citron: { nom: "Bleu et citron", fond: "#08244a", encre: "#ffffff", accent: "#e9f34a" },
+	fuchsia: { nom: "Fuchsia", fond: "#a80059", encre: "#ffffff", accent: "#ffd0e6" },
 };
 
 /** Comment les rubriques arrivent quand l'invité descend dans la page. */
@@ -236,19 +102,23 @@ export const PRESENTATIONS: Record<string, string> = {
 
 /** Les rubriques sous le carton, dans l'ordre d'origine. titre : ce que le client peut réécrire. */
 export const RUBRIQUES: Record<string, { nom: string; titre?: string; fixe?: boolean }> = {
+	date: { nom: "Date et heure" },
 	compte: { nom: "Compte à rebours" },
 	mot: { nom: "Mot aux invités" },
-	rendezvous: { nom: "Date et lieu", titre: "Rendez-vous" },
 	programme: { nom: "Programme", titre: "Programme" },
 	theme: { nom: "Thème vestimentaire", titre: "Thème" },
+	rendezvous: { nom: "Lieu et plan", titre: "Le lieu" },
 	galerie: { nom: "Galerie photos", fixe: true },
 	libre1: { nom: "Rubrique ajoutée" },
 	libre2: { nom: "Rubrique ajoutée" },
 	libre3: { nom: "Rubrique ajoutée" },
 	contact: { nom: "Contact", titre: "Contact" },
-	// Sans elle, personne ne pourrait répondre : elle se déplace, mais ne se cache pas.
-	reponse: { nom: "Réponse de l'invité", titre: "Votre réponse", fixe: true },
+	// Présente sur tous les cartons : elle se déplace, mais ne se cache pas.
+	reponse: { nom: "Réponse de l'invité", titre: "Serez-vous des nôtres ?", fixe: true },
 };
+/** Le titre d'une rubrique quand le client ne l'a pas réécrit. */
+export const titreRubrique = (e: Evenement, k: string) =>
+	k === "reponse" && sobre(e) ? "Pourrez-vous venir ?" : RUBRIQUES[k].titre;
 const CLES = Object.keys(RUBRIQUES);
 export const LIBRES = CLES.filter((k) => k.startsWith("libre"));
 export const MAX_TITRE_RUBRIQUE = 40,
@@ -391,23 +261,14 @@ function teindre(v: Variante, c: Couleurs): Variante {
 		ombre: clarte(fond) > 0.25 ? velours : NOIR,
 	};
 }
-/** « outfit-400 » : la famille, puis la graisse. */
-const famille = (p: Police) => /^(.+?)(?:-(\d+))?$/.exec(p)!;
 function ecrire<T extends Allure>(t: T, cle: string): T {
-	if (!cle) {
-		return t;
-	}
-	const { police, corps, chasse, sigle, interligne } = ECRITURES[cle],
-		[, nom, graisse] = famille(police);
-	return {
-		...t,
-		police: nom,
-		corps,
-		chasse,
-		sigle,
-		interligne,
-		graisse: Number(graisse) || 400,
-	};
+	return cle ? { ...t, ...habitDe(cle) } : t;
+}
+/** L'écriture d'un carton avec photo : celle que le client a choisie, ou celle de sa mise en page. */
+export function ecritureDe(e: AvecStyle): { police: Police; corps: Police; capitales: boolean } {
+	const cle = lireStyle(e).ecriture || PREMIERES[clePremiere(e.modele) || "nom"].ecriture,
+		{ police, capitales } = ECRITURES[cle];
+	return { police, corps: corpsDe(cle), capitales: !!capitales };
 }
 
 /** Le modèle d'un carton, habillé de son style : ce que suivent la page et l'ouverture. */
@@ -473,5 +334,5 @@ export function resumeStyle(e: { style?: string | undefined }): string {
 				`sans ${s.caches.map((k) => RUBRIQUES[k].nom.toLowerCase()).join(", ")}`,
 			Object.keys(s.titres).length + Object.keys(s.textes).length > 0 && "textes de rubriques",
 		].filter(Boolean);
-	return points.length ? points.join(", ") : "Style du modèle";
+	return points.length ? points.join(", ") : "Style de départ";
 }

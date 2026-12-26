@@ -35,6 +35,10 @@ small {
 main:focus {
 	outline: none;
 }
+/* Une rubrique qui arrive de côté n'élargit pas la page. */
+main {
+	overflow-x: clip;
+}
 .bandeau {
 	background: var(--encre);
 	color: var(--fond);
@@ -43,8 +47,44 @@ main:focus {
 	font-size: 16px;
 }
 .scene {
+	position: relative;
 	display: grid;
 	justify-items: center;
+}
+/* Tout en bas de la première page : elle a une suite. */
+.descendre {
+	position: absolute;
+	top: calc(min(100vw * 16 / 9, 100svh) - 58px);
+	left: calc(50% + min(50vw, 28.125svh) - 58px);
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: var(--accent);
+	color: var(--sur-accent);
+	box-shadow: 0 6px 18px #0003;
+}
+.descendre svg {
+	width: 22px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.descendre svg {
+		animation: descendre 1.6s ease-in-out infinite alternate;
+	}
+}
+@keyframes descendre {
+	from {
+		translate: 0 -3px;
+	}
+	to {
+		translate: 0 3px;
+	}
 }
 .scene .carte {
 	width: min(100vw, calc(100svh * 9 / 16));
@@ -58,6 +98,7 @@ main:focus {
 	font:
 		var(--graisse) 30px/1.15 var(--titre),
 		serif;
+	text-transform: var(--casse, none);
 	color: var(--accent);
 	text-align: center;
 	text-wrap: balance;
@@ -65,40 +106,98 @@ main:focus {
 .suite {
 	width: min(560px, 100% - 40px);
 	margin: 0 auto;
-	padding: 48px 0 90px;
+	padding: 56px 0 96px;
 	display: grid;
-	gap: 52px;
+	gap: 64px;
 	text-align: center;
 }
-.suite h2 {
+.suite h2,
+.et-vous h2 {
 	font:
 		var(--graisse) 38px/1.1 var(--titre),
 		serif;
+	text-transform: var(--casse, none);
+	text-wrap: balance;
 	color: var(--accent);
-	margin-bottom: 14px;
+	margin-bottom: 20px;
 }
 .fort {
-	font-size: 21px;
+	font-size: 23px;
 	font-weight: 500;
+	line-height: 1.35;
+}
+/* Le jour, son numéro en grand, l'heure ; le mois dessous. */
+.grande-date {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	gap: 0 clamp(14px, 5vw, 26px);
+}
+.grande-date span {
+	padding: 13px 0;
+	border-block: 1.5px solid var(--filet);
+	font-size: 20px;
+	line-height: 1.2;
+}
+.grande-date b {
+	font:
+		var(--graisse) 104px/0.95 var(--titre),
+		serif;
+	color: var(--accent);
+}
+.grande-date sup {
+	font-size: 0.34em;
+	line-height: 1;
+	vertical-align: 1.35em;
+}
+.grande-date i {
+	grid-row: 2;
+	grid-column: 1/-1;
+	margin-top: 8px;
+	font-size: 21px;
+	font-style: normal;
+	letter-spacing: 0.04em;
 }
 .mot {
 	white-space: pre-line;
-	font-size: 20px;
+	font-size: 21px;
+	line-height: 1.6;
 	overflow-wrap: anywhere;
+	text-wrap: pretty;
+}
+.mot::before {
+	content: "";
+	display: block;
+	width: 44px;
+	height: 34px;
+	margin: 0 auto 18px;
+	background: var(--accent);
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 34'%3E%3Cpath d='M18 0C8 4 0 12 0 23c0 7 4 11 9.5 11S19 30 19 24.5 15 15.5 10 15.5c-.7 0-1 0-1.5.2C9.5 10 14 5.5 20 3Zm23 0C31 4 23 12 23 23c0 7 4 11 9.5 11S42 30 42 24.5 38 15.5 33 15.5c-.7 0-1 0-1.5.2C32.5 10 37 5.5 43 3Z'/%3E%3C/svg%3E")
+		center/contain no-repeat;
+	opacity: 0.55;
 }
 .compte {
-	display: flex;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 118px));
 	justify-content: center;
-	gap: 34px;
+	gap: 12px;
 }
 .compte[hidden] {
 	display: none;
 }
+.compte p {
+	padding: 18px 6px 13px;
+	border-radius: 20px;
+	background: var(--doux);
+	font-size: 16px;
+}
 .compte strong {
 	display: block;
+	margin-bottom: 6px;
 	font:
 		var(--graisse) 46px/1 var(--titre),
 		serif;
+	font-variant-numeric: tabular-nums;
 	color: var(--accent);
 }
 .boutons {
@@ -106,7 +205,7 @@ main:focus {
 	flex-wrap: wrap;
 	justify-content: center;
 	gap: 10px;
-	margin-top: 22px;
+	margin-top: 26px;
 }
 .boutons a,
 .boutons button {
@@ -114,7 +213,7 @@ main:focus {
 	align-items: center;
 	min-height: 46px;
 	padding: 8px 20px;
-	border: 1.5px solid currentColor;
+	border: 1.5px solid var(--filet);
 	border-radius: 99px;
 	background: none;
 	color: inherit;
@@ -124,23 +223,59 @@ main:focus {
 	text-decoration: none;
 	cursor: pointer;
 }
+/* Une frise : l'heure, un point sur le fil, puis ce qui s'y passe. */
 .programme {
 	list-style: none;
-	margin: 0;
+	width: fit-content;
+	margin: 0 auto;
 	padding: 0;
 	text-align: left;
-	display: grid;
-	gap: 18px;
 }
 .programme li {
+	position: relative;
 	display: grid;
-	grid-template-columns: 92px minmax(0, 1fr);
-	gap: 16px;
+	grid-template-columns: 76px minmax(0, 1fr);
+	gap: 50px;
+	padding-bottom: 30px;
+}
+.programme li:last-child {
+	padding-bottom: 0;
+}
+.programme li::before,
+.programme li::after {
+	content: "";
+	position: absolute;
+	left: 101px;
+	translate: -50%;
+}
+.programme li::before {
+	top: 14px;
+	bottom: -14px;
+	width: 1.5px;
+	background: var(--filet);
+}
+.programme li:last-child::before {
+	display: none;
+}
+.programme li::after {
+	top: 7px;
+	width: 15px;
+	height: 15px;
+	border: 3px solid var(--fond);
+	border-radius: 50%;
+	background: var(--accent);
+	box-shadow: 0 0 0 1.5px var(--accent);
 }
 .programme time {
-	font-weight: 500;
+	font-weight: 600;
 	color: var(--accent);
 	text-align: right;
+	white-space: nowrap;
+}
+.programme p {
+	font-size: 19px;
+	line-height: 1.45;
+	overflow-wrap: anywhere;
 }
 .infos {
 	overflow-wrap: anywhere;
@@ -151,24 +286,82 @@ main:focus {
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: center;
-	gap: 14px 10px;
-	margin: 18px 0;
+	gap: 16px 14px;
+	margin: 24px 0;
 	padding: 0;
 	font-size: 16px;
 }
 .tons li {
 	display: grid;
 	justify-items: center;
-	gap: 7px;
-	min-width: 72px;
+	gap: 10px;
+	min-width: 78px;
 }
-/* Double contour : la pastille se détache quel que soit le décor. */
+/* Des coupons de tissu. Double contour : ils se détachent quel que soit le décor. */
 .tons span {
-	width: 54px;
-	height: 54px;
-	border: 2px solid #fff;
-	border-radius: 50%;
-	box-shadow: 0 0 0 1.5px var(--encre);
+	width: 66px;
+	height: 84px;
+	border: 3px solid #fff;
+	border-radius: 99px 99px 14px 14px;
+	box-shadow:
+		0 0 0 1px var(--filet),
+		0 8px 18px #0002;
+}
+/* Le plan : dessiné, puis remplacé par la vraie carte. */
+.plan {
+	position: relative;
+	display: block;
+	margin-top: 26px;
+	aspect-ratio: 16/11;
+	overflow: hidden;
+	border-radius: 24px;
+	background: var(--doux);
+	box-shadow: 0 0 0 1.5px var(--filet);
+	color: var(--sur-accent);
+	text-decoration: none;
+}
+.plan svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+.plan .eau,
+.plan .parc {
+	fill: var(--filet);
+	opacity: 0.35;
+}
+.plan .rues {
+	fill: none;
+	stroke: var(--fond);
+	stroke-width: 11;
+}
+.plan .fines {
+	stroke-width: 5;
+}
+.plan .epingle {
+	fill: var(--accent);
+}
+.plan .centre {
+	fill: var(--sur-accent);
+}
+.plan > span {
+	position: absolute;
+	bottom: 18px;
+	left: 50%;
+	translate: -50%;
+	padding: 12px 24px;
+	border-radius: 99px;
+	background: var(--accent);
+	font-weight: 600;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+.plan iframe {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border: 0;
 }
 /* La galerie : des tirages dans leur cadre clair, plus larges que les textes. */
 .album {
@@ -316,8 +509,17 @@ main:focus {
 		rotate: -1.5deg;
 	}
 }
+/* « Serez-vous des nôtres ? » : la dernière rubrique, dans son propre cadre. */
 #reponse {
 	scroll-margin-top: 24px;
+	margin-inline: -6px;
+	padding: 40px clamp(18px, 6vw, 38px) 36px;
+	border-radius: 30px;
+	background: var(--doux);
+	box-shadow: inset 0 0 0 1.5px var(--filet);
+}
+#reponse > :last-child {
+	margin-bottom: 0;
 }
 .message {
 	padding: 12px 18px;
@@ -345,16 +547,16 @@ main:focus {
 }
 summary {
 	cursor: pointer;
-	font-size: 20px;
+	font-size: 19px;
 	font-weight: 500;
 	list-style-position: inside;
 	padding: 10px;
 }
 form {
 	display: grid;
-	gap: 20px;
+	gap: 24px;
 	text-align: left;
-	margin-top: 14px;
+	margin-top: 22px;
 }
 .champ {
 	display: grid;
@@ -369,13 +571,69 @@ textarea {
 	width: 100%;
 	min-height: 50px;
 	padding: 11px 14px;
-	border: 0;
-	border-radius: 11px;
+	border: 1px solid var(--filet);
+	border-radius: 13px;
 	background: #fff;
 	color: #241a20;
 	font:
 		400 17px/1.4 var(--corps),
 		serif;
+}
+/* Celui qui ne vient pas n'a pas de nombre à donner. */
+form:has([value="non"]:checked) .combien {
+	display: none;
+}
+.combien > p {
+	text-align: center;
+}
+fieldset {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+legend {
+	margin-bottom: 10px;
+	padding: 0;
+	font-weight: 500;
+}
+.nombres {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+	gap: 8px;
+}
+/* De six à douze : deux lignes pleines, plutôt qu'une ligne et un reste. */
+.nombres:has(> :nth-child(6)) {
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.nombres:has(> :nth-child(11)) {
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.nombres label {
+	position: relative;
+	display: grid;
+}
+.nombres input {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+}
+.nombres span {
+	display: grid;
+	place-items: center;
+	height: 48px;
+	border: 1.5px solid var(--filet);
+	border-radius: 13px;
+	background: var(--fond);
+	cursor: pointer;
+}
+.nombres :checked + span {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--sur-accent);
+}
+.nombres :focus-visible + span {
+	outline: 3px solid var(--encre);
+	outline-offset: 2px;
 }
 .choix {
 	display: grid;
@@ -395,10 +653,13 @@ textarea {
 	display: grid;
 	place-items: center;
 	text-align: center;
-	min-height: 62px;
+	min-height: 66px;
 	padding: 8px;
-	border: 2px solid currentColor;
-	border-radius: 14px;
+	border: 1.5px solid var(--filet);
+	border-radius: 16px;
+	background: var(--fond);
+	font-size: 19px;
+	line-height: 1.25;
 	cursor: pointer;
 }
 .choix :checked + span {
@@ -432,9 +693,113 @@ form small {
 	font-size: 16px;
 }
 
+/* Le raccourci vers la réponse : là quand on lit la suite, parti quand on y est. */
+.repondre {
+	position: fixed;
+	z-index: 3;
+	bottom: max(18px, env(safe-area-inset-bottom));
+	left: 50%;
+	padding: 16px 34px;
+	border-radius: 99px;
+	background: var(--accent);
+	color: var(--sur-accent);
+	box-shadow: 0 10px 30px #0004;
+	font-size: 18px;
+	font-weight: 600;
+	line-height: 1;
+	text-decoration: none;
+	translate: -50% 110px;
+	visibility: hidden;
+	transition:
+		translate 0.35s ease,
+		visibility 0.35s;
+}
+.repondre.la {
+	translate: -50%;
+	visibility: visible;
+}
+
+/* ---------- Un exemple ouvert depuis l'accueil ---------- */
+.et-vous {
+	padding: 72px 24px 150px;
+	background: var(--accent);
+	color: var(--sur-accent);
+	text-align: center;
+}
+.et-vous h2 {
+	color: inherit;
+	font-size: 42px;
+}
+.et-vous p {
+	max-width: 30ch;
+	margin: 0 auto 26px;
+	font-size: 20px;
+}
+.touche {
+	display: inline-flex;
+	align-items: center;
+	min-height: 56px;
+	padding: 10px 30px;
+	border-radius: 99px;
+	background: var(--fond);
+	color: var(--encre);
+	font-weight: 600;
+	text-decoration: none;
+}
+.et-vous a:not(.touche) {
+	display: block;
+	width: fit-content;
+	margin: 20px auto 0;
+	padding: 8px;
+}
+.demo {
+	position: fixed;
+	z-index: 3;
+	bottom: max(14px, env(safe-area-inset-bottom));
+	left: 50%;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: max-content;
+	max-width: calc(100vw - 20px);
+	padding: 7px 7px 7px 9px;
+	border-radius: 99px;
+	background: #11100ff2;
+	color: #fff;
+	box-shadow: 0 12px 34px #0005;
+	font-size: 16px;
+	line-height: 1.2;
+	translate: -50%;
+	white-space: nowrap;
+}
+.demo a:not(.touche) {
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 44px;
+}
+.demo svg {
+	width: 24px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.demo .touche {
+	min-height: 44px;
+	margin-left: 6px;
+	padding: 8px 20px;
+	background: #fff;
+	color: #11100f;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	html {
 		scroll-behavior: auto;
+	}
+	.repondre {
+		transition: none;
 	}
 }
 @media (min-width: 760px) {
@@ -445,5 +810,9 @@ form small {
 		width: min(480px, calc((100svh - 48px) * 9 / 16));
 		border-radius: 16px;
 		box-shadow: 0 20px 60px #0005;
+	}
+	.descendre {
+		top: calc(24px + min(480px * 16 / 9, 100svh - 48px) - 58px);
+		left: calc(50% + min(240px, (100svh - 48px) * 9 / 32) - 58px);
 	}
 }

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
 import { jour } from "../src/modele.ts";
+import type { Invite } from "../src/modele.ts";
 import { creer, evenement, inviter, invites, Navigateur, organisateur } from "./outils.ts";
 import type { Champs } from "./outils.ts";
 
@@ -126,35 +127,156 @@ describe("réponse", () => {
 	});
 });
 
-describe("inscription libre", () => {
-	it("n'est ouverte que si l'organisateur l'a choisie", async () => {
-		const { code, guest } = await preparer();
-		await guest.envoyer(`/i/${code}`, { nom: "Intrus", reponse: "oui" });
-		expect(await invites(code)).toHaveLength(1);
-		expect(await guest.lire(`/i/${code}`)).not.toContain('id="reponse"');
+describe("serez-vous des nôtres ?", () => {
+	it("termine tous les cartons, sans réglage", async () => {
+		const n = await organisateur();
+		for (const [titre, champs] of [
+			["Aïcha & Samuel", {}],
+			["Papa Antoine", { type: "hommage" }],
+			["Noah", { type: "anniversaire", modele: "photo-nom" }],
+			["Ancien décor", { modele: "wax-cobalt" }],
+			["Ancienne affiche", { modele: "affiche-adieu", type: "hommage" }],
+		] as Array<[string, Champs]>) {
+			for (const forfait of ["decouverte", "ultra"]) {
+				const code = await creer(n, { ...champs, titre: `${titre} ${forfait}` }, true, forfait),
+					page = await new Navigateur().lire(`/i/${code}`);
+				expect(page.match(/id="reponse"/g), titre).toHaveLength(1);
+				for (const x of ['name="reponse"', 'name="presents"', 'name="message"', 'name="nom"']) {
+					expect(page, titre).toContain(x);
+				}
+				// Elle vient après toutes les autres rubriques.
+				const suite = page.slice(page.indexOf('id="reponse"') + 1);
+				expect(suite.match(/data-rubrique="(?!reponse)/g), titre).toBeNull();
+			}
+			for (const adresse of ["/evenements/nouveau", `/evenements/nouveau?type=${champs["type"]}`]) {
+				expect(await n.lire(adresse)).not.toMatch(/inscription_libre|s'inscrire eux-mêmes/i);
+			}
+		}
+	});
+	it("ignore l'ancien réglage, même envoyé à la main ou resté dans la base", async () => {
+		const n = await organisateur(),
+			code = await creer(n, { inscription_libre: "" });
+		await env.DB.prepare("UPDATE evenements SET inscription_libre = 0 WHERE code = ?")
+			.bind(code)
+			.run();
+		await new Navigateur().envoyer(`/i/${code}`, { nom: "Paul", reponse: "oui", presents: "2" });
+		expect((await invites(code))[0]).toMatchObject({ nom: "Paul", presents: 2, places: 2 });
 	});
 	it("ajoute la personne et lui donne son propre lien", async () => {
-		const { n, code, guest } = await preparer({ inscription_libre: "1" });
+		const { n, code, guest } = await preparer();
 		const r = await guest.envoyer(`/i/${code}`, { nom: "Paul", telephone: "699", reponse: "oui" });
 		expect(r.status).toBe(422);
-		const s = await guest.envoyer(`/i/${code}`, { nom: "Paul", reponse: "oui", presents: "1" });
+		const s = await guest.envoyer(`/i/${code}`, {
+			nom: "Paul",
+			reponse: "oui",
+			presents: "3",
+			message: "À très vite !",
+		});
 		const [, paul] = await invites(code);
 		expect(s.headers.get("Location")).toBe(`/i/${code}/${paul.jeton}?vu#reponse`);
-		expect(paul).toMatchObject({ nom: "Paul", reponse: "oui", presents: 1, places: 1 });
+		expect(paul).toMatchObject({
+			nom: "Paul",
+			reponse: "oui",
+			presents: 3,
+			places: 3,
+			libre: 1,
+			message: "À très vite !",
+		});
 		// Son carton est déjà ouvert : il n'y a rien à lui envoyer.
 		const page = await n.lire(`/evenements/${code}`);
 		expect(page).toContain("À envoyer 1");
 		expect(page).toContain("Présents 1");
 	});
-	it("s'arrête à la capacité du forfait", async () => {
+	it("laisse changer d'avis et de nombre, même à la seule personne de la liste", async () => {
 		const n = await organisateur(),
-			code = await creer(n, { inscription_libre: "1" });
+			code = await creer(n),
+			visiteur = new Navigateur();
+		await visiteur.envoyer(`/i/${code}`, { nom: "Paul", reponse: "oui", presents: "2" });
+		const [{ jeton }] = await invites(code),
+			lui = async (champs: Champs) => {
+				const r = await visiteur.envoyer(`/i/${code}/${jeton}`, champs);
+				return [r.status, (await invites(code))[0]] as const;
+			};
+		for (const [champs, voulu] of [
+			[
+				{ reponse: "oui", presents: "5" },
+				{ reponse: "oui", presents: 5, places: 5 },
+			],
+			[{ reponse: "non" }, { reponse: "non", presents: 0, places: 0 }],
+			[
+				{ reponse: "oui", presents: "10" },
+				{ reponse: "oui", presents: 10, places: 10 },
+			],
+		] as Array<[Champs, Partial<Invite>]>) {
+			const [statut, i] = await lui(champs);
+			expect(statut).toBe(303);
+			expect(i).toMatchObject(voulu);
+		}
+		for (const presents of ["0", "11", "2.5", "x"]) {
+			expect((await lui({ reponse: "oui", presents }))[0], presents).toBe(422);
+		}
+	});
+	it("garde le nombre prévu par l'organisateur pour un invité de sa liste", async () => {
+		const { code, lien, guest } = await preparer();
+		// La famille Onana est invitée à trois : pas une personne de plus.
+		const r = await guest.envoyer(lien, { reponse: "oui", presents: "4" });
+		expect(r.status).toBe(422);
+		expect(await r.text()).toContain("valable pour 3 personnes");
+		await guest.envoyer(lien, { reponse: "non" });
+		expect((await invites(code))[0]).toMatchObject({ reponse: "non", presents: 0, places: 3 });
+	});
+	it("s'arrête à la capacité du forfait, mais écoute encore les absents", async () => {
+		const n = await organisateur(),
+			code = await creer(n);
 		await env.DB.prepare("UPDATE evenements SET capacite = 50 WHERE code = ?").bind(code).run();
 		await inviter(n, code, Array.from({ length: 50 }, (_, x) => `I${x}`).join("\n"));
 		const r = await new Navigateur().envoyer(`/i/${code}`, { nom: "Paul", reponse: "oui" });
 		expect(r.status).toBe(422);
 		expect(await r.text()).toContain("La liste est complète");
 		expect(await invites(code)).toHaveLength(50);
+		await new Navigateur().envoyer(`/i/${code}`, { nom: "Rose", reponse: "non" });
+		expect((await invites(code)).at(-1)).toMatchObject({ nom: "Rose", places: 0 });
+	});
+	it("tient bon quand tout le monde répond en même temps", async () => {
+		const n = await organisateur(),
+			code = await creer(n);
+		await env.DB.prepare("UPDATE evenements SET capacite = 7 WHERE code = ?").bind(code).run();
+		await Promise.all(
+			["A", "B", "C", "D", "E"].map((nom) =>
+				new Navigateur().envoyer(`/i/${code}`, { nom, reponse: "oui", presents: "3" }),
+			),
+		);
+		const venus = await invites(code);
+		expect(venus).toHaveLength(2);
+		expect(venus.reduce((s, i) => s + i.places, 0)).toBe(6);
+	});
+	it("n'enregistre rien sur un brouillon", async () => {
+		const n = await organisateur(),
+			code = await creer(n, {}, false);
+		const r = await n.envoyer(`/i/${code}`, { nom: "Paul", reponse: "oui" });
+		expect(await invites(code)).toEqual([]);
+		expect(await n.lire(r.headers.get("Location")!)).toContain(
+			"Ceci est un aperçu : vos invités pourront répondre dès que le carton sera en ligne.",
+		);
+	});
+	it("n'a pas de place à la porte ni à table pour qui a répondu non", async () => {
+		const n = await organisateur(),
+			code = await creer(n);
+		await new Navigateur().envoyer(`/i/${code}`, { nom: "Rose", reponse: "non" });
+		const [{ id, jeton }] = await invites(code),
+			porte = `/entree/${code}/${jeton}`;
+		expect(await n.lire(porte)).toContain("Cette personne avait répondu non");
+		await n.envoyer(porte, { arrives: "1" });
+		expect((await invites(code))[0].arrives).toBe(0);
+		// L'organisateur lui donne une place, puis elle entre.
+		await n.envoyer(`/evenements/${code}/invites/${id}`, {
+			nom: "Rose",
+			places: "1",
+			reponse: "1",
+		});
+		expect((await invites(code))[0]).toMatchObject({ reponse: "oui", places: 1 });
+		await n.envoyer(porte, { arrives: "1" });
+		expect((await invites(code))[0].arrives).toBe(1);
 	});
 });
 

@@ -56,11 +56,12 @@ validation.get(
 		return afficher(
 			c,
 			<Carton
-				e={{ ...habiller(a.e, contenu, images), publie: 0, inscription_libre: 0 }}
+				e={{ ...habiller(a.e, contenu, images), publie: 0 }}
 				invite={null}
 				origine={new URL(c.req.url).origin}
 				retour={base(e)}
-				ouvert={false}
+				ouvert
+				muet
 				direct={false}
 				album={
 					contenu.galerie_active
@@ -78,7 +79,10 @@ validation.get(
 		const v = presenteeDe(a),
 			x = v && fondre(v, a.publique),
 			id = c.req.param("id") ?? "";
-		if (!x || ![x.couverture_id, x.calque_id, ...x.galerie].includes(id)) {
+		if (
+			!x ||
+			![x.couverture_id, x.calque_id, x.portrait_id, x.silhouette_id, ...x.galerie].includes(id)
+		) {
 			return c.notFound();
 		}
 		return servir(

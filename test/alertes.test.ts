@@ -144,9 +144,9 @@ describe("notification sur le téléphone", () => {
 		expect((await t.lire(envois[1].corps))["titre"]).toBe("Rose ne viendra pas");
 		expect(await n.lire("/notifications")).toContain("réponse changée");
 	});
-	it("prévient aussi d'une inscription libre", async () => {
+	it("prévient aussi d'une réponse par le lien commun", async () => {
 		const n = await organisateur(),
-			code = await creer(n, { inscription_libre: "1" }),
+			code = await creer(n),
 			t = new Telephone();
 		await t.activer(n);
 		await new Navigateur().envoyer(`/i/${code}`, { reponse: "oui", nom: "Joseph Eto" });

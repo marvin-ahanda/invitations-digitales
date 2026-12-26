@@ -1,4 +1,14 @@
-# Studio de production et galerie photos
+# Photos, galerie et Studio de production
+
+## Photo de la première page
+
+Le client la choisit en créant son carton, ou plus tard avec **Modifier le carton**. Il n'a rien à vous envoyer.
+
+- Le site détache la personne du fond, la place, et propose cinq mises en page. Le client peut la déplacer, l'agrandir, en changer ou la retirer.
+- Il choisit aussi les couleurs, dont deux tirées de sa photo, et l'écriture.
+- Si la personne n'est pas reconnue, la photo s'affiche entière.
+- Formats JPEG, PNG et WebP. L'image est réduite dans le téléphone avant l'envoi.
+- La photo est comprise dans les forfaits payants. En Découverte, le client la voit dans l'aperçu et peut la garder : elle apparaît chez ses invités dès le paiement. Pour l'offrir à tous, ajoutez ce droit au forfait Découverte dans **Administration > Tarifs**.
 
 ## Galerie du client
 
@@ -12,9 +22,9 @@ Page **Ma galerie photos** d'un carton (`/evenements/CODE/galerie`), à partir d
 - Le forfait et la limite de quatre sont contrôlés par le serveur, puis par la base elle-même.
 - Une photo n'est servie au public que si le carton est publié et la galerie affichée.
 
-Les photos à **monter sur le carton** continuent d'arriver sur WhatsApp.
-
 ## Studio (Administration > Studio)
+
+Les clients font leur carton seuls. Le Studio sert aux demandes particulières : un montage fait ailleurs, une correction, un carton préparé pour quelqu'un.
 
 Le tableau liste toutes les commandes. On cherche par numéro, référence, nom, e-mail ou téléphone, et on filtre par type, forfait, étape ou raccourci : à faire, photos en attente, corrections, à publier.
 
@@ -22,7 +32,7 @@ Sur la fiche d'un carton :
 
 1. **Importer la couverture** faite ailleurs, ou la choisir dans la bibliothèque. Un aperçu s'affiche avant d'enregistrer.
 2. **Gérer les quatre photos** de la galerie.
-3. **Modifier** les textes et le modèle, ou **Personnaliser le style**.
+3. **Modifier** les textes et la première page, ou **Personnaliser le style**.
 4. **Voir l'aperçu**, puis **Envoyer au client pour validation**, avec un mot.
 5. Le client accepte ou demande une correction depuis son espace. Une fois acceptée, la version se publie.
 

@@ -17,7 +17,8 @@ import {
 	TOUS_DROITS,
 } from "../forfaits.ts";
 import type { Bilan, Commande, Forfait, Nature, Offre, Transaction } from "../forfaits.ts";
-import { dateLongue, jour, lienWhatsapp, messageCommande } from "../modele.ts";
+import { dateLongue, jour, lienWhatsapp, MES_IMAGES, messageCommande } from "../modele.ts";
+import { Carte } from "./carte.tsx";
 import { Champ, Page } from "./page.tsx";
 
 const invites = (n: number) => `${nombreLisible(n)}\u00A0invité${n > 1 ? "s" : ""}`;
@@ -43,7 +44,13 @@ export function Recapitulatifs({ grille, nombre }: { grille: Array<Forfait>; nom
 	return (
 		<div class="recaps" aria-live="polite">
 			{actifs.map((f) => (
-				<div class="recap" data-min={f.min} data-max={f.capacite} hidden={!bon(f)}>
+				<div
+					class="recap"
+					data-min={f.min}
+					data-max={f.capacite}
+					data-photo={f.contenu.droits.includes("photo") ? "" : undefined}
+					hidden={!bon(f)}
+				>
 					<p class="recap-nom">
 						Forfait {f.nom} <b>{prixLisible(f.prix)}</b>
 					</p>
@@ -228,14 +235,11 @@ export const PageComparer = ({
 	const lignes: Array<[string, (f: Forfait) => string | boolean]> = [
 		["Prix par événement", (f) => prixLisible(f.prix)],
 		["Invités", (f) => `${nombreLisible(f.min)} à ${nombreLisible(f.capacite)}`],
-		["Modèles, textes et ouvertures", () => true],
+		["Vos textes, couleurs et écritures", () => true],
+		["Onze ouvertures au choix", () => true],
 		["Partage par lien et WhatsApp", () => true],
-		["Photos sur le carton", (f) => (f.contenu.photos ? String(f.contenu.photos) : false)],
-		[
-			"Corrections du montage",
-			(f) => (f.contenu.corrections ? String(f.contenu.corrections) : false),
-		],
-		...TOUS_DROITS.filter((d) => d !== "photo").map((d): [string, (f: Forfait) => boolean] => [
+		["Réponses des invités", () => true],
+		...TOUS_DROITS.map((d): [string, (f: Forfait) => boolean] => [
 			DROITS[d],
 			(f) => f.contenu.droits.includes(d),
 		]),
@@ -427,8 +431,8 @@ export function PageForfait({
 							<p>Votre liste dépasse ce forfait : aucun ajout n'est possible pour l'instant.</p>
 						)}
 						{peut(e, "photo") && (
-							<a class="bouton second" href={`${base}/fichiers`}>
-								{c.production !== "received" ? "Suivre le montage de ma photo" : "Envoyer ma photo"}
+							<a class="bouton second" href={`${base}/modifier`}>
+								{e.portrait_id ? "Changer ma photo" : "Choisir ma photo"}
 							</a>
 						)}
 						<a href="/tarifs/comparer">Comparer les forfaits</a>
@@ -502,10 +506,15 @@ export function PageForfait({
 						<>
 							<h2>Le solde de votre forfait</h2>
 							<p>
-								Il se règle après la livraison du montage. Le nom {env.NOM_SITE} quitte votre carton
-								dès qu'il est payé.
+								Réglez-le quand vous êtes prêt : le nom {env.NOM_SITE} quitte alors votre carton.
 							</p>
 						</>
+					)}
+					{e.portrait_id && !peut(e, "photo") && b.cible?.contenu.droits.includes("photo") && (
+						<div class="photo-bientot">
+							<Carte e={{ ...e, images: MES_IMAGES }} mini essai />
+							<p>Dès le paiement, vos invités voient votre photo en première page.</p>
+						</div>
 					)}
 					{b.choix.map((x, n) => (
 						<form method="post" action={`${base}/forfait/payer`}>
@@ -518,8 +527,8 @@ export function PageForfait({
 					))}
 					{b.choix.some((x) => x.nature === "acompte") && (
 						<p>
-							L'acompte de {r.acompte}&nbsp;% ouvre votre forfait tout de suite. Le solde se règle
-							après la livraison du montage.
+							L'acompte de {r.acompte}&nbsp;% ouvre votre forfait tout de suite. Une fois le solde
+							réglé, le nom {env.NOM_SITE} quitte votre carton.
 						</p>
 					)}
 					{b.choix.length > 0 && (
@@ -538,7 +547,7 @@ export function PageForfait({
 							{photo && !peut(e, "photo") && c.nombre_invites < photo.min && (
 								<form method="post" action={`${base}/forfait/nombre`}>
 									<p>
-										Pour mettre votre photo sur le carton, il faut un forfait payant, à partir de{" "}
+										Pour montrer votre photo à vos invités, il faut un forfait payant, à partir de{" "}
 										{fcfa(photo.prix)}.
 									</p>
 									<input type="hidden" name="nombre" value={photo.min} />

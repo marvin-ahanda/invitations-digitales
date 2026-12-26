@@ -1,7 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
 import { numero } from "../src/forfaits.ts";
-import { jour, messagePhoto } from "../src/modele.ts";
+import { jour } from "../src/modele.ts";
 import {
 	carton,
 	cle,
@@ -130,12 +130,7 @@ describe("événements des clients", () => {
 		const p = await proprietaire(),
 			code = await creer(await organisateur(), { titre: "Aïcha & Samuel, notre grand jour" });
 		// Un champ de recherche retire les retours à la ligne du texte collé.
-		const colle = messagePhoto(
-			await evenement(code),
-			numero((await dossier(code)).commande),
-			"",
-			1,
-		).replaceAll("\n", "");
+		const colle = `Bonjour, voici ma photo pour le carton « Aïcha & Samuel, notre grand jour ».Commande : ${numero((await dossier(code)).commande)}Référence : ${code}`;
 		const page = await chercher(p, colle);
 		expect(page).toContain(`/admin/evenements/${code}`);
 		expect(page).toContain("1 événement<");
@@ -181,7 +176,7 @@ describe("événements des clients", () => {
 			code,
 			a.email,
 			"Mariage",
-			"Wax Cobalt",
+			"Élégance",
 			"Les familles Mballa et Diop",
 			"vous attendent",
 			"Rue des Palmiers 12",

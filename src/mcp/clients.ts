@@ -703,7 +703,7 @@ export const OUTILS_CLIENTS = [
 	outil(
 		"get_sales_report",
 		"Rapport des ventes et statistiques",
-		"Revenus d'une période (reçus, moins remboursés), par mois et par forfait ; nouvelles commandes et clients ; types d'événements et modèles les plus demandés.",
+		"Revenus d'une période (reçus, moins remboursés), par mois et par forfait ; nouvelles commandes et clients ; types d'événements et premières pages les plus demandés.",
 		{ from: DU, to: AU },
 		"lecture",
 		async (a) => {

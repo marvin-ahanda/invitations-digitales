@@ -9,7 +9,7 @@ import { admin } from "./admin.tsx";
 import { lienAuxiliaire } from "./auxiliaires.tsx";
 import { chargerUtilisateur, comptes } from "./comptes.tsx";
 import { entree, evenements } from "./evenements.tsx";
-import { EXEMPLES, montrer } from "./exemples.ts";
+import { EXEMPLES, lireExemple } from "./exemples.ts";
 import { lireGrille, TOUS_DROITS } from "./forfaits.ts";
 import { exemple, jour } from "./modele.ts";
 import type { Invite, Stats } from "./modele.ts";
@@ -39,7 +39,7 @@ app.use(async (c, next) => {
 	if (h.get("Content-Type")?.startsWith("text/html")) {
 		h.set(
 			"Content-Security-Policy",
-			"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+			"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' https://www.google.com https://maps.google.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
 		);
 	}
 });
@@ -83,6 +83,24 @@ app.get("/tarifs", async (c) =>
 app.get("/tarifs/comparer", async (c) =>
 	afficher(c, <PageComparer grille={await lireGrille()} connecte={!!c.var.utilisateur} />),
 );
+/** Un exemple de l'accueil, ouvert comme par un invité. */
+app.get("/exemples/:cle", (c) => {
+	const x = lireExemple(c.req.param("cle"));
+	return x
+		? afficher(
+				c,
+				<Carton
+					e={x.e}
+					invite={null}
+					origine={new URL(c.req.url).origin}
+					retour=""
+					ouvert
+					direct={c.req.query("vu") !== undefined}
+					demo
+				/>,
+			)
+		: c.notFound();
+});
 app.route("/compte", comptes);
 app.route("/evenements", evenements);
 app.route("/entree", entree);
@@ -139,10 +157,10 @@ const essai: Gere = {
 };
 const inviteEssai = { id: 1, nom: "", places: 2, reponse: "oui", jeton: "a".repeat(16) } as Invite;
 const liste = { e: essai, s: {} as Stats, invites: [inviteEssai], page: 1, pages: 1, q: "" };
-const affiches = Object.values(EXEMPLES).map(montrer);
-for (let n = 0; n < 2 * affiches.length; n++) {
+const exemples = Object.values(EXEMPLES);
+for (let n = 0; n < 5 * exemples.length; n++) {
 	for (const ecran of [
-		<Carte e={affiches[n % affiches.length]} />,
+		<Carte e={exemples[n % exemples.length].e} />,
 		<Carton
 			e={essai}
 			invite={inviteEssai}

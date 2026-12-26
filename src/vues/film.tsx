@@ -1,22 +1,22 @@
 import { raw } from "hono/html";
-import { EXEMPLES, montrer } from "../exemples.ts";
+import { EXEMPLES } from "../exemples.ts";
 import { heureLongue } from "../modele.ts";
-import { qrCode } from "./carton.tsx";
-import { ImageModele } from "./photo.tsx";
+import { ImageExemple } from "./exemple.tsx";
+import { qrCode } from "./reponse.tsx";
 
 /** Les chapitres du film. Chacun dure six secondes (public/accueil.css, « Le film »). */
 const CHAPITRES = [
 	["L'enveloppe s'ouvre", "Onze ouvertures au choix, chacune au nom de l'invité."],
-	["Vos noms apparaissent", "Votre modèle, vos mots et votre photo si vous le voulez."],
-	["La date et le lieu", "Un toucher les ajoute à l'agenda et ouvre l'itinéraire."],
+	["Vos noms apparaissent", "Votre photo, vos mots, vos couleurs."],
+	["La date et le lieu", "Un toucher ouvre l'agenda, le plan et l'itinéraire."],
 	["Chacun répond", "Vous voyez qui vient, et son QR code sert d'entrée."],
 ] as const;
 
 /** Le carton que montre le film, dans src/exemples.ts. */
-const MODELE = "petales";
+const EXEMPLE = "esther-et-ludovic";
 const Carton = () => (
 	<div class="carte">
-		<ImageModele cle={MODELE} />
+		<ImageExemple cle={EXEMPLE} />
 	</div>
 );
 
@@ -50,7 +50,7 @@ const Confettis = () => (
  * public/js/film.js le joue comme une vidéo. Pour montrer un vrai film à la place, remplacez .scene par une balise <video>.
  */
 export function Film({ origine }: { origine: string }) {
-	const e = montrer(EXEMPLES[MODELE]),
+	const { e } = EXEMPLES[EXEMPLE],
 		[elle, lui] = e.titre.split(" & "),
 		[annee, , jour] = e.date.split("-"),
 		nomMois = new Date(`${e.date}T12:00Z`).toLocaleDateString("fr", {

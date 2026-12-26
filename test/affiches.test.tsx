@@ -5,9 +5,9 @@ import { Affiche, DESSINS } from "../src/affiches/index.tsx";
 import { NOM_TRACE } from "../src/affiches/pieces.tsx";
 import { mesure } from "../src/affiches/texte.ts";
 import type { Police } from "../src/affiches/texte.ts";
-import { EXEMPLES, montrer, recreer } from "../src/exemples.ts";
 import type { Evenement } from "../src/modele.ts";
 import { AFFICHES } from "../src/themes.ts";
+import { ANCIENS, montrer, vider } from "./anciens.ts";
 import { creer, inviter, Navigateur, organisateur } from "./outils.ts";
 
 const cles = Object.keys(AFFICHES);
@@ -15,12 +15,7 @@ const dessiner = (cle: string, e: Evenement, plus: { invite?: string; photo?: st
 	(<Affiche e={e} cle={cle} {...plus} />).toString();
 const fichiers = new Set(
 	Object.keys(
-		import.meta.glob([
-			"../public/affiches/*",
-			"../public/modeles/*",
-			"../public/bandes/*",
-			"../public/polices/*",
-		]),
+		import.meta.glob(["../public/affiches/*", "../public/bandes/*", "../public/polices/*"]),
 	).map((f) => f.replace("../public", "")),
 );
 /** Le texte lu sur le carton : les lignes coupées et les capitales de l'affiche ne comptent pas. */
@@ -129,16 +124,14 @@ const LONGS: Partial<Evenement> = {
 };
 
 describe("affiches", () => {
-	it("ont chacune leur dessin, leur carton d'exemple et leurs images", () => {
+	it("ont chacune leur dessin et leurs images", () => {
 		expect(cles).toHaveLength(11);
 		expect(Object.keys(DESSINS).toSorted()).toEqual(cles.toSorted());
 		for (const cle of cles) {
 			for (const f of [
 				`/affiches/${AFFICHES[cle].motif}.webp`,
-				`/modeles/${cle}.avif`,
-				`/modeles/${cle}.webp`,
 				...Array.from(
-					dessiner(cle, montrer(EXEMPLES[cle])).matchAll(/href="(\/[^"]+)"/g),
+					dessiner(cle, montrer(ANCIENS[cle])).matchAll(/href="(\/[^"]+)"/g),
 					(m) => m[1],
 				),
 			]) {
@@ -161,7 +154,7 @@ describe("affiches", () => {
 		}
 	});
 	it.each(cles)("%s : dit tout de l'événement, avec la marque du site", (cle) => {
-		const e = montrer(EXEMPLES[cle]),
+		const e = montrer(ANCIENS[cle]),
 			svg = dessiner(cle, e),
 			texte = lisible(svg);
 		const annee = e.date.slice(0, 4);
@@ -183,9 +176,9 @@ describe("affiches", () => {
 		expect(NOM_TRACE.nom).toBe(env.NOM_SITE);
 	});
 	it.each(cles)("%s : aucun texte ne sort du carton, même très long ou absent", (cle) => {
-		const neuf = recreer(EXEMPLES[cle]);
+		const neuf = vider(ANCIENS[cle]);
 		for (const e of [
-			montrer(EXEMPLES[cle]),
+			montrer(ANCIENS[cle]),
 			{ ...neuf, ...LONGS },
 			{ ...neuf, titre: "Awa", lieu: "Buea", surtitre: "", phrase: "", tenue: "", programme: "[]" },
 		]) {
@@ -205,10 +198,9 @@ describe("affiches", () => {
 		}
 	});
 	it.each(cles)("%s : montre une silhouette, puis la photo du client à sa place", (cle) => {
-		const e = recreer(EXEMPLES[cle]),
+		const e = vider(ANCIENS[cle]),
 			sans = dessiner(cle, e),
 			avec = dessiner(cle, e, { photo: "/i/abc/photo.webp?v=1" });
-		expect(sans).not.toContain("/modeles/");
 		expect(sans).toContain('class="personne"');
 		expect(avec.match(/class="personne"/g)).toHaveLength(1);
 		expect(avec).toContain('<image class="personne" href="/i/abc/photo.webp?v=1"');
@@ -218,7 +210,7 @@ describe("affiches", () => {
 		for (const cle of cles) {
 			const svg = dessiner(
 				cle,
-				{ ...montrer(EXEMPLES[cle]), titre: piege, lieu: piege, phrase: piege, tenue: piege },
+				{ ...montrer(ANCIENS[cle]), titre: piege, lieu: piege, phrase: piege, tenue: piege },
 				{ invite: piege },
 			);
 			expect(svg, cle).not.toContain("<script");
@@ -227,6 +219,15 @@ describe("affiches", () => {
 });
 
 describe("affiches chez l'invité", () => {
+	it("gardent leurs textes à leur place : la suite de la page n'emploie pas les mêmes noms", async () => {
+		const n = new Navigateur(),
+			noms = (css: string) => new Set(css.match(/\.[a-z][a-z-]*(?=[^{}]*\{)/g)),
+			page = new Set([...noms(await n.lire("/carton.css")), ...noms(await n.lire("/style.css"))]);
+		// Les textes d'un carton créé avec un ancien décor : src/vues/carte.tsx.
+		for (const nom of "surtitre titre occasion phrase quand lieu pour filigrane".split(" ")) {
+			expect(page.has(`.${nom}`), nom).toBe(false);
+		}
+	});
 	it("s'ouvrent avec son nom, et donnent le programme entier sous le carton", async () => {
 		const n = await organisateur(),
 			code = await creer(n, {
@@ -242,8 +243,6 @@ describe("affiches chez l'invité", () => {
 		expect(page).toContain('class="carte affiche"');
 		expect(page).toContain("Messe de requiem");
 		expect(page).toContain("sobre");
-		// Jamais la photo d'une autre personne sur le carton d'un client.
-		expect(page).not.toContain("/modeles/");
 	});
 	it("remplacent l'aperçu WhatsApp tant qu'il n'est pas dessiné", async () => {
 		const n = await organisateur(),

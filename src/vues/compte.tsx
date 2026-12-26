@@ -1,6 +1,4 @@
-import { lireExemple } from "../exemples.ts";
 import type { Erreurs } from "../saisie.ts";
-import { nomModele } from "../themes.ts";
 import { Carrousel } from "./carrousel.tsx";
 import { Champ, Page } from "./page.tsx";
 
@@ -28,8 +26,7 @@ export function PageCompte({
 	suite?: string | undefined;
 }) {
 	const [titre, bouton] = TITRES[page],
-		versSuite = suite ? `?suite=${encodeURIComponent(suite)}` : "",
-		modele = lireExemple(/[?&]comme=([a-z]+)/.exec(suite ?? "")?.[1]);
+		versSuite = suite ? `?suite=${encodeURIComponent(suite)}` : "";
 	const choisir = page === "inscription" || page === "nouveau";
 	return (
 		<Page titre={titre} scripts={bouton && actif && page !== "oubli" ? ["compte"] : []}>
@@ -37,9 +34,6 @@ export function PageCompte({
 				<Carrousel />
 				<section class="etroit">
 					<h1>{titre}</h1>
-					{modele && (
-						<p>Juste après, vous partirez du modèle «&nbsp;{nomModele(modele.e.modele)}&nbsp;».</p>
-					)}
 					{page === "envoye" && (
 						<p>
 							Si un compte existe avec cette adresse, un lien valable une heure vient de lui être

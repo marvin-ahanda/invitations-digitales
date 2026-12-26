@@ -1,16 +1,17 @@
 # Invitations digitales
 
-L'organisateur compose un carton, importe ses invités, envoie à chacun son lien personnel par WhatsApp, suit les réponses et valide les entrées avec un QR code.
+L'organisateur compose un carton avec sa photo, importe ses invités, envoie à chacun son lien personnel par WhatsApp, suit les réponses et valide les entrées avec un QR code.
 
-Il part d'un des onze cartons complets de l'accueil et n'a que ses informations à écrire. Le forfait suit le nombre d'invités : gratuit jusqu'à 25, puis payé une seule fois par événement. Les forfaits payants comprennent la photo du client, montée à la main.
+Il fait tout lui-même : il choisit une photo, le site détache la personne du fond et compose la première page, puis il écrit ses noms, la date et le lieu. Le forfait suit le nombre d'invités : gratuit jusqu'à 25, puis payé une seule fois par événement. La photo de la première page est comprise dans les forfaits payants.
 
 Il peut confier son carton à des auxiliaires : chacun reçoit un lien personnel et gère le carton comme lui, sans compte ni mot de passe.
 
-Le client dépose lui-même jusqu'à quatre photos dans la galerie de son carton, dès le forfait Essentiel. Les photos à monter sur le carton s'envoient sur WhatsApp, avec un message déjà écrit qui désigne son événement.
+Il ajoute jusqu'à quatre photos dans la galerie de son carton, dès le forfait Essentiel. Chaque carton se termine par la même question, « Serez-vous des nôtres ? », avec le nombre de personnes et un message.
 
-Le propriétaire du site travaille dans un Studio : il importe ses montages, prépare une version, la fait valider par le client, puis la publie. Il peut aussi piloter l'administration avec Claude ou Grok.
+Le propriétaire du site garde un Studio pour les demandes particulières : il importe un montage, prépare une version, la fait valider par le client, puis la publie. Il peut aussi piloter l'administration avec Claude ou Grok.
 
-- [Studio de production et galerie photos](docs/studio-et-galerie.md)
+- [Outils de l'organisateur](docs/outils-organisateur.md)
+- [Photos, galerie et Studio de production](docs/studio-et-galerie.md)
 - [Piloter le site avec Claude ou Grok](docs/assistants-ia.md)
 - [Compte rendu de l'évolution de décembre 2026](docs/evolution-decembre-2026.md)
 
@@ -126,14 +127,7 @@ Tant qu'ils ne sont pas réglés, la page indique que l'envoi n'est pas activé.
 
 À l'adresse `/admin`, le propriétaire du site voit les événements et les comptes de tous ses clients. Il y retrouve un événement par sa référence, ou en collant le message WhatsApp du client, et lit tout ce que le client a saisi, même sur un brouillon. C'est aussi là qu'il passe un compte en Pro ou en Découverte. Les invités n'y sont nommés que dans les exports et pour les assistants.
 
-**La photo d'un client**, étape par étape :
-
-1. Le client dont le forfait comprend la photo touche « Envoyer ma photo sur WhatsApp ». Sa commande apparaît dans **Administration > Studio**, et WhatsApp s'ouvre avec son numéro de commande.
-2. Ouvrez sa commande dans le Studio. Importez une couverture entière faite ailleurs, ou posez la photo détourée (PNG transparent) dans le modèle.
-3. Regardez l'aperçu, puis envoyez-le au client. Il accepte, ou demande une correction dans la limite de son forfait.
-4. Publiez la version acceptée. Le carton est à jour pour tous les invités.
-
-Le détail est dans [docs/studio-et-galerie.md](docs/studio-et-galerie.md).
+**La photo du client** ne passe pas par vous : il la choisit dans le formulaire, et le site compose la première page. Pour une demande particulière, un montage fait ailleurs s'importe dans **Administration > Studio**, puis s'envoie au client pour validation : voir [docs/studio-et-galerie.md](docs/studio-et-galerie.md).
 
 Au départ, personne n'a accès à cet écran, et aucune page ne donne ce droit : l'adresse e-mail n'est pas vérifiée à l'inscription, elle ne prouve donc pas qui a créé un compte. Créez votre compte sur le site, assurez-vous de pouvoir vous y connecter, puis posez le droit dans la base, en remplaçant `UUID` et l'adresse :
 
@@ -190,50 +184,53 @@ Le guide est dans [docs/outils-organisateur.md](docs/outils-organisateur.md).
 
 ## Organisation du code
 
-| Fichier                          | Contenu                                                      |
-| -------------------------------- | ------------------------------------------------------------ |
-| `src/index.tsx`                  | Point d'entrée, en-têtes de sécurité, pages d'erreur         |
-| `src/comptes.tsx`                | Inscription, connexion, mot de passe oublié                  |
-| `src/evenements.tsx`             | Espace de l'organisateur : cartons, invités, envois, entrée  |
-| `src/acces.ts`                   | Qui gère un carton, et le suivi de ce que chacun a fait      |
-| `src/auxiliaires.tsx`            | Les auxiliaires d'un carton et leur lien personnel           |
-| `src/public.tsx`                 | Pages vues par les invités : carton, réponse, agenda         |
-| `src/admin.tsx`                  | Administration : événements, comptes et réglages             |
-| `src/studio.tsx`                 | Studio : productions, montages et envoi au client            |
-| `src/versions.ts`                | Versions d'un carton : brouillon, validation, publication    |
-| `src/validation.tsx`             | Réponse du client à une version                              |
-| `src/galerie.tsx`                | Galerie photos du client                                     |
-| `src/bibliotheque.tsx`           | Fichiers du propriétaire du site                             |
-| `src/images.ts`                  | Reconnaît une image à son contenu                            |
-| `src/alertes.tsx`, `src/push.ts` | Notifications à chaque réponse                               |
-| `src/tables.tsx`                 | Plan de table                                                |
-| `src/style.ts`                   | Style d'un carton : tous les choix possibles                 |
-| `src/personnaliser.tsx`          | Page « Personnaliser » et son aperçu                         |
-| `src/doublons.ts`                | Refuse un second carton pour un même événement               |
-| `src/invites.ts`                 | Ajout, doublons, réponses et export des invités              |
-| `src/oauth.tsx`                  | Connexion des assistants                                     |
-| `src/mcp/`                       | Serveur MCP et ses outils                                    |
-| `src/assistants.tsx`             | Administration : assistants, accords et journal              |
-| `src/forfait.tsx`                | Forfait et paiement, côté client                             |
-| `src/forfaits.ts`                | Grille, droits et calcul du forfait                          |
-| `src/commandes.ts`               | Commandes, transactions, remboursements et historique        |
-| `src/saspay.ts`                  | Paiement en ligne et notifications SasPay                    |
-| `src/admin-commandes.tsx`        | Administration : commandes et tarifs                         |
-| `src/modele.ts`                  | Règles métier : formules, dates, fuseaux, numéros WhatsApp   |
-| `src/saisie.ts`                  | Lecture et contrôle des formulaires et des listes importées  |
-| `src/themes.ts`                  | Les 11 affiches et les 10 décors libres, avec leurs couleurs |
-| `src/affiches/`                  | Le dessin des 11 affiches, qui sont des cartons complets     |
-| `src/exemples.ts`                | Les 11 modèles de l'accueil, à recréer                       |
-| `src/ouvertures/`                | Les 11 ouvertures : ce que l'invité touche                   |
-| `src/vues/`                      | Écrans                                                       |
-| `public/`                        | Styles, polices, décors et scripts du navigateur             |
-| `migrations/`                    | Structure de la base                                         |
+| Fichier                          | Contenu                                                       |
+| -------------------------------- | ------------------------------------------------------------- |
+| `src/index.tsx`                  | Point d'entrée, en-têtes de sécurité, pages d'erreur          |
+| `src/comptes.tsx`                | Inscription, connexion, mot de passe oublié                   |
+| `src/evenements.tsx`             | Espace de l'organisateur : cartons, invités, envois, entrée   |
+| `src/acces.ts`                   | Qui gère un carton, et le suivi de ce que chacun a fait       |
+| `src/auxiliaires.tsx`            | Les auxiliaires d'un carton et leur lien personnel            |
+| `src/public.tsx`                 | Pages vues par les invités : carton, réponse, agenda          |
+| `src/admin.tsx`                  | Administration : événements, comptes et réglages              |
+| `src/studio.tsx`                 | Studio : productions, montages et envoi au client             |
+| `src/versions.ts`                | Versions d'un carton : brouillon, validation, publication     |
+| `src/validation.tsx`             | Réponse du client à une version                               |
+| `src/galerie.tsx`                | Galerie photos du client                                      |
+| `src/bibliotheque.tsx`           | Fichiers du propriétaire du site                              |
+| `src/images.ts`                  | Reconnaît une image à son contenu                             |
+| `src/alertes.tsx`, `src/push.ts` | Notifications à chaque réponse                                |
+| `src/tables.tsx`                 | Plan de table                                                 |
+| `src/style.ts`                   | Style d'un carton : tous les choix possibles                  |
+| `src/personnaliser.tsx`          | Page « Personnaliser » et son aperçu                          |
+| `src/doublons.ts`                | Refuse un second carton pour un même événement                |
+| `src/invites.ts`                 | Ajout, doublons, réponses et export des invités               |
+| `src/oauth.tsx`                  | Connexion des assistants                                      |
+| `src/mcp/`                       | Serveur MCP et ses outils                                     |
+| `src/assistants.tsx`             | Administration : assistants, accords et journal               |
+| `src/forfait.tsx`                | Forfait et paiement, côté client                              |
+| `src/forfaits.ts`                | Grille, droits et calcul du forfait                           |
+| `src/commandes.ts`               | Commandes, transactions, remboursements et historique         |
+| `src/saspay.ts`                  | Paiement en ligne et notifications SasPay                     |
+| `src/admin-commandes.tsx`        | Administration : commandes et tarifs                          |
+| `src/modele.ts`                  | Règles métier : formules, dates, fuseaux, numéros WhatsApp    |
+| `src/saisie.ts`                  | Lecture et contrôle des formulaires et des listes importées   |
+| `src/premiere/`                  | La première page : cinq mises en page, et une sans photo      |
+| `src/portrait.ts`                | La photo de la première page, et la personne détachée         |
+| `src/ecritures.ts`               | Les écritures au choix                                        |
+| `src/themes.ts`                  | Les premières pages, et les anciens décors avec leurs teintes |
+| `src/affiches/`                  | Le dessin des anciennes affiches, et la mesure des textes     |
+| `src/exemples.ts`                | Les quatre exemples de cartons de l'accueil                   |
+| `src/ouvertures/`                | Les 11 ouvertures : ce que l'invité touche                    |
+| `src/vues/`                      | Écrans                                                        |
+| `public/`                        | Styles, polices, décors et scripts du navigateur              |
+| `migrations/`                    | Structure de la base                                          |
 
 ## Ouvertures
 
 Chaque ouverture a deux fichiers dans `src/ouvertures/` : son dessin (`porte.tsx`) et son style, animations comprises (`porte.css`). Elles prennent leurs couleurs dans le décor du carton, et une page d'invité ne reçoit que le style de la sienne.
 
-Pour en ajouter une, créez ces deux fichiers et inscrivez-la dans `OUVERTURES` (`src/ouvertures/index.tsx`) : elle apparaît d'elle-même dans le formulaire. Pour la montrer sur l'accueil, donnez-la à un modèle de `src/exemples.ts`. Le dessin suit quelques règles :
+Pour en ajouter une, créez ces deux fichiers et inscrivez-la dans `OUVERTURES` (`src/ouvertures/index.tsx`) : elle apparaît d'elle-même dans le formulaire. Pour la montrer sur l'accueil, donnez-la à un exemple de `src/exemples.ts`. Le dessin suit quelques règles :
 
 - tout se mesure en `em` : 1 `em` vaut un dixième de la largeur du carton, sur un téléphone comme dans une vignette ;
 - `.depart` marque la place du carton dans l'objet, et `.sortie` reçoit sa copie. Celle-ci part de `translate(var(--dx), var(--dy)) scale(var(--k))` et finit sans transformation, à la place exacte du vrai carton ;
@@ -246,27 +243,35 @@ Tout le site partage le même habit sombre et menthe. `public/charte.css` contie
 
 - **Polices :** les titres sont en Afacad Flux, les chiffres en Lexend et les textes en Figtree. Pour changer celle des titres, remplacez les deux premiers `@font-face` de `public/charte.css` ; `size-adjust` y règle la hauteur des lettres sans toucher aux tailles.
 - **Mode clair ou sombre :** les couleurs sont des variables, définies deux fois : dans `:root` pour le mode sombre, dans `:root.mode-clair` pour le clair. Le bouton soleil ou lune de l'en-tête (`public/js/mode.js`) pose la classe `mode-clair` et retient le choix dans le navigateur. Sans choix, le site est sombre.
-- **Page des invités :** elle ne suit pas cette charte, mais les couleurs du décor choisi (`public/carton.css`).
+- **Page des invités :** elle ne suit pas cette charte, mais les couleurs du carton (`public/carton.css`).
 
 ## Page d'accueil
 
-- **Modèles à recréer :** ils sont dans `src/exemples.ts`. « Recréer » ouvre le formulaire avec l'affiche, l'ouverture, la phrase, le thème et le programme du modèle ; le client n'a plus qu'à écrire ses noms, sa date et son lieu. Un visiteur sans compte en crée un d'abord, puis retrouve son modèle.
+- **Exemples de cartons :** quatre cartons entiers, dans `src/exemples.ts`, à l'adresse `/exemples/CLÉ`. Ils se regardent, ils ne se recopient pas : le bouton mène à la création d'un carton, avec sa propre photo. Les noms, les dates et les lieux sont imaginaires, et l'accueil le dit.
 - **Exemple de vidéo :** c'est une animation dessinée par le navigateur (`src/vues/film.tsx`, `public/js/film.js`). Pour montrer un vrai film, remplacez `.scene` par une balise `<video>`.
 - **Témoignages :** ce sont des textes d'exemple, signalés comme tels sur la page. Remplacez-les dans `TEMOIGNAGES` (`src/vues/accueil.tsx`) par de vrais avis, avec l'accord de leurs auteurs, puis retirez la mention « Exemple ».
 
-## Affiches
+## Première page
 
-Une affiche est un carton complet : titre, noms, date, lieu, programme, thème et marque du site. C'est un dessin SVG de 1080 × 1920, fait par le serveur avec les textes du client. Chacune a son fichier dans `src/affiches/`, et `src/affiches/pieces.tsx` contient ce qu'elles partagent.
+C'est un dessin SVG de 1080 × 1920, fait par le serveur : la photo, le nom et l'essentiel. Le programme, le thème, le plan et la réponse viennent après, dans la page.
 
-- **Images :** `public/affiches/` contient les fonds, sans aucun texte. Les gros titres, comme « Save the date », sont des tracés.
-- **Textes :** `src/affiches/texte.ts` mesure chaque ligne, puis la réduit ou la coupe pour qu'elle tienne. Les largeurs des lettres sont dans `src/affiches/chasses.ts`.
-- **Photo :** une silhouette tient la place de la personne tant que la photo du client n'est pas posée. Sa place est `personne`, dans `AFFICHES` (`src/themes.ts`).
-- **Exemples :** les noms, dates et lieux montrés sur l'accueil sont imaginaires. Ils sont dans `src/exemples.ts`, et les photos des exemples dans `outils/affiches/cartons`.
+- **Mises en page :** cinq avec une photo, dans `src/premiere/index.tsx`, et une sans photo, qui montre les initiales. Leurs noms et leurs conseils sont dans `PREMIERES` (`src/themes.ts`).
+- **Photo :** le navigateur la réduit (`public/js/portrait.js`), puis Cloudflare Images détache la personne du fond (`src/portrait.ts`). C'est gratuit jusqu'à 5 000 photos par mois ; au-delà, ou si la personne n'est pas reconnue, la photo s'affiche entière. Rien n'est jamais facturé.
+- **Placement :** `src/premiere/cadrage.ts` trouve la tête et place la personne. Le client peut la déplacer et l'agrandir.
+- **Textes :** `src/affiches/texte.ts` mesure chaque ligne, puis la réduit pour qu'elle tienne. Les largeurs des lettres sont dans `src/affiches/chasses.ts` : une nouvelle police doit y être inscrite.
+- **Forfait gratuit :** le client voit sa photo dans l'aperçu, ses invités voient la page sans photo jusqu'au paiement.
+- **Anciens décors :** les affiches et les décors d'avant ne se choisissent plus. Leur dessin reste dans `src/affiches/` et `public/decors/` pour les cartons déjà créés avec eux. Ne les supprimez pas.
 
-Après une modification d'affiche ou d'exemple, refaites les images de l'accueil. Il faut Node 22.18 ou plus, Playwright avec Chromium, et Python avec Pillow 11.3 ou plus :
+Pour changer la photo d'un exemple, préparez-la avec sa découpe, puis recopiez dans `src/exemples.ts` le cadrage affiché :
 
 ```bash
-node outils/modeles.mjs
+node outils/premieres.mjs eden photo.jpg photo-detouree.png
+```
+
+Après une modification d'une première page ou d'un exemple, refaites les images de l'accueil. Il faut Node 22.18 ou plus, Playwright avec Chromium, et Python avec Pillow 11.3 ou plus :
+
+```bash
+node outils/exemples.mjs
 ```
 
 ```bash
@@ -275,23 +280,13 @@ node outils/bandes.mjs
 
 ## Carrousel et autres images
 
-Le carrousel en haut de l'accueil montre deux lignes, une par thème : mariages et anniversaires. La troisième, « autres », ne sert plus qu'aux petites vignettes des boutons. Elles mêlent les onze affiches et les visuels de `outils/affiches`. Pour ajouter, déplacer ou retirer un visuel :
+Le carrousel en haut de l'accueil montre deux lignes, une par thème : mariages et anniversaires. Une troisième image, `vignettes`, sert aux boutons des fêtes. Elles mêlent les exemples et les visuels de `outils/affiches`. Pour ajouter, déplacer ou retirer un visuel :
 
 1. Enregistrez-le dans `outils/affiches`, en WebP, haut de 400 px. Effacez d'abord les numéros de téléphone et les adresses privées, car ce dossier et le site sont publics.
 2. Écrivez son nom, sans `.webp`, à la place voulue dans la bonne ligne de `BANDES` (`outils/bandes.mjs`).
 3. Relancez `node outils/bandes.mjs`.
 
 Chaque ligne est une seule image, à la taille exacte des cadres : un visiteur en télécharge environ 150 Kio en tout. La version `.webp`, plus légère, ne sert qu'aux navigateurs anciens qui ne lisent pas l'AVIF.
-
-Les dix décors libres, pour un carton sans affiche, sont dessinés par un script :
-
-```bash
-node outils/decors.cjs            # tous
-```
-
-```bash
-node outils/decors.cjs roses deco # quelques styles seulement
-```
 
 L'image montrée quand on partage la page d'accueil est une photo de cette page. Pour la refaire, lancez le site, puis :
 
@@ -301,4 +296,4 @@ node outils/partage.cjs http://localhost:5173/
 
 ## Licences des polices
 
-Les polices sont sous licence SIL Open Font License 1.1 : voir `public/polices/LICENCES.txt`. Celles des affiches sont réduites aux lettres du français.
+Les polices sont sous licence SIL Open Font License 1.1 : voir `public/polices/LICENCES.txt`. Certaines sont réduites aux lettres du français.

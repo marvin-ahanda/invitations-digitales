@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { assainir, OUTILS } from "../src/mcp/actions.ts";
 import documentation from "../docs/assistants-ia.md?raw";
 import { fournisseurDe } from "../src/oauth.tsx";
-import { png } from "./images.ts";
+import { png, webp } from "./images.ts";
 import {
 	accorder,
 	carton,
@@ -601,6 +601,45 @@ describe("Cartons, couvertures et galeries", () => {
 		expect((await outil(claude, "get_invitation", { order: ct })).d.content.title).toBe(
 			"Aïcha & Samuel",
 		);
+	});
+	it("garde la photo du client quand ses textes ou sa première page changent", async () => {
+		const n = await organisateur(),
+			envoi = await n.envoyer("/evenements/portrait", {
+				image: new File([webp(900, 1200)], "photo.webp"),
+				nom: "photo",
+			}),
+			portrait_id = envoi.headers.get("X-Fichier")!,
+			cadrage = JSON.stringify({
+				l: 900,
+				h: 1200,
+				p: [200, 100, 700, 1200],
+				t: [450, 200],
+				v: [0, 100, 200, 300],
+				c: ["#102030", "#112131", "#122232", "#132333", "#142434"],
+				b: "#405060",
+				d: [0, 0, 1],
+			}),
+			c = await creer(n, { portrait_id, cadrage }),
+			num = `CT-${(await dossier(c)).commande.id}`;
+		const r = await outil(claude, "update_invitation", {
+			order: num,
+			title: "Rose",
+			template: "photo-nom",
+		});
+		expect(r.d.changed).toHaveLength(2);
+		const p = await outil(claude, "preview_invitation", { order: num });
+		expect(await admin.lire(p.d.preview)).toContain(portrait_id);
+		expect(await evenement(c)).toMatchObject({ portrait_id, modele: "photo-noces" });
+	});
+	it("ne propose plus ni les anciens modèles, ni l'inscription libre", async () => {
+		const { d } = await outil(claude, "list_invitation_options"),
+			pages = (d.templates as Array<{ id: string }>).map((x) => x.id);
+		expect(pages.length).toBeGreaterThan(3);
+		expect(pages.filter((x) => !x.startsWith("photo-"))).toEqual([]);
+		expect(JSON.stringify(OUTILS.map((o) => o.nom))).not.toContain("registration");
+		expect(
+			(await outil(claude, "update_invitation", { order: ct, template: "affiche-ocre" })).refus,
+		).toContain("ne se propose plus");
 	});
 	it("applique les contrôles du formulaire", async () => {
 		for (const faux of [

@@ -311,6 +311,9 @@ fieldset > p:not(.erreur-champ) {
 	font-size: 15.5px;
 	line-height: 1.45;
 }
+fieldset > .pile + p:not(.erreur-champ) {
+	margin: 16px 0 0;
+}
 .grille {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -397,83 +400,155 @@ p + .choix {
 	content: "Replier";
 	font-size: 14px;
 }
-.libres {
-	margin-top: 24px;
-	padding-top: 14px;
-	border-top: 1px solid var(--filet);
+/* La photo d'abord : tout le carton part d'elle. */
+.choix-photo .depot {
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: 18px;
+	min-height: 124px;
+	margin-top: 18px;
+	border: 2px dashed var(--trait);
 }
-.libres summary {
-	padding: 6px 0;
-	color: var(--gris);
-	font-size: 15px;
-	cursor: pointer;
+.choix-photo .depot svg {
+	width: 58px;
+	padding: 14px;
+	border-radius: 50%;
+	background: var(--menthe);
+	color: var(--sur-menthe);
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.7;
+	stroke-linejoin: round;
 }
-.libres summary:hover {
-	color: var(--craie);
+.choix-photo .depot b {
+	font-size: 19px;
+	font-weight: 700;
 }
-.libres .modeles {
-	margin-top: 14px;
+.choix-photo .depot small {
+	display: block;
+	margin-top: 3px;
 }
-.modeles {
+.choix-photo[data-posee] .depot {
+	min-height: 0;
+	padding: 12px 18px;
+	border: 1px dashed var(--bord-fort);
+}
+.choix-photo[data-posee] .depot svg {
+	width: 40px;
+	padding: 9px;
+}
+.choix-photo[data-posee] .depot b {
+	font-size: 16px;
+}
+.choix-photo[data-posee] .depot small {
+	display: none;
+}
+.choix-photo[data-occupe] .depot {
+	opacity: 0.55;
+	pointer-events: none;
+}
+.etat-photo {
+	margin-top: 12px;
+}
+.etat-photo:empty {
+	display: none;
+}
+.choix-photo[data-occupe] .etat-photo::before {
+	content: "";
+	display: inline-block;
+	width: 15px;
+	height: 15px;
+	margin-right: 9px;
+	border: 2px solid var(--bord-fort);
+	border-top-color: var(--trait);
+	border-radius: 50%;
+	vertical-align: -2px;
+	animation: tourner 0.8s linear infinite;
+}
+@keyframes tourner {
+	to {
+		transform: rotate(1turn);
+	}
+}
+.placer {
+	display: none;
+	gap: 4px;
+	margin-top: 16px;
+}
+.choix-photo[data-posee] .placer {
 	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 1fr));
-	gap: 18px 14px;
 }
-.modeles label {
-	position: relative;
-	display: block;
-	font-size: 14px;
-	line-height: 1.3;
-	cursor: pointer;
+.placer .reglage {
+	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+	font-size: 15px;
+	font-weight: 400;
 }
-.modeles img {
-	display: block;
-	width: 100%;
-	height: auto;
-	aspect-ratio: 9/16;
-	object-fit: cover;
-	object-position: 0 0;
-	border-radius: 9px;
-	box-shadow: 0 0 0 1px var(--filet-fort);
-	transition: transform 0.25s;
-}
-.modeles span {
-	display: block;
+.placer .actions {
 	margin-top: 8px;
 }
-.modeles label:hover img {
-	transform: translateY(-3px);
+.conseil-photo {
+	margin-top: 16px;
 }
-.modeles input {
+/* La même photo, présentée de cinq façons */
+.pages-photo {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 20px 14px;
+	margin-top: 18px;
+}
+.pages-photo label {
+	position: relative;
+	display: grid;
+	align-content: start;
+	gap: 3px;
+	font-weight: 400;
+	cursor: pointer;
+}
+.pages-photo input {
 	position: absolute;
 	z-index: 1;
-	opacity: 0;
 	inset: 0;
 	width: 100%;
 	height: 100%;
 	margin: 0;
+	opacity: 0;
 	cursor: pointer;
 }
-.modeles :checked ~ span {
-	color: var(--vert);
+.pages-photo b {
+	margin-top: 8px;
+	font-size: 15px;
+	font-weight: 600;
 }
-.modeles :checked + img,
-.modeles :checked + picture img {
+.pages-photo small {
+	font-size: 13px;
+	line-height: 1.35;
+}
+.vignette {
+	display: block;
+	aspect-ratio: 9/16;
+	overflow: hidden;
+	border-radius: 11px;
+	background: var(--creux);
+	box-shadow: 0 0 0 1px var(--filet-fort);
+	transition: transform 0.25s;
+}
+.pages-photo label:hover .vignette {
+	transform: translateY(-3px);
+}
+.pages-photo :checked + .vignette {
 	outline: 3px solid var(--trait);
 	outline-offset: 2px;
 }
-.modeles :focus-visible + img,
-.modeles :focus-visible + picture img {
+.pages-photo :checked ~ b {
+	color: var(--vert);
+}
+.pages-photo :focus-visible + .vignette {
 	outline: 3px solid var(--craie);
 	outline-offset: 4px;
 }
-/* Seules les affiches ont une place pour une photo. */
-#editeur:not(:has(.affiches :checked)) .ajout-photo,
-#editeur:has(.affiches :checked) .suite-decor {
+/* Sans silhouette, rien ne peut passer derrière la personne. */
+[data-entiere] label:not([data-actuelle], :has([value="photo-paraphe"])) {
 	display: none;
-}
-.ajout-photo .bouton {
-	margin-top: 16px;
 }
 .ouvertures {
 	display: grid;
@@ -695,27 +770,45 @@ main :is(.cartons, .confie) div > h2:not(.titre) {
 	letter-spacing: -0.05em;
 	text-transform: none;
 }
-.etiquette-etat {
-	padding: 3px 11px 4px;
-	border: 1px solid var(--bord-fort);
-	border-radius: 99px;
-	color: var(--gris);
-	font-size: 13px;
-	font-weight: 500;
-	line-height: 1.3;
-}
-.etiquette-etat.oui {
-	border-color: var(--bord-reussite);
-	background: var(--reussite);
-	color: var(--sur-reussite);
-}
 
-/* L'option photo : le bouton posé sur la silhouette, puis la fenêtre de paiement */
-.carton-photo {
-	position: relative;
+/* La photo du client : le bouton posé sur le carton qui l'attend, son rappel, puis la fenêtre de paiement */
+.photo-attend,
+.photo-bientot {
+	display: grid;
+	grid-template-columns: 78px minmax(0, 1fr);
+	align-items: center;
+	gap: 16px;
+	padding: 14px;
+	border: 1px solid var(--bord-reussite);
+	border-radius: 18px;
+	background: var(--reussite);
+	color: var(--craie);
+	font-size: 15px;
+	line-height: 1.4;
+	text-decoration: none;
+}
+.photo-attend .carte,
+.photo-bientot .carte {
+	margin: 0;
+	border-radius: 9px;
+	box-shadow: none;
+}
+.photo-attend > span {
+	display: grid;
+	justify-items: start;
+	gap: 5px;
+}
+.photo-attend b {
+	font-size: 16px;
+	font-weight: 700;
+}
+.photo-attend .bouton {
+	margin-top: 5px;
 }
 .ma-photo {
 	position: absolute;
+	top: 64%;
+	left: 50%;
 	display: flex;
 	align-items: center;
 	gap: 7px;
@@ -1357,12 +1450,31 @@ h1 + p {
 	align-items: center;
 	gap: 14px;
 }
+/* Un trait fin et une grosse pastille, facile à prendre du pouce. */
 .reglage input {
-	min-height: 32px;
+	min-height: 40px;
 	padding: 0;
 	border: 0;
-	background: none;
-	accent-color: var(--menthe);
+	background: linear-gradient(var(--filet-fort) 0 0) center / 100% 4px no-repeat;
+	appearance: none;
+	cursor: pointer;
+}
+.reglage input::-webkit-slider-thumb {
+	width: 26px;
+	height: 26px;
+	border: 3px solid var(--panneau-plein);
+	border-radius: 50%;
+	background: var(--trait);
+	box-shadow: 0 1px 5px rgb(0 0 0 / 0.4);
+	appearance: none;
+}
+.reglage input::-moz-range-thumb {
+	width: 20px;
+	height: 20px;
+	border: 3px solid var(--panneau-plein);
+	border-radius: 50%;
+	background: var(--trait);
+	box-shadow: 0 1px 5px rgb(0 0 0 / 0.4);
 }
 [data-retirer] {
 	justify-self: start;
@@ -1396,71 +1508,6 @@ h1 + p {
 .fiche dd {
 	white-space: pre-line;
 	overflow-wrap: anywhere;
-}
-
-/* Photos et vidéos pour créer le carton */
-.envoi {
-	max-width: 1040px;
-	display: grid;
-	grid-template-columns: minmax(0, 0.4fr) minmax(0, 1fr);
-	gap: clamp(24px, 5vw, 64px);
-	align-items: start;
-}
-.envoi > div {
-	display: grid;
-	gap: 22px;
-}
-.envoi ol {
-	display: grid;
-	gap: 14px;
-	counter-reset: etape;
-}
-.envoi ol li {
-	position: relative;
-	padding: 3px 0 0 44px;
-	counter-increment: etape;
-}
-.envoi ol li::before {
-	content: counter(etape);
-	position: absolute;
-	top: 0;
-	left: 0;
-	display: grid;
-	place-items: center;
-	width: 30px;
-	height: 30px;
-	border: 1px solid var(--bord-reussite);
-	border-radius: 50%;
-	background: var(--reussite);
-	color: var(--sur-reussite);
-	font: 500 13px/1 var(--chasse);
-}
-/* La suite du formulaire pour une affiche : la photo et son avancement */
-.envoi.photo {
-	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
-}
-.photo .avant-apres {
-	padding-bottom: 34px;
-}
-.photo .avant-apres figure:only-child {
-	grid-column: 1/-1;
-	width: min(100%, 300px);
-	margin: auto;
-	transform: none;
-}
-.photo .carte {
-	margin: 0;
-}
-.photo .option {
-	margin-bottom: -10px;
-}
-.photo ol .fait::before {
-	content: "✓";
-	background: var(--menthe);
-	color: var(--sur-menthe);
-}
-.photo ol [aria-current] {
-	font-weight: 600;
 }
 
 /* Ma galerie photos : quatre places, toujours visibles */
@@ -1789,9 +1836,7 @@ h1 + p {
 .atelier h1 + p {
 	margin-top: 12px;
 }
-.atelier h1 + p .statut {
-	display: inline-block;
-	margin-left: 6px;
+.atelier h1 + p .etiquette-etat {
 	white-space: nowrap;
 }
 /* Le bouton ouvre le choix du fichier : le champ lui-même reste caché, mais accessible au clavier. */
@@ -2253,6 +2298,8 @@ details.panneau > summary + * {
 }
 .etiquette-etat {
 	display: inline-block;
+	justify-self: end;
+	width: fit-content;
 	margin-left: 6px;
 	padding: 3px 11px 4px;
 	border: 1px solid var(--bord-attente);
@@ -2268,7 +2315,7 @@ details.panneau > summary + * {
 	background: var(--reussite);
 	color: var(--sur-reussite);
 }
-.attente {
+p.attente {
 	width: 100%;
 	padding: 12px 16px;
 	border: 1px solid var(--bord-attente);
@@ -2402,12 +2449,14 @@ details.panneau > summary + * {
 	.bandes p {
 		animation: none;
 	}
-	:is(.bouton, .cartons a, .modeles img, .ma-photo) {
+	:is(.bouton, .cartons a, .vignette, .ma-photo) {
 		transition: none;
+	}
+	.etat-photo::before {
+		animation: none;
 	}
 }
 @media (max-width: 1000px) {
-	.modeles,
 	.ouvertures {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
@@ -2474,10 +2523,24 @@ details.panneau > summary + * {
 	#apercu {
 		width: min(250px, 70vw);
 	}
-	.modeles,
 	.ouvertures {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 18px 12px;
+	}
+	/* Les cinq pages glissent sous le doigt, assez grandes pour se lire. */
+	.pages-photo {
+		grid-auto-flow: column;
+		grid-auto-columns: 148px;
+		grid-template-columns: none;
+		margin-inline: -28px;
+		padding: 5px 28px 8px;
+		overflow-x: auto;
+		scroll-snap-type: x proximity;
+		scroll-padding: 28px;
+		scrollbar-width: none;
+	}
+	.pages-photo label {
+		scroll-snap-align: start;
 	}
 	.evenement aside {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2486,10 +2549,13 @@ details.panneau > summary + * {
 		padding-inline: 12px;
 		font-size: 15px;
 	}
-	.evenement aside .carton-photo {
+	.evenement aside > .carte {
 		grid-column: 1/-1;
 		width: min(230px, 66vw);
 		margin-inline: auto;
+	}
+	.photo-attend {
+		grid-column: 1/-1;
 	}
 	/* Le carton reste sous les yeux pendant les réglages. */
 	.pose aside {
@@ -2519,44 +2585,6 @@ details.panneau > summary + * {
 		background: var(--barre);
 		-webkit-backdrop-filter: blur(14px);
 		backdrop-filter: blur(14px);
-	}
-	/* Le carton en vignette à côté du titre, puis le texte sur toute la largeur. */
-	.envoi {
-		grid-template-columns: 84px minmax(0, 1fr);
-		gap: 20px 16px;
-	}
-	.envoi .carte {
-		margin: 0;
-		border-radius: 8px;
-	}
-	.envoi > div {
-		display: contents;
-	}
-	.envoi h1 {
-		align-self: center;
-	}
-	.envoi > div > :not(h1) {
-		grid-column: 1/-1;
-	}
-	.envoi.photo {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.envoi.photo > div {
-		display: grid;
-	}
-	.envoi.photo .avant-apres {
-		gap: 0;
-		width: min(86%, 300px);
-		margin-inline: auto;
-	}
-	.envoi.photo .avant-apres figure:not(:only-child) {
-		grid-column: auto;
-	}
-	.photo .avant-apres figure:only-child {
-		width: 190px;
-	}
-	.photo .carte {
-		border-radius: 12px;
 	}
 	/* Au téléphone, la fenêtre monte du bas de l'écran. */
 	.offre {
@@ -2682,8 +2710,10 @@ details.panneau > summary + * {
 		width: 30px;
 		padding: 5px;
 	}
-	.modeles {
-		gap: 18px 14px;
+	.pages-photo {
+		margin-inline: -16px;
+		padding-inline: 16px;
+		scroll-padding: 16px;
 	}
 }
 
@@ -3357,7 +3387,7 @@ details.panneau > summary + * {
 	border-radius: 14px;
 	background: var(--creux);
 }
-#style:has([value="libre"][name="palette"]:checked) .mes-couleurs {
+:is(#style, #editeur):has([value="libre"][name="palette"]:checked) .mes-couleurs {
 	display: flex;
 }
 .mes-couleurs label {

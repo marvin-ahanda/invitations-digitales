@@ -46,7 +46,6 @@ export interface Evenement {
 	age: number;
 	contact: string;
 	limite_reponse: string;
-	inscription_libre: number;
 	indicatif: string;
 	message_envoi: string;
 	programme: string;
@@ -67,6 +66,10 @@ export interface Evenement {
 	/** Une image complète à la place de la première page, et sa taille (« 1080x1920 »). */
 	couverture_id: string | null;
 	couverture_taille: string;
+	/** La photo choisie par le client pour la première page, sa silhouette, et où est la personne (src/premiere/cadrage.ts). */
+	portrait_id: string | null;
+	silhouette_id: string | null;
+	cadrage: string;
 	/** D'où viennent les images d'une version qui n'est pas publique. Sinon, l'adresse du carton. */
 	images?: string;
 	/** 1 : chaque invité présent lit sa table sur son carton. */
@@ -96,11 +99,14 @@ export const SAISIS = [
 	"age",
 	"contact",
 	"limite_reponse",
-	"inscription_libre",
 	"indicatif",
 	"message_envoi",
 	"programme",
 ] as const;
+/** La photo de la première page, dans les mêmes tables. */
+/** L'adresse des images d'un carton pour qui le prépare, même avant que ses invités puissent les voir. */
+export const MES_IMAGES = "/evenements/images";
+export const PORTRAIT = ["portrait_id", "silhouette_id", "cadrage"] as const;
 
 export interface Invite {
 	id: number;
@@ -108,7 +114,10 @@ export interface Invite {
 	jeton: string;
 	nom: string;
 	telephone: string;
+	/** Personnes prévues sur son carton. Aucune s'il s'est inscrit seul pour dire qu'il ne viendra pas. */
 	places: number;
+	/** 1 : inscrit par lui-même avec le lien commun. Il peut changer le nombre de personnes qu'il a annoncé. */
+	libre: number;
 	numero_table: string;
 	cherche: string;
 	reponse: "attente" | "oui" | "non";
@@ -120,6 +129,8 @@ export interface Invite {
 	repondu_le: number | null;
 	arrive_le: number | null;
 }
+/** Personnes qu'un invité inscrit par le lien commun peut annoncer. */
+export const INVITES_LIBRES = 10;
 
 /** Ce que montrent les listes d'invités. */
 export type Ligne = Omit<Invite, "evenement_id" | "cherche" | "repondu_le" | "arrive_le">;
@@ -284,6 +295,23 @@ export function heureLongue(heure: string): string {
 }
 
 /** Pour chercher sans tenir compte des accents ni des majuscules (SQLite ne sait pas le faire). */
+/** Où Google Maps doit chercher : le point du lien donné par l'organisateur, sinon le lieu et son adresse. */
+export function lieuCarte(e: Pick<Evenement, "lieu" | "adresse" | "lien_carte">) {
+	const lien = URL.canParse(e.lien_carte) ? new URL(e.lien_carte) : null,
+		point = /[@/](-?\d+\.\d+),(-?\d+\.\d+)/.exec(lien?.pathname ?? ""),
+		ou =
+			lien?.searchParams.get("query") ||
+			lien?.searchParams.get("q") ||
+			(point ? `${point[1]},${point[2]}` : [e.lieu, e.adresse].filter(Boolean).join(", "));
+	return {
+		/** La carte à montrer dans la page. */
+		image: `https://www.google.com/maps?${new URLSearchParams({ q: ou, hl: "fr", z: "15", output: "embed" }).toString()}`,
+		itineraire:
+			e.lien_carte ||
+			`https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: ou }).toString()}`,
+	};
+}
+
 export const sansAccents = (s: string) =>
 	s.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase();
 
@@ -303,6 +331,8 @@ export function ton(e: Evenement): string {
 	const nom = sansAccents(e.nom_type);
 	return DEUIL.test(nom) ? "hommage" : UNION.test(nom) ? "mariage" : e.type;
 }
+/** Ni « avec joie » ni « hélas » : un hommage ou un événement professionnel. */
+export const sobre = (e: Evenement) => ton(e) === "hommage" || e.type === "professionnel";
 
 export const programme = (e: Pick<Evenement, "programme">) =>
 	JSON.parse(e.programme) as Array<Etape>;
@@ -366,18 +396,6 @@ const rappel = (e: Evenement, commande: string) => [
 	e.lieu,
 	`Référence : ${e.code}`,
 ];
-/** Message du client pour le montage de son carton. modele : nom de l'affiche, vide pour un décor libre. */
-export const messagePhoto = (e: Evenement, commande: string, modele: string, photos: number) =>
-	[
-		etatPhoto(e) === "a_replacer"
-			? "Bonjour, j'ai changé de modèle. Pouvez-vous replacer ma photo sur mon carton d'invitation ?"
-			: e.calque_id
-				? "Bonjour, je vous écris au sujet du montage de mon carton d'invitation :"
-				: `Bonjour, je vous envoie ${photos > 1 ? `mes photos (${photos} au maximum)` : "ma photo"} pour mon carton d'invitation :`,
-		"",
-		...rappel(e, commande),
-		...(modele ? [`Modèle : ${modele}`] : []),
-	].join("\n");
 /** Message du client au sujet de sa commande : la première ligne change, le rappel reste. */
 export const messageCommande = (e: Evenement, commande: string, debutMessage: string) =>
 	[`Bonjour, ${debutMessage}`, "", ...rappel(e, commande)].join("\n");
@@ -429,7 +447,7 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		code: "",
 		type: "mariage",
 		nom_type: "",
-		modele: "affiche-ocre",
+		modele: "photo-nom",
 		ouverture: "porte",
 		surtitre: "",
 		titre: "Vos noms",
@@ -448,6 +466,9 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		calque_id: null,
 		couverture_id: null,
 		couverture_taille: "",
+		portrait_id: null,
+		silhouette_id: null,
+		cadrage: "",
 		tables_visibles: 1,
 		style: "",
 		photo_modele: "",
@@ -457,7 +478,6 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		galerie_active: 0,
 		contact: "",
 		limite_reponse: "",
-		inscription_libre: 0,
 		indicatif: "237",
 		message_envoi: MESSAGE_ENVOI,
 		programme: "[]",

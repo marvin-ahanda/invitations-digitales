@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
+import { EXEMPLES } from "../src/exemples.ts";
 import { couleursScene } from "../src/ouvertures/couleurs.ts";
 import { CLES, lireOuverture } from "../src/ouvertures/index.tsx";
 import { initiales } from "../src/ouvertures/sigle.tsx";
@@ -111,10 +112,12 @@ describe("choix de l'ouverture dans le formulaire", () => {
 });
 
 describe("ouvertures sur l'accueil", () => {
-	it("montre les onze, chacune avec son carton d'exemple", async () => {
-		const page = await new Navigateur().lire("/");
-		expect(scenes(page).toSorted()).toEqual(CLES.toSorted());
-		expect(page.match(/<template>/g)).toHaveLength(11);
+	it("montre celle de chaque carton d'exemple, toutes différentes", async () => {
+		const page = await new Navigateur().lire("/"),
+			montrees = Object.values(EXEMPLES).map((x) => x.e.ouverture);
+		expect(scenes(page)).toEqual(montrees);
+		expect(new Set(montrees).size).toBe(montrees.length);
+		expect(page.match(/<template>/g)).toHaveLength(montrees.length);
 		expect(reperes(page)).toHaveLength(new Set(reperes(page)).size);
 	});
 	it("partage leurs styles dans un seul fichier", async () => {
@@ -137,7 +140,7 @@ describe("couleurs des ouvertures", () => {
 	it("sont toutes connues des styles, sans color-mix(), que les téléphones de 2022 ignorent", async () => {
 		const n = new Navigateur(),
 			css = await n.lire("/ouvertures.css"),
-			page = (await n.lire("/")) + (await recevoir({})).page;
+			page = (await (await organisateur()).lire("/evenements/nouveau")) + (await recevoir({})).page;
 		expect(css).not.toContain("color-mix");
 		// Celles-ci sont posées par public/js/ouverture.js au moment d'ouvrir.
 		const connues = new Set(["--k", "--dx", "--dy", "--cache"]);

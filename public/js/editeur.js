@@ -1,63 +1,201 @@
 import { ouvrir } from "./ouverture.js";
+import { installerPhoto } from "./photo.js";
 import { attendre, jouer, monter } from "./vitrine.js";
 
 const form = document.getElementById("editeur"),
 	apercu = document.getElementById("apercu"),
 	vitrines = [...form.querySelectorAll(".vitrine")];
 const carte = () => apercu.querySelector(".carte"),
-	scene = () => apercu.querySelector("template").content.firstElementChild;
+	scene = () => apercu.querySelector("template").content.firstElementChild,
+	valeur = (nom) => form.elements[nom]?.value ?? "";
 
-// Aperçu : le serveur rend le même carton et la même scène que ceux des invités.
-let requete,
-	aJour = Promise.resolve(),
-	montree = form.elements.ouverture.value;
-async function actualiser() {
-	requete?.abort();
-	const { signal } = (requete = new AbortController());
-	await attendre(200);
-	if (signal.aborted) {
+/** Le carton que dessine le serveur, le même que celui des invités. change : des champs à lire autrement. */
+async function dessiner(signal, adresse = "", change = {}) {
+	const champs = new URLSearchParams(new FormData(form));
+	for (const [nom, v] of Object.entries(change)) {
+		champs.set(nom, v);
+	}
+	const r = await fetch(`/evenements/apercu${adresse}`, { method: "POST", body: champs, signal });
+	return r.ok && !r.redirected ? photo.localiser(await r.text()) : null;
+}
+/** Ne garde que la dernière demande, une fois le client un instant immobile. */
+function dernier(delai, faire) {
+	let requete;
+	return async () => {
+		requete?.abort();
+		const { signal } = (requete = new AbortController());
+		await attendre(delai);
+		if (signal.aborted) {
+			return;
+		}
+		try {
+			await faire(signal);
+		} catch (error) {
+			if (error.name !== "AbortError") {
+				console.error(error);
+			}
+		}
+	};
+}
+
+let aJour = Promise.resolve(),
+	montree = valeur("ouverture"),
+	dessinees = "";
+const actualiser = dernier(200, async (signal) => {
+	const html = await dessiner(signal);
+	if (html) {
+		apercu.innerHTML = html;
+		habiller();
+		presenter();
+	}
+});
+// Les cinq premières pages, avec la photo et les mots du client. Elles ne changent qu'avec ce qui s'y lit.
+const pages = form.querySelector(".choix-page"),
+	LUS =
+		"type nom_type titre age surtitre phrase date heure lieu palette ecriture couleur_fond couleur_encre couleur_accent portrait_id cadrage".split(
+			" ",
+		);
+const actualiserPages = dernier(700, async (signal) => {
+	const etat = LUS.map(valeur).join("\n");
+	if (!pages || pages.hidden || etat === dessinees) {
 		return;
 	}
-	try {
-		const r = await fetch("/evenements/apercu", {
-			method: "POST",
-			body: new URLSearchParams(new FormData(form)),
-			signal,
-		});
-		if (r.ok && !r.redirected) {
-			apercu.innerHTML = await r.text();
-			habiller();
-			presenter();
+	const html = await dessiner(signal, "?pages");
+	if (html) {
+		dessinees = etat;
+		const cadre = document.createElement("template");
+		cadre.innerHTML = html;
+		const cartes = [...cadre.content.children];
+		for (const [n, v] of pages.querySelectorAll("label:not([data-actuelle]) .vignette").entries()) {
+			v.replaceChildren(cartes[n]);
 		}
-	} catch (error) {
-		if (error.name !== "AbortError") {
-			console.error(error);
+	}
+});
+const rafraichir = () => {
+	aJour = actualiser();
+	void actualiserPages();
+};
+
+/** Ce qui suit la fête tant que le client ne l'a pas choisi lui-même. Un carton déjà enregistré garde tout. */
+const SUIVENT = ["modele", "ouverture", "palette", "ecriture"],
+	choisis = new Set("neuf" in form.dataset ? [] : SUIVENT),
+	conseils = JSON.parse(form.dataset.conseils);
+let teintes = null;
+/** Le nom de ce qui est choisi, au-dessus de la liste repliée. */
+function nommer(nom) {
+	const lieu = form.querySelector(`[data-choisi=${nom}]`),
+		champ = form.querySelector(`[name=${nom}]:checked`);
+	if (lieu && champ) {
+		const label = nom === "ouverture" ? champ.labels[0] : champ.closest("label");
+		lieu.textContent = (label.querySelector("b") ?? label.lastChild).textContent.trim();
+	}
+}
+/** Une palette remplit les trois couleurs libres : « Mes couleurs » part de la dernière regardée. */
+function remplir(couleurs) {
+	for (const [n, nom] of ["couleur_fond", "couleur_encre", "couleur_accent"].entries()) {
+		form.elements[nom].value = couleurs[n];
+	}
+}
+function choisir(nom, v) {
+	form.elements[nom].value = v;
+	if (nom === "palette") {
+		const couleurs =
+			teintes?.[v] ?? form.querySelector("[name=palette]:checked")?.dataset.teintes?.split(",");
+		if (couleurs) {
+			remplir(couleurs);
+		}
+	}
+	nommer(nom);
+}
+function conseiller() {
+	const type = valeur("type"),
+		c = conseils[type],
+		voulus = {
+			// Sans silhouette, une seule page convient : celle où aucun texte ne passe derrière la personne.
+			modele: `photo-${photo.entiere() ? "paraphe" : c.page}`,
+			ouverture: c.ouverture,
+			palette: teintes && type !== "hommage" ? "fonce" : c.palette,
+			ecriture: c.ecriture,
+		};
+	for (const nom of SUIVENT) {
+		if (!choisis.has(nom)) {
+			choisir(nom, voulus[nom]);
 		}
 	}
 }
-const rafraichir = () => {
-	aJour = actualiser();
-};
-form.addEventListener("input", rafraichir);
 
-// Chaque affiche vient avec son ouverture, jusqu'à ce que le client en choisisse une lui-même.
-let ouvertureChoisie = "modifier" in form.dataset;
-const nommer = (nom, texte) => {
-	form.querySelector(`[data-choisi=${nom}]`).textContent = texte;
-};
-const nomOuverture = (cle) => form.querySelector(`[for=ouverture-${cle}]`).textContent;
-form.addEventListener("change", ({ target }) => {
-	if (target.name === "ouverture") {
-		ouvertureChoisie = true;
-		nommer("ouverture", nomOuverture(target.value));
-	} else if (target.name === "modele") {
-		nommer("modele", target.parentElement.querySelector("span").textContent);
-		const { ouverture } = target.dataset;
-		if (ouverture && !ouvertureChoisie) {
-			form.elements.ouverture.value = ouverture;
-			nommer("ouverture", nomOuverture(ouverture));
-			rafraichir();
+const photo = installerPhoto(form, ({ arrivee, teintes: nouvelles }) => {
+	if (arrivee) {
+		teintes = nouvelles;
+		for (const label of form.querySelectorAll("[data-tiree]")) {
+			const couleurs = teintes?.[label.dataset.tiree];
+			label.hidden = !couleurs;
+			if (couleurs) {
+				const [fond, encre, accent] = couleurs,
+					{ style } = label.querySelector(".teintes");
+				style.background = fond;
+				style.color = accent;
+				style.setProperty("--trait-encre", encre);
+			} else if (label.querySelector("input").checked) {
+				choisir("palette", "");
+			}
 		}
+		// Un ancien modèle n'a pas de place pour elle : le carton passe à la première page conseillée.
+		if (!valeur("modele").startsWith("photo-") || photo.entiere()) {
+			choisis.delete("modele");
+		}
+		conseiller();
+	}
+	pages.hidden = !photo.posee();
+	pages.toggleAttribute("data-entiere", photo.entiere());
+	rafraichir();
+});
+form.addEventListener("input", rafraichir);
+form.addEventListener("change", ({ target }) => {
+	if (SUIVENT.includes(target.name)) {
+		choisis.add(target.name);
+		choisir(target.name, target.value);
+	} else if (target.name.startsWith("couleur_")) {
+		choisis.add("palette");
+		form.elements.palette.value = "libre";
+		nommer("palette");
+	}
+});
+if (photo.posee()) {
+	void actualiserPages();
+}
+
+// La photo est réservée aux forfaits payants : on montre le carton sans, puis avec elle, et le client décide.
+const offre = document.getElementById("offre");
+form.addEventListener("submit", async (ev) => {
+	if (form.querySelector("[data-occupe]")) {
+		ev.preventDefault();
+		form.querySelector(".etat-photo").scrollIntoView({ block: "center" });
+		return;
+	}
+	const recap = form.querySelector(".recap:not([hidden])"),
+		gratuit = form.querySelector(".recap")
+			? recap && !("photo" in recap.dataset) && !("devis" in recap.dataset)
+			: photo.nouvelle;
+	if (!offre || !gratuit || !photo.posee() || ev.submitter?.name === "photo") {
+		return;
+	}
+	ev.preventDefault();
+	const avec = carte().cloneNode(true);
+	delete avec.dataset.image;
+	offre.querySelector("[data-avec]").replaceChildren(avec);
+	offre.showModal();
+	const cadre = document.createElement("template");
+	cadre.innerHTML = (await dessiner(undefined, "", { portrait_id: "" })) ?? "";
+	const sans = cadre.content.querySelector(".carte");
+	if (sans) {
+		delete sans.dataset.image;
+		offre.querySelector("[data-sans]").replaceChildren(sans);
+	}
+});
+offre?.addEventListener("click", (ev) => {
+	if (ev.target === offre) {
+		offre.close(); // un toucher à côté de la fenêtre
 	}
 });
 
@@ -137,6 +275,7 @@ form.elements.type.addEventListener("change", () => {
 	if (form.elements.type.value === "autre") {
 		form.elements.nom_type.focus();
 	}
+	conseiller();
 	rafraichir();
 });
 

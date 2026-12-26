@@ -5,8 +5,11 @@
 .suite.grand h2 {
 	font-size: 42px;
 }
-.suite.grand :is(.fort, .mot, summary) {
-	font-size: 23px;
+.suite.grand :is(.fort, .mot, .programme p) {
+	font-size: 24px;
+}
+.suite.grand :is(label, legend, .choix span, .grande-date span) {
+	font-size: 21px;
 }
 .suite.grand :is(small, .tons),
 .suite.grand :is(.boutons a, .boutons button) {
@@ -32,15 +35,20 @@
 	margin: -40px auto 40px;
 	background: linear-gradient(90deg, transparent, var(--accent) 25% 75%, transparent);
 }
+/* Le compte à rebours est une grille : son filet y prend toute une ligne. */
+[data-presentation="filets"] > .compte::before {
+	grid-column: 1/-1;
+	margin-bottom: 28px;
+}
 [data-presentation="cartes"] {
 	gap: 22px;
 }
-[data-presentation="cartes"] > :not(.compte, .seule),
-[data-presentation="encadres"] > :not(.compte, .seule) {
+[data-presentation="cartes"] > :not(.compte, .seule, .jour, .reponse),
+[data-presentation="encadres"] > :not(.compte, .seule, .jour, .reponse) {
 	margin-inline: 0;
 	padding: 34px clamp(18px, 6vw, 34px);
 }
-[data-presentation="cartes"] > :not(.compte, .seule) {
+[data-presentation="cartes"] > :not(.compte, .seule, .jour, .reponse) {
 	border-radius: 24px;
 	background: color-mix(in srgb, var(--encre) 7%, var(--fond));
 }
@@ -50,7 +58,7 @@
 [data-presentation="encadres"] {
 	gap: 30px;
 }
-[data-presentation="encadres"] > :not(.compte, .seule) {
+[data-presentation="encadres"] > :not(.compte, .seule, .jour, .reponse) {
 	border: 1px solid var(--accent);
 	outline: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
 	outline-offset: -8px;

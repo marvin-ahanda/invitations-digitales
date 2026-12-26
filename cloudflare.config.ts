@@ -21,6 +21,8 @@ export default defineConfig((ctx) => {
 					name: "invitations-digitales",
 					...(enLocal ? { id: BASE_LOCALE } : null),
 				}),
+				// Détache la personne du fond de sa photo : 5 000 photos par mois dans l'offre gratuite.
+				IMAGES: bindings.images(),
 				// Essais de connexion, inscriptions et réponses : par adresse IP et par minute.
 				LIMITE: bindings.rateLimit({ namespace: "7301", simple: { limit: 20, period: 60 } }),
 				// Appels d'un assistant relié : par connexion et par minute.

@@ -199,10 +199,10 @@ export function FicheCommande({
 						<div class="panneau">
 							<h2>Production du carton</h2>
 							<p>
-								<strong>{PRODUCTION[c.production]}</strong>. {contenu.photos} photo
-								{contenu.photos > 1 ? "s" : ""} et {contenu.corrections} correction
-								{contenu.corrections > 1 ? "s" : ""} dans ce forfait, {c.corrections} déjà demandée
-								{c.corrections > 1 ? "s" : ""}.
+								<strong>{PRODUCTION[c.production]}</strong>. Le client compose son carton lui-même.
+								Vous pouvez l'aider depuis le Studio.
+								{c.corrections > 0 &&
+									` ${c.corrections} correction${c.corrections > 1 ? "s demandées" : " demandée"} sur ${contenu.corrections}.`}
 							</p>
 							{demandes.length > 0 && (
 								<ul class="lignes">
@@ -394,17 +394,10 @@ export const PageGrille = ({
 								required
 								erreur={erreurs["max"]}
 							/>
-							<Champ
-								nom="photos"
-								label="Photos sur le carton"
-								type="number"
-								min={0}
-								max={4}
-								value={f.contenu.photos}
-							/>
+							<input type="hidden" name="photos" value={f.contenu.photos} />
 							<Champ
 								nom="corrections"
-								label="Corrections du montage"
+								label="Corrections après un envoi du Studio"
 								type="number"
 								min={0}
 								max={20}

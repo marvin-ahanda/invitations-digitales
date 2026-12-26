@@ -306,7 +306,7 @@ h1 span + span {
 .rayon {
 	padding: 128px var(--marge) 0;
 }
-#modeles {
+#exemples {
 	padding-top: 82px;
 }
 :is(.rayon, .video) > h2 {
@@ -334,92 +334,80 @@ h1 span + span {
 }
 .cartons {
 	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
-	gap: 18px 14px;
-	margin-top: 32px;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 26px clamp(16px, 2vw, 26px);
+	margin-top: 36px;
 }
 .cartons li {
 	position: relative;
-	border-radius: 14px;
-	box-shadow: 0 0 0 1px rgb(var(--ombre) / 0.12);
-	transition:
-		transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2),
-		box-shadow 0.35s;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 16px 12px;
+	transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
 .cartons li:hover {
 	transform: translateY(-6px);
-	box-shadow: 0 26px 50px -12px rgb(var(--ombre) / 0.7);
-}
-/* Un pied prolonge le carton : le bouton s'y pose sans rien cacher. */
-.cartons :is(.vitrine, .carte) {
-	aspect-ratio: 1/2;
 }
 .cartons .vitrine {
-	border-radius: 14px;
+	grid-column: 1/-1;
+	border-radius: 18px;
+	box-shadow: 0 24px 50px -16px rgb(var(--ombre) / 0.6);
 	isolation: isolate;
 	transform: translateZ(0);
 	/* Un carton encore loin ne charge ni son décor ni ses polices. */
 	content-visibility: auto;
+	transition: box-shadow 0.35s;
+}
+.cartons li:hover .vitrine {
+	box-shadow: 0 34px 64px -16px rgb(var(--ombre) / 0.8);
 }
 .cartons .carte {
 	width: 100%;
 }
-.rejouer {
+.cartons p {
+	color: var(--gris);
+	font-size: 15px;
+	line-height: 1.35;
+}
+.cartons b {
+	display: block;
+	overflow: hidden;
+	color: var(--fort);
+	font-size: 17px;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.cartons a {
+	text-decoration: none;
+}
+/* Tout le carton se touche. */
+.cartons a::after {
+	content: "";
 	position: absolute;
 	inset: 0;
-	width: 100%;
-	border: 0;
-	border-radius: 14px;
-	background: none;
-	cursor: pointer;
-	-webkit-tap-highlight-color: transparent;
+	border-radius: 18px;
 }
-.recreer {
-	--b: clamp(31px, 2.55vw, 37px);
-	position: absolute;
-	right: 16px;
-	bottom: calc(5.6% - var(--b) / 2);
-	left: 16px;
-	display: grid;
-	place-items: center;
-	height: var(--b);
-	border-radius: 10px;
-	background: #fff;
-	box-shadow:
-		inset 0 0 0 1px rgb(0 0 0 / 0.07),
-		0 3.5px 0 #d6d5d1,
-		0 10px 22px rgb(var(--ombre) / 0.28);
-	color: #121110;
-	font-size: 14px;
-	font-weight: 600;
-	letter-spacing: -0.005em;
-	text-decoration: none;
-	transition:
-		transform 0.15s,
-		box-shadow 0.15s,
-		background 0.15s;
+.cartons a:focus-visible {
+	outline: none;
 }
-.recreer:hover {
-	color: var(--sur-menthe);
+.cartons a:focus-visible::after {
+	outline: 3px solid var(--trait);
+	outline-offset: 4px;
+}
+.cartons li:hover .touche {
 	background: var(--menthe);
-	box-shadow:
-		0 3.5px 0 var(--menthe-ombre),
-		0 10px 22px rgb(var(--ombre) / 0.28);
-}
-.recreer:active {
-	transform: translateY(3px);
-	box-shadow: 0 0.5px 0 #d6d5d1;
-}
-.autre-fete {
-	display: none;
+	color: var(--sur-menthe);
 }
 
-/* L'option photo : avant, après. Elle finit la dernière ligne de la galerie. */
+/* D'une photo à un carton. */
 .avec-photo {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
 	align-items: center;
 	gap: 16px;
+	margin-top: 56px;
 	border: 1px solid var(--bord-finale);
 	border-radius: 20px;
 	background:
@@ -451,31 +439,27 @@ h1 span + span {
 	color: var(--craie);
 }
 .avec-photo .touche {
+	min-height: 46px;
 	margin-top: 24px;
+	padding: 0 22px;
+	border-radius: 12px;
+	font-size: 16px;
 }
-@media (min-width: 1024px) {
-	.galerie {
-		container-type: inline-size;
-	}
-	.avec-photo {
-		--l: calc((100cqw - 56px) / 5);
-		height: calc(var(--l) * 2);
-		margin: calc(var(--l) * -2) 0 0 calc(var(--l) + 14px);
-	}
-	.avec-photo .avant-apres {
-		width: calc(var(--l) * 1.62);
-		margin-inline: auto;
-	}
+.avec-photo .avant-apres {
+	max-width: 440px;
+	width: 100%;
+	margin-inline: auto;
+	padding: 52px 14px 64px;
+}
+.avec-photo .avant-apres figure:first-child img {
+	aspect-ratio: 1080/1349;
 }
 @media (max-width: 1023px) {
 	.avec-photo {
-		margin-top: 22px;
-		padding-block: 26px;
+		margin-top: 40px;
 	}
 	.avec-photo .avant-apres {
 		max-width: 330px;
-		margin-inline: auto;
-		padding-inline: 14px;
 	}
 }
 
@@ -1658,49 +1642,7 @@ h1 span + span {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
-/* Écran étroit : la galerie tient sur deux rangées, qui se font glisser du doigt. */
 @media (max-width: 1023px) {
-	.cartons {
-		grid-template: auto auto / none;
-		grid-auto-flow: column;
-		grid-auto-columns: clamp(158px, 43vw, 190px);
-		gap: 14px 12px;
-		margin-inline: calc(var(--marge) * -1);
-		padding: 0 var(--marge) 8px;
-		overflow-x: auto;
-		scroll-snap-type: x proximity;
-		scroll-padding-inline: var(--marge);
-		scrollbar-width: none;
-	}
-	.cartons li {
-		scroll-snap-align: start;
-	}
-	.recreer {
-		right: 12px;
-		left: 12px;
-	}
-	.cartons .autre-fete {
-		display: block;
-	}
-	.autre-fete a {
-		display: grid;
-		align-content: center;
-		justify-items: center;
-		gap: 12px;
-		height: 100%;
-		padding: 16px;
-		border: 1px dashed var(--bord-fort);
-		border-radius: 14px;
-		color: var(--gris);
-		font-size: 15px;
-		text-align: center;
-		text-decoration: none;
-		text-wrap: balance;
-	}
-	.autre-fete b {
-		color: var(--craie);
-		font-weight: 600;
-	}
 	.colonnes {
 		grid-template-columns: repeat(4, 1fr);
 	}
@@ -1774,8 +1716,17 @@ h1 span + span {
 	}
 }
 @media (max-width: 700px) {
-	.recreer {
-		font-size: 13px;
+	.cartons {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 30px 14px;
+	}
+	.cartons li {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+	.cartons .touche {
+		justify-content: center;
+		width: 100%;
 	}
 	.entete .discrete {
 		display: none;
@@ -1832,7 +1783,7 @@ h1 span + span {
 	.rayon {
 		padding-top: 80px;
 	}
-	#modeles {
+	#exemples {
 		padding-top: 58px;
 	}
 	:is(.rayon, .video) > h2 {
@@ -1840,10 +1791,10 @@ h1 span + span {
 	}
 	.avec-photo {
 		grid-template-columns: minmax(0, 1fr);
-		padding: 34px 20px 26px;
+		padding: 0 20px 26px;
 	}
 	.avec-photo > :last-child {
-		padding: 38px 0 0;
+		padding: 0;
 	}
 	.avec-photo .touche {
 		display: flex;

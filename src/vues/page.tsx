@@ -134,7 +134,7 @@ function Entete() {
 			<a href="/evenements/nouveau" aria-current={ici("/evenements/nouveau")}>
 				Nouveau carton
 			</a>
-			<a href="/#modeles">Modèles à recréer</a>
+			<a href="/#exemples">Exemples de cartons</a>
 			<a href="/tarifs" aria-current={ici("/tarifs")}>
 				Tarifs
 			</a>

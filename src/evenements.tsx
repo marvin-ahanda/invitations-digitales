@@ -20,45 +20,52 @@ import {
 } from "./acces.ts";
 import type { Gere } from "./acces.ts";
 import { auxiliaires } from "./auxiliaires.tsx";
-import { changerProduction, lireDossier, recopierDroits, requeteCommande } from "./commandes.ts";
+import { changerNombre, lireDossier, recopierDroits, requeteCommande } from "./commandes.ts";
 import { exigerAcces, exigerCompte } from "./comptes.tsx";
-import { lireExemple, recreer, reprendre } from "./exemples.ts";
+import { commencer, reprendre } from "./exemples.ts";
+import { servir, taille } from "./fichiers.ts";
 import { forfait } from "./forfait.tsx";
-import { galerie } from "./galerie.tsx";
+import { effacerInutiles, galerie } from "./galerie.tsx";
 import {
 	bilan,
-	contenuDe,
 	DROITS,
 	forfaits,
 	lireGrille,
 	lireNombre,
-	numero,
 	peut,
 	premierAvec,
 	requeteForfaits,
 } from "./forfaits.ts";
 import type { Droit } from "./forfaits.ts";
 import {
-	exemple,
 	format,
 	heureLongue,
 	jeton,
 	jour,
 	lienWhatsapp,
 	limites,
-	messagePhoto,
+	MES_IMAGES,
 	numeroWhatsapp,
+	PORTRAIT,
 	SAISIS,
 	sansAccents,
 	titreComplet,
+	TYPES,
 } from "./modele.ts";
 import type { Evenement, Invite, Ligne, Stats } from "./modele.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
-import { lireEvenement, lireContacts, lireInvite, lireListe, texte } from "./saisie.ts";
+import {
+	changerHabit,
+	lireEvenement,
+	lireContacts,
+	lireInvite,
+	lireListe,
+	texte,
+} from "./saisie.ts";
 import type { Formulaire } from "./saisie.ts";
-import { cleAffiche, nomModele } from "./themes.ts";
-import { Apercu, Editeur } from "./vues/editeur.tsx";
+import { portraitPermis, rattacher, recevoirPortrait } from "./portrait.ts";
+import { Apercu, Editeur, Pages } from "./vues/editeur.tsx";
 import {
 	Confirmer,
 	Contacts,
@@ -71,8 +78,7 @@ import {
 } from "./vues/gestion.tsx";
 import type { Confie } from "./vues/gestion.tsx";
 import type { Depasse } from "./vues/forfait.tsx";
-import { PagePhoto } from "./vues/photo.tsx";
-import { qrCode } from "./vues/carton.tsx";
+import { qrCode } from "./vues/reponse.tsx";
 import { validation } from "./validation.tsx";
 import { noterDoublons, semblables } from "./doublons.ts";
 import type { Semblable } from "./doublons.ts";
@@ -103,9 +109,7 @@ type C = Context<Env>;
 /** Le compte connecté, sur les pages qui en demandent un. Un auxiliaire peut ne pas en avoir. */
 const moi = (c: C) => c.var.utilisateur!;
 
-const COLONNES = [...SAISIS, "modifie_le", "cherche"] as const;
-/** Un nouveau carton peut reprendre le style d'un autre. Ensuite, il ne change que dans « Personnaliser ». */
-const A_CREER = [...COLONNES, "style"] as const;
+const COLONNES = [...SAISIS, "style", ...PORTRAIT, "modifie_le", "cherche"] as const;
 
 /** Ceux qui comptent dans la limite du compte : à venir, et sans paiement. */
 const COMPTES = `SELECT COUNT(*) FROM evenements WHERE utilisateur_id = ? AND date >= ?
@@ -120,18 +124,19 @@ async function creer(c: C, e: Evenement, nombre: number): Promise<string | Sembl
 	const [r] = await db().batch([
 		db()
 			.prepare(
-				`INSERT INTO evenements (utilisateur_id, code, ${A_CREER.join(", ")})
-				SELECT ?, ?, ${A_CREER.map(() => "?").join(", ")} WHERE (${COMPTES}) < ?`,
+				`INSERT INTO evenements (utilisateur_id, code, ${COLONNES.join(", ")})
+				SELECT ?, ?, ${COLONNES.map(() => "?").join(", ")} WHERE (${COMPTES}) < ?`,
 			)
 			.bind(
 				moi(c).id,
 				code,
-				...A_CREER.map((k) => e[k]),
+				...COLONNES.map((k) => e[k]),
 				moi(c).id,
 				jour(),
 				limites(moi(c).formule).evenements,
 			),
 		requeteCommande(code, nombre, pro),
+		rattacher(e, code),
 		...(pro ? [recopierDroits(code)] : []),
 	]);
 	if (!r.meta.changes) {
@@ -143,6 +148,12 @@ async function creer(c: C, e: Evenement, nombre: number): Promise<string | Sembl
 		avant = autres.find((x) => x.refus && x.id < id);
 	if (avant) {
 		await db().batch([
+			// Sa photo revient au compte : le formulaire, montré de nouveau, la propose encore.
+			db()
+				.prepare(
+					"UPDATE fichiers SET evenement_id = NULL, utilisateur_id = ? WHERE evenement_id = ?",
+				)
+				.bind(moi(c).id, id),
 			db().prepare("DELETE FROM commandes WHERE evenement_id = ?").bind(id),
 			db().prepare("DELETE FROM evenements WHERE id = ?").bind(id),
 		]);
@@ -195,7 +206,7 @@ evenements.get("/", async (c) => {
 
 evenements.post("/apercu", async (c) => {
 	const f = (await c.req.parseBody()) as Formulaire;
-	const { e } = lireEvenement(f),
+	const { e } = lireEvenement(f, texte(f, "modele")),
 		code = texte(f, "code"),
 		studio = c.var.utilisateur?.admin && texte(f, "studio"),
 		image = (nom: string) => (/^[a-z0-9]{16}$/.test(texte(f, nom)) ? texte(f, nom) : null);
@@ -203,21 +214,45 @@ evenements.post("/apercu", async (c) => {
 		return c.notFound();
 	}
 	// Les images déjà posées se voient aussi dans l'aperçu : le formulaire rappelle lesquelles.
-	return c.html(
-		<Apercu
-			e={{
-				...e,
-				code,
-				...(studio ? { images: `/admin/studio/${code}/image` } : null),
-				calque_id: image("calque_id"),
-				couverture_id: image("couverture_id"),
-				couverture_taille: /^\d{1,5}x\d{1,5}$/.exec(texte(f, "couverture_taille"))?.[0] ?? "9x16",
-				photo_modele: texte(f, "photo_modele"),
-				droits: texte(f, "droits"),
-			}}
-		/>,
-	);
+	const x: Evenement = {
+		...e,
+		code,
+		images: studio ? `/admin/studio/${code}/image` : MES_IMAGES,
+		calque_id: image("calque_id"),
+		couverture_id: image("couverture_id"),
+		couverture_taille: /^\d{1,5}x\d{1,5}$/.exec(texte(f, "couverture_taille"))?.[0] ?? "9x16",
+		photo_modele: texte(f, "photo_modele"),
+		droits: texte(f, "droits"),
+	};
+	return c.html(c.req.query("pages") === undefined ? <Apercu e={x} /> : <Pages e={x} />);
 });
+
+/** Une photo choisie avant que le carton existe : elle attend dans le compte. */
+evenements.post("/portrait", exigerCompte, (c) =>
+	recevoirPortrait(c, {
+		auteur: moi(c).prenom,
+		evenement_id: null,
+		utilisateur_id: moi(c).id,
+	}),
+);
+evenements.post("/:code/portrait", async (c) => {
+	const e = await monEvenement(c);
+	return e ? recevoirPortrait(c, { auteur: acteur(e), evenement_id: e.id }) : c.notFound();
+});
+/** Les images de la première page, pour qui la prépare. Ses invités passent par l'adresse du carton. */
+evenements.get("/images/:id", async (c) =>
+	servir(
+		c,
+		await db()
+			.prepare(
+				`SELECT ${taille(c)} image FROM fichiers f WHERE id = ?1 AND (f.utilisateur_id = ?2 OR EXISTS (SELECT 1 FROM evenements
+				WHERE ${JE_GERE} AND (?1 IN (couverture_id, calque_id) OR (evenements.id = f.evenement_id AND f.origine = 'client'))))`,
+			)
+			.bind(c.req.param("id"), ...cles(c).slice(1))
+			.first<string>("image"),
+		"private, max-age=86400",
+	),
+);
 
 evenements.get("/nouveau", exigerCompte, async (c) => {
 	const [aVenir, regles] = await db().batch([
@@ -238,29 +273,16 @@ evenements.get("/nouveau", exigerCompte, async (c) => {
 	if (copie && !source) {
 		return c.notFound();
 	}
-	const modele = lireExemple(c.req.query("comme")),
-		grille = forfaits(regles),
-		nombre = lireNombre(c.req.query("invites") ?? "") ?? undefined,
-		offert = moi(c).formule === "pro";
+	const type = c.req.query("type") ?? "";
 	return afficher(
 		c,
-		modele ? (
-			<Editeur
-				e={recreer(modele)}
-				grille={grille}
-				nombre={nombre}
-				offert={offert}
-				modele={modele}
-			/>
-		) : (
-			<Editeur
-				e={source ? reprendre(source) : exemple({ titre: "", lieu: "" })}
-				grille={grille}
-				nombre={nombre}
-				offert={offert}
-				reprise={source?.titre}
-			/>
-		),
+		<Editeur
+			e={source ? reprendre(source) : commencer(Object.hasOwn(TYPES, type) ? type : undefined)}
+			grille={forfaits(regles)}
+			nombre={lireNombre(c.req.query("invites") ?? "") ?? undefined}
+			offert={moi(c).formule === "pro"}
+			reprise={source?.titre}
+		/>,
 	);
 });
 evenements.post("/nouveau", exigerCompte, (c) => enregistrer(c, null));
@@ -269,7 +291,9 @@ evenements.get("/:code/modifier", async (c) => {
 		e,
 		autres: [regles],
 	} = await lireGere(c, requeteForfaits());
-	return e ? afficher(c, <Editeur e={e} grille={forfaits(regles)} />) : c.notFound();
+	return e
+		? afficher(c, <Editeur e={{ ...e, images: MES_IMAGES }} grille={forfaits(regles)} />)
+		: c.notFound();
 });
 evenements.post("/:code/modifier", async (c) => {
 	const e = await monEvenement(c);
@@ -278,7 +302,8 @@ evenements.post("/:code/modifier", async (c) => {
 
 async function enregistrer(c: C, ancien: Gere | null) {
 	const f = (await c.req.parseBody()) as Formulaire;
-	const { e, erreurs } = lireEvenement(f);
+	const { e, erreurs } = lireEvenement(f, ancien?.modele);
+	e.images = MES_IMAGES;
 	if (ancien) {
 		Object.assign(e, {
 			id: ancien.id,
@@ -289,13 +314,19 @@ async function enregistrer(c: C, ancien: Gere | null) {
 			couverture_id: ancien.couverture_id,
 			couverture_taille: ancien.couverture_taille,
 			photo_modele: ancien.photo_modele,
-			style: ancien.style,
+			style: changerHabit(ancien.style, f),
 			capacite: ancien.capacite,
 			droits: ancien.droits,
 			modifie_le: Number(texte(f, "version")) || ancien.modifie_le,
 		});
 	}
+	if (!(await portraitPermis(e, c.var.utilisateur?.id ?? 0, ancien?.id))) {
+		Object.assign(e, { portrait_id: null, silhouette_id: null, cadrage: "" });
+		erreurs["portrait"] = "Choisissez de nouveau votre photo : elle a attendu trop longtemps.";
+	}
 	const offert = !ancien && moi(c).formule === "pro",
+		// Le client veut que ses invités voient sa photo, réservée aux forfaits payants.
+		veut = !!e.portrait_id && texte(f, "photo") === "1",
 		nombre = ancien || offert ? 1 : lireNombre(texte(f, "nombre"));
 	if (!nombre) {
 		erreurs["nombre"] = "Indiquez combien de personnes vous invitez, vous pourrez le changer.";
@@ -309,7 +340,6 @@ async function enregistrer(c: C, ancien: Gere | null) {
 				nombre={nombre ?? undefined}
 				offert={offert}
 				erreurs={erreurs}
-				photo={!!texte(f, "photo")}
 			/>,
 			422,
 		);
@@ -336,7 +366,6 @@ async function enregistrer(c: C, ancien: Gere | null) {
 				grille={await lireGrille()}
 				nombre={nombre ?? undefined}
 				offert={offert}
-				photo={!!texte(f, "photo")}
 				doublon={{ ...doublon, ouvrir: doublon.memeCompte && !ancien?.auxiliaire_id }}
 			/>,
 			409,
@@ -378,9 +407,10 @@ async function enregistrer(c: C, ancien: Gere | null) {
 		}
 		await noterDoublons(e, compte, proches);
 		await noter(ancien, "carton", { le: e.modifie_le });
+		await effacerInutiles(e.id).run();
 	} else {
 		// La photo demande un forfait payant : le nombre d'invités monte au minimum du premier qui la comprend.
-		const premier = texte(f, "photo") ? premierAvec(await lireGrille(), "photo") : null,
+		const premier = veut ? premierAvec(await lireGrille(), "photo") : null,
 			code = await creer(c, e, Math.max(nombre!, premier && !offert ? premier.min : 1));
 		if (!code) {
 			return refusEvenement(c);
@@ -393,53 +423,19 @@ async function enregistrer(c: C, ancien: Gere | null) {
 	message(c, "Carton enregistré.");
 	if (!ancien && !offert) {
 		// La commande vient avant tout le reste, sauf si le forfait gratuit suffit.
-		const gratuit = nombre! <= e.capacite && !texte(f, "photo");
+		const gratuit = nombre! <= e.capacite && !veut;
 		return c.redirect(`/evenements/${e.code}${gratuit ? "" : "/forfait"}`, 303);
 	}
-	return c.redirect(`/evenements/${e.code}${texte(f, "photo") ? "/fichiers" : ""}`, 303);
+	if (ancien && veut && !peut(ancien, "photo")) {
+		const d = await lireDossier(ancien.id),
+			premier = premierAvec(d.grille, "photo");
+		if (premier && d.commande.nombre_invites < premier.min) {
+			await changerNombre(d.commande, premier.min, d.inscrits, acteur(ancien));
+		}
+		return c.redirect(`/evenements/${e.code}/forfait`, 303);
+	}
+	return c.redirect(`/evenements/${e.code}`, 303);
 }
-
-/** Ce qui sert à créer le carton. Aucun fichier de client ne passe par le site : il les envoie sur WhatsApp. */
-evenements.get("/:code/fichiers", async (c) => {
-	const e = await monEvenement(c);
-	if (!e) {
-		return c.notFound();
-	}
-	return reserve(c, e, "photo") ?? afficher(c, <PagePhoto e={e} d={await lireDossier(e.id)} />);
-});
-
-/** La photo du client : sa demande est notée pour l'administration, puis WhatsApp s'ouvre avec le message prêt. */
-evenements.post("/:code/photo", async (c) => {
-	const e = await monEvenement(c);
-	if (!e) {
-		return c.notFound();
-	}
-	const refus = reserve(c, e, "photo");
-	if (refus) {
-		return refus;
-	}
-	const { commande } = await lireDossier(e.id);
-	if (!e.photo_demandee_le || commande.production === "received") {
-		await db().batch([
-			db()
-				.prepare(
-					"UPDATE evenements SET photo_demandee_le = COALESCE(photo_demandee_le, ?) WHERE id = ?",
-				)
-				.bind(Date.now(), e.id),
-			...(commande.production === "received"
-				? changerProduction(commande.id, "awaiting_assets", acteur(e))
-				: []),
-		]);
-		await noter(e, "photo");
-	}
-	const texteMessage = messagePhoto(
-		e,
-		numero(commande),
-		cleAffiche(e.modele) ? nomModele(e.modele) : "",
-		contenuDe(commande).photos,
-	);
-	return c.redirect(lienWhatsapp(env.WHATSAPP, texteMessage), 303);
-});
 
 export const numeroPage = (c: C) => Math.max(1, Math.trunc(Number(c.req.query("page"))) || 1);
 const PAR_PAGE = 100;
@@ -488,8 +484,9 @@ evenements.get("/:code", async (c) => {
 	const q = recherche(c),
 		filtre = c.req.query("filtre") ?? "";
 	const l = await pageInvites(c, q, FILTRES.get(filtre) ?? "1");
-	// Les forfaits ne sont lus que si la fenêtre qui les présente peut s'ouvrir.
-	const offre = l && cleAffiche(l.e.modele) && !peut(l.e, "photo") ? await lireGrille() : null;
+	// Les prix ne sont lus que pour proposer de montrer aux invités une photo qu'ils ne voient pas encore.
+	const offre =
+		l?.e.portrait_id && !peut(l.e, "photo") ? premierAvec(await lireGrille(), "photo") : null;
 	return l
 		? afficher(
 				c,
@@ -571,7 +568,9 @@ evenements.post("/:code/supprimer", async (c) => {
 		// La commande reste, avec ses paiements : c'est la trace comptable. Elle garde le titre.
 		db().prepare("UPDATE commandes SET titre = ? WHERE evenement_id = ?").bind(e.titre, e.id),
 		db()
-			.prepare("UPDATE evenements SET couverture_id = NULL, calque_id = NULL WHERE id = ?")
+			.prepare(
+				"UPDATE evenements SET couverture_id = NULL, calque_id = NULL, portrait_id = NULL, silhouette_id = NULL WHERE id = ?",
+			)
 			.bind(e.id),
 		...["versions", "apercus", "photos", "galerie_photos", "invites", "auxiliaires", "journal"].map(
 			(t) => db().prepare(`DELETE FROM ${t} WHERE evenement_id = ?`).bind(e.id),

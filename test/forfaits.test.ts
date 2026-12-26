@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { NOM_TRACE } from "../src/affiches/pieces.tsx";
 import { bilan, fcfa, forfaitPour, lireGrille, lireNombre, numero } from "../src/forfaits.ts";
 import { jour } from "../src/modele.ts";
 import type { Transaction } from "../src/forfaits.ts";
@@ -105,8 +106,12 @@ describe("page des tarifs", () => {
 	it("reprend le nombre d'invités dans le formulaire", async () => {
 		const page = await (await organisateur()).lire("/evenements/nouveau?invites=80");
 		expect(page).toMatch(/name="nombre"[^>]*value="80"/);
-		expect(page).toMatch(/data-min="26" data-max="80"(?! hidden)/);
-		expect(page).toMatch(/data-min="81" data-max="200" hidden/);
+		const recaps = Array.from(page.matchAll(/<div class="recap"[^>]*>/g), (m) => m[0]);
+		// Les quatre forfaits, puis le devis.
+		expect(recaps).toHaveLength(5);
+		expect(recaps.filter((x) => !x.includes("hidden"))).toEqual([
+			expect.stringContaining('data-min="26" data-max="80"'),
+		]);
 	});
 });
 
@@ -123,7 +128,7 @@ describe("forfait gratuit", () => {
 		const page = await n.lire(`/evenements/${code}`);
 		expect(page).toContain("Un carton commun pour tous vos invités");
 		expect(page).toContain("https://wa.me/?text=");
-		expect(await new Navigateur().lire(`/i/${code}`)).toContain('class="filigrane"');
+		expect(await new Navigateur().lire(`/i/${code}`)).toContain(NOM_TRACE.trace);
 	});
 	it("ferme côté serveur ce qu'il ne comprend pas", async () => {
 		const { n, code, base } = await commander(25);
@@ -136,18 +141,36 @@ describe("forfait gratuit", () => {
 			await n.aller(`${e}/statistiques.csv`),
 			await n.aller(`${e}/qr.svg`),
 			await n.aller(`${e}/entree`),
-			await n.aller(`${e}/fichiers`),
+			await n.aller(`${e}/galerie`),
 		]) {
 			expect(r.status).toBe(303);
 			expect(r.headers.get("Location")).toBe(base);
 		}
 		expect(await invites(code)).toEqual([]);
 	});
-	it("n'enregistre pas de réponse, même avec l'inscription libre", async () => {
+	it("reçoit les réponses des invités par le lien commun, jusqu'à 25 personnes", async () => {
 		const n = await organisateur(),
-			code = await creer(n, { inscription_libre: "1" }, true, "decouverte");
-		await new Navigateur().envoyer(`/i/${code}`, { nom: "Paul", reponse: "oui" });
-		expect(await invites(code)).toEqual([]);
+			code = await creer(n, {}, true, "decouverte"),
+			repondre = (nom: string, presents: string) =>
+				new Navigateur().envoyer(`/i/${code}`, { nom, reponse: "oui", presents });
+		await repondre("Paul", "10");
+		await repondre("Awa", "10");
+		expect(await (await repondre("Zoé", "6")).text()).toContain("Il ne reste que 5 places");
+		await repondre("Zoé", "5");
+		expect(await (await repondre("Léa", "1")).text()).toContain("La liste est complète");
+		expect((await invites(code)).map((i) => [i.nom, i.presents])).toEqual([
+			["Paul", 10],
+			["Awa", 10],
+			["Zoé", 5],
+		]);
+		// L'organisateur les voit et peut en retirer une, sans la liste des forfaits payants.
+		const page = await n.lire(`/evenements/${code}`);
+		for (const nom of ["Paul", "Awa", "Zoé"]) {
+			expect(page).toContain(nom);
+		}
+		const [paul] = await invites(code);
+		await n.envoyer(`/evenements/${code}/invites/${paul.id}/supprimer`);
+		expect(await invites(code)).toHaveLength(2);
 	});
 });
 
@@ -166,7 +189,7 @@ describe("droits de chaque forfait", () => {
 		expect(statuts).toEqual(attendus);
 		expect((await n.aller(`/evenements/${code}/invites/ajouter`)).status).toBe(200);
 		expect((await n.aller(`/evenements/${code}`)).status).toBe(200);
-		expect(await new Navigateur().lire(`/i/${code}`)).not.toContain('class="filigrane"');
+		expect(await new Navigateur().lire(`/i/${code}`)).not.toContain(NOM_TRACE.trace);
 	});
 	it("réserve les accompagnateurs à Ultra Premium", async () => {
 		const n = await organisateur(),
@@ -229,7 +252,7 @@ describe("capacité et doublons", () => {
 	});
 	it("n'ajoute pas deux fois la même personne", async () => {
 		const n = await organisateur(),
-			code = await creer(n, { inscription_libre: "1" }),
+			code = await creer(n),
 			ajout = `/evenements/${code}/invites/ajouter`;
 		await n.envoyer(ajout, { nom: "Aïcha Mballa", telephone: "677 00 00 01", places: "1" });
 		for (const double of [
@@ -269,10 +292,10 @@ describe("commande et changement de forfait", () => {
 			paiement: "partially_paid",
 			production: "received",
 		});
-		expect(await new Navigateur().lire(`/i/${code}`)).toContain('class="filigrane"');
+		expect(await new Navigateur().lire(`/i/${code}`)).toContain(NOM_TRACE.trace);
 		await regler(n, p, code, "solde", 3500);
 		expect(await etat(code)).toMatchObject({ paye: 7000, paiement: "paid" });
-		expect(await new Navigateur().lire(`/i/${code}`)).not.toContain('class="filigrane"');
+		expect(await new Navigateur().lire(`/i/${code}`)).not.toContain(NOM_TRACE.trace);
 	});
 	it("ne fait payer que la différence : 9 000 vers Premium, puis 4 000 vers Ultra Premium", async () => {
 		const p = await proprietaire(),

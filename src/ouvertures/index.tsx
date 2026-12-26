@@ -4,10 +4,9 @@ import type { FC } from "hono/jsx";
 import { ton } from "../modele.ts";
 import type { Evenement, Invite } from "../modele.ts";
 import { allure } from "../style.ts";
-import { imageFond } from "../themes.ts";
 import type { Allure } from "../themes.ts";
 import commun from "./commun.css?inline";
-import { couleursScene } from "./couleurs.ts";
+import { couleursScene, decorScene } from "./couleurs.ts";
 import { Ballons } from "./ballons.tsx";
 import ballons from "./ballons.css?inline";
 import { Cadeau } from "./cadeau.tsx";
@@ -192,7 +191,7 @@ export function Ouverture({
 		<div
 			class={classes.join(" ")}
 			data-cle={cle}
-			style={`${couleursScene(e)};--decor:url(${imageFond(e.modele, mini)});--nom:${tailleNom(nom, theme)}em`}
+			style={`${couleursScene(e)};--decor:url(${decorScene(e, mini)});--nom:${tailleNom(nom, theme)}em`}
 			data-eclats={eclats?.join(" ")}
 			data-vu={i?.jeton ? `/i/${e.code}/${i.jeton}/vu` : undefined}
 		>

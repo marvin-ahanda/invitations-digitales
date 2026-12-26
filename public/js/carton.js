@@ -41,6 +41,72 @@ if (compte) {
 	setInterval(battre, 10_000);
 }
 
+// « Répondre » suit l'invité pendant sa lecture. Il se retire sur la première page et devant la rubrique elle-même.
+const raccourci = document.querySelector(".repondre");
+if (raccourci) {
+	const vus = new Map(),
+		vue = new IntersectionObserver(
+			(entrees) => {
+				for (const x of entrees) {
+					vus.set(x.target, x.isIntersecting);
+				}
+				raccourci.classList.toggle("la", ![...vus.values()].some(Boolean));
+			},
+			{ rootMargin: "0px 0px -25% 0px" },
+		);
+	vue.observe(document.querySelector(".scene"));
+	vue.observe(document.getElementById("reponse"));
+}
+
+// Le plan : la vraie carte se charge quand l'invité s'en approche, ou au toucher si sa connexion est lente.
+const plan = document.querySelector("[data-plan]");
+if (plan) {
+	const montrer = () => {
+		if (plan.dataset.plan) {
+			plan.append(
+				Object.assign(document.createElement("iframe"), {
+					src: plan.dataset.plan,
+					title: "Plan du lieu",
+				}),
+			);
+			delete plan.dataset.plan;
+		}
+	};
+	plan.addEventListener("click", (ev) => {
+		if (plan.dataset.plan) {
+			ev.preventDefault();
+			montrer();
+		}
+	});
+	const { saveData = false, effectiveType = "4g" } = navigator.connection ?? {};
+	// Un aperçu se redessine à chaque choix : il garde le dessin.
+	if (top === self && !saveData && effectiveType === "4g") {
+		const vue = new IntersectionObserver(
+			([x]) => {
+				if (x.isIntersecting) {
+					vue.disconnect();
+					montrer();
+				}
+			},
+			{ rootMargin: "200px" },
+		);
+		vue.observe(plan);
+	}
+}
+
+// Dans un exemple ou un aperçu, on essaie la réponse sans rien envoyer.
+const essai = document.querySelector("form[data-essai]");
+essai?.addEventListener("submit", (ev) => {
+	ev.preventDefault();
+	const vient = new FormData(essai).get("reponse") === "oui",
+		mot = Object.assign(document.createElement("p"), {
+			className: "message",
+			textContent: `${vient ? "Merci !" : "C'est noté."} ${essai.dataset.essai}`,
+		});
+	mot.setAttribute("role", "status");
+	essai.replaceWith(mot);
+});
+
 // Le dessin de l'image n'est chargé que pour qui la garde.
 const garder = document.querySelector("[data-telecharger]");
 garder?.addEventListener("click", async () => (await import("./image.js")).telecharger(garder));

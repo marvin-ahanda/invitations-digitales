@@ -10,16 +10,15 @@ import {
 	CADRES,
 	corriger,
 	DISPOSITIONS,
-	ECRITURES,
 	LIBRES,
 	lireStyle,
 	MAX_TEXTE_RUBRIQUE,
 	MAX_TITRE_RUBRIQUE,
-	PALETTES,
 	PRESENTATIONS,
 	RUBRIQUES,
 } from "../style.ts";
 import { cleAffiche } from "../themes.ts";
+import { Ecritures, MesCouleurs, Palettes } from "./habits.tsx";
 import { Page } from "./page.tsx";
 
 const noms = (x: Record<string, { nom: string } | string>) =>
@@ -144,51 +143,8 @@ export function PageStyle({
 							<b>Couleurs</b>
 							<span>Changer</span>
 						</summary>
-						<div class="palettes">
-							<label>
-								<input type="radio" name="palette" value="" checked={!s.palette} />
-								<span class="teintes modele">Aa</span>
-								Celles du modèle
-							</label>
-							{Object.entries(PALETTES).map(([k, p]) => (
-								<label>
-									<input
-										type="radio"
-										name="palette"
-										value={k}
-										checked={s.palette === k}
-										data-teintes={`${p.fond},${p.encre},${p.accent}`}
-									/>
-									<span
-										class="teintes"
-										style={`background:${p.fond};color:${p.accent};--trait-encre:${p.encre}`}
-									>
-										Aa
-									</span>
-									{p.nom}
-								</label>
-							))}
-							<label>
-								<input type="radio" name="palette" value="libre" checked={s.palette === "libre"} />
-								<span class="teintes arc">Aa</span>
-								Mes couleurs
-							</label>
-						</div>
-						<div class="mes-couleurs">
-							{(
-								[
-									["fond", "Fond"],
-									["encre", "Textes"],
-									["accent", "Titres et boutons"],
-								] as const
-							).map(([k, nom]) => (
-								<label>
-									<input type="color" name={`couleur_${k}`} value={couleurs[k]} />
-									{nom}
-								</label>
-							))}
-							<small>Une couleur trop proche du fond est ajustée, pour que tout se lise.</small>
-						</div>
+						<Palettes s={s} origine="Celles de la page" />
+						<MesCouleurs couleurs={couleurs} />
 					</details>
 
 					<details class="choix" name="style" data-voir="haut">
@@ -196,30 +152,7 @@ export function PageStyle({
 							<b>Écriture</b>
 							<span>Changer</span>
 						</summary>
-						<div class="ecritures">
-							<label>
-								<input type="radio" name="ecriture" value="" checked={!s.ecriture} />
-								<span>
-									<b>Celle du modèle</b>
-								</span>
-							</label>
-							{Object.entries(ECRITURES).map(([k, x]) => {
-								const [, police, graisse] = /^(.+?)(?:-(\d+))?$/.exec(x.police)!;
-								return (
-									<label>
-										<input type="radio" name="ecriture" value={k} checked={s.ecriture === k} />
-										<span>
-											<i
-												style={`font-family:'${police}';font-weight:${graisse ?? 400};font-size:${Math.round(11.5 / x.chasse)}px`}
-											>
-												{e.titre.length > 24 ? "Vous êtes invités" : e.titre}
-											</i>
-											{x.nom}
-										</span>
-									</label>
-								);
-							})}
-						</div>
+						<Ecritures choisie={s.ecriture} texte={e.titre} origine="Celle de la page" />
 						<label class="case">
 							<input type="checkbox" name="grand" value="1" checked={s.grand} />
 							<span>
@@ -239,7 +172,7 @@ export function PageStyle({
 								nom="apparition"
 								titre="Arrivée des rubriques"
 								choisi={s.apparition}
-								choix={[["", "Celle du modèle"], ...noms(APPARITIONS)]}
+								choix={[["", "D'origine"], ...noms(APPARITIONS)]}
 							/>
 							<Pastilles
 								nom="ambiance"
@@ -383,7 +316,7 @@ export function PageStyle({
 						</button>
 						<a href={base}>Annuler</a>
 						<button class="lien" name="origine" value="1" hidden={!e.style}>
-							Revenir au style du modèle
+							Revenir au style de départ
 						</button>
 					</div>
 				</form>

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
-import { EXEMPLES, recreer } from "../src/exemples.ts";
+import { EXEMPLES } from "../src/exemples.ts";
 import { COULEURS, TYPES } from "../src/modele.ts";
 import { CLES } from "../src/ouvertures/index.tsx";
-import { AFFICHES, nomModele } from "../src/themes.ts";
+import { CONSEILS, MODELES } from "../src/themes.ts";
 import { carton, cle, creer, Navigateur, organisateur } from "./outils.ts";
 
 const cles = Object.keys(EXEMPLES);
@@ -11,9 +11,6 @@ const styles = import.meta.glob<string>("../public/*.css", {
 	import: "default",
 	eager: true,
 });
-/** Les adresses des onze boutons « Recréer ». */
-const boutons = (page: string) =>
-	Array.from(page.matchAll(/<a class="recreer" href="([^"]+)"/g), (m) => m[1]);
 const formulaire = (page: string) => ({
 	coche: (nom: string) =>
 		Array.from(page.matchAll(/<input[^>]*>/g), (m) => m[0])
@@ -24,12 +21,11 @@ const formulaire = (page: string) => ({
 });
 
 describe("accueil", () => {
-	it("suit l'ordre voulu : cartons, galerie, vidéo, témoignages, tarifs, questions, pied de page", async () => {
+	it("suit l'ordre voulu : haut de page, exemples, vidéo, témoignages, tarifs, questions, pied de page", async () => {
 		const page = await new Navigateur().lire("/");
 		const places = [
 			'class="heros"',
-			'id="modeles"',
-			'class="cartons"',
+			'id="exemples"',
 			'id="video"',
 			'id="temoignages"',
 			'id="tarifs"',
@@ -169,99 +165,128 @@ describe("charte", () => {
 	});
 });
 
-describe("modèles à recréer", () => {
-	it("sont onze, avec chacun son affiche et son ouverture, pour toutes les grandes fêtes", () => {
-		const e = Object.values(EXEMPLES).map((m) => m.e);
-		expect(e.map((x) => x.modele)).toEqual(cles.map((x) => `affiche-${x}`));
-		expect(cles.toSorted()).toEqual(Object.keys(AFFICHES).toSorted());
-		expect(e.map((x) => x.ouverture).toSorted()).toEqual(CLES.toSorted());
-		expect(e.map((x) => x.type)).toEqual(
-			expect.arrayContaining(["mariage", "dot", "anniversaire", "bapteme", "diplome", "hommage"]),
-		);
+describe("exemples de cartons", () => {
+	it("sont quatre, complets, avec leur première page et leur ouverture", () => {
+		const e = Object.values(EXEMPLES).map((x) => x.e);
+		expect(e).toHaveLength(4);
+		expect(new Set(e.map((x) => x.ouverture)).size).toBe(4);
 		for (const x of e) {
+			expect(MODELES).toContain(x.modele);
+			expect(CLES).toContain(x.ouverture);
 			expect(Object.keys(TYPES)).toContain(x.type);
-			for (const c of (x.couleurs ?? "").split(",").filter(Boolean)) {
+			for (const c of x.couleurs.split(",").filter(Boolean)) {
 				expect(Object.keys(COULEURS)).toContain(c);
 			}
+			expect((JSON.parse(x.programme) as Array<unknown>).length).toBeGreaterThanOrEqual(4);
 		}
 	});
-	it("ont tous leur bouton « Recréer »", async () => {
-		const n = await organisateur();
-		expect(boutons(await n.lire("/"))).toEqual(cles.map((x) => `/evenements/nouveau?comme=${x}`));
-		expect(boutons(await new Navigateur().lire("/"))).toEqual(
-			cles.map((x) => `/compte/inscription?suite=%2Fevenements%2Fnouveau%3Fcomme%3D${x}`),
-		);
-	});
-	it.each(cles)("%s : le formulaire reprend l'allure et laisse les noms à écrire", async (x) => {
-		const n = await organisateur(),
-			voulu = recreer(EXEMPLES[x]),
-			page = (await n.lire(`/evenements/nouveau?comme=${x}`)).replaceAll("&#39;", "'"),
-			f = formulaire(page);
-		expect(f.coche("modele")).toEqual([voulu.modele]);
-		expect(f.coche("ouverture")).toEqual([voulu.ouverture]);
-		expect(f.coche("couleurs[]").toSorted()).toEqual(
-			voulu.couleurs.split(",").filter(Boolean).toSorted(),
-		);
-		expect(page).toMatch(new RegExp(`<option value="${voulu.type}" selected`));
-		expect(f.valeur("nom_type")).toBe(voulu.nom_type);
-		expect(f.valeur("tenue")).toBe(voulu.tenue);
-		expect(page).toContain(`>${voulu.phrase}</textarea>`);
-		expect(f.valeur("surtitre")).toBe(voulu.surtitre);
-		for (const vide of ["titre", "lieu"]) {
-			expect(f.valeur(vide)).toBe("");
+	it("se regardent depuis l'accueil, sans jamais se recréer", async () => {
+		for (const n of [new Navigateur(), await organisateur()]) {
+			const page = await n.lire("/");
+			const rubrique = page.split('id="exemples"')[1].split("</section>")[0];
+			expect(rubrique).toContain("Exemples de cartons");
+			for (const x of cles) {
+				expect(rubrique).toContain(`href="/exemples/${x}"`);
+			}
+			expect(page).not.toMatch(/recréer|modèle/i);
+			expect(page).toContain("Les noms et les lieux des exemples sont imaginaires.");
 		}
-		// Le nom, l'âge et le lieu de l'exemple ne restent nulle part dans ce que le client enverra.
-		expect(voulu.age).toBe(0);
-		expect(page).toContain(`Le modèle «\u00A0${nomModele(voulu.modele)}\u00A0» est prêt`);
 	});
-	it("demandent le nom de la bonne personne", async () => {
+	it.each(cles)("%s : une première page aérée, puis tout le reste", async (x) => {
+		const { e } = EXEMPLES[x],
+			page = (await new Navigateur().lire(`/exemples/${x}`)).replaceAll("&#39;", "'"),
+			[, premiere] = /<article class="carte premiere[^>]*>(.*?)<\/article>/s.exec(
+				page.replaceAll(/ aria-label="[^"]*"/g, ""),
+			)!;
+		// La photo, le nom, une phrase et la date : rien d'autre.
+		expect(premiere).toContain(`href="/premieres/${x}.webp"`);
+		for (const etape of JSON.parse(e.programme) as Array<{ titre: string }>) {
+			expect(premiere).not.toContain(etape.titre);
+			expect(page).toContain(etape.titre);
+		}
+		for (const suite of [e.lieu, e.tenue, e.mot]) {
+			expect(premiere).not.toContain(suite);
+			expect(page).toContain(suite);
+		}
+		const ordre = ['data-rubrique="programme"', 'data-rubrique="rendezvous"', 'id="reponse"'].map(
+			(r) => page.indexOf(r),
+		);
+		expect(ordre).not.toContain(-1);
+		expect(ordre).toEqual(ordre.toSorted((a, b) => a - b));
+	});
+	it("n'enregistrent rien et n'existent pas sous un autre nom", async () => {
+		const n = new Navigateur();
+		expect(await n.lire("/exemples/ryan")).toContain("data-essai=");
+		expect((await n.envoyer("/exemples/ryan", { reponse: "oui", nom: "Awa" })).status).toBe(404);
+		for (const x of ["inconnu", "constructor", "__proto__"]) {
+			expect((await n.aller(`/exemples/${x}`)).status).toBe(404);
+		}
+	});
+});
+
+describe("nouveau carton", () => {
+	it("commence par la photo du client, sans modèle ni décor à choisir", async () => {
+		const page = await (await organisateur()).lire("/evenements/nouveau");
+		expect(page.indexOf("Votre photo")).toBeLessThan(page.indexOf('name="type"'));
+		expect(page).toContain('id="fichier-photo"');
+		expect(page).not.toMatch(/décors? libres?|recréer|sans photo<|\/modeles\/|\/affiches\//i);
+		const pages = Array.from(page.matchAll(/name="modele" value="([^"]+)"/g), (m) => m[1]);
+		expect(pages).toEqual(MODELES);
+	});
+	it.each(Object.keys(TYPES))("%s : part du style conseillé pour cette fête", async (type) => {
+		const f = formulaire(await (await organisateur()).lire(`/evenements/nouveau?type=${type}`)),
+			conseil = CONSEILS[type];
+		expect(f.coche("modele")).toEqual([`photo-${conseil.page}`]);
+		expect(f.coche("ouverture")).toEqual([conseil.ouverture]);
+		expect(f.valeur("titre")).toBe("");
+	});
+	it("demande le nom de la bonne personne", async () => {
 		const n = await organisateur();
-		for (const [cle, nom] of [
-			["ocre", "vos noms"],
-			["emeraude", "vos noms"],
-			["ciel", "son prénom"],
-			["boss", "votre nom"],
-			["adieu", "son nom"],
+		for (const [type, nom] of [
+			["mariage", "vos noms"],
+			["bapteme", "son prénom"],
+			["hommage", "son nom"],
 		]) {
-			expect((await n.lire(`/evenements/nouveau?comme=${cle}`)).toLowerCase()).toContain(
-				`>${nom}<`,
-			);
+			const page = await n.envoyer("/evenements/apercu", { ...carton({ titre: "", type }) });
+			expect((await page.text()).toLowerCase()).toContain(nom);
 		}
 		const funerailles = await n.envoyer("/evenements/apercu", {
 			...carton({ titre: "", type: "autre", nom_type: "Funérailles" }),
 		});
 		expect(await funerailles.text()).toContain("Son nom");
 	});
-	it("ouvre le formulaire habituel si le modèle n'existe pas", async () => {
+	it("ne propose plus les anciens modèles, même par une vieille adresse", async () => {
 		const n = await organisateur();
-		for (const x of ["inconnu", "constructor", "__proto__", ""]) {
-			const page = await n.lire(`/evenements/nouveau?comme=${x}`);
+		for (const x of ["comme=drape", "type=inconnu", "type=constructor"]) {
+			const page = await n.lire(`/evenements/nouveau?${x}`);
 			expect(page).toContain("Nouveau carton");
-			expect(page).not.toContain("est prêt");
+			expect(formulaire(page).coche("modele")).toEqual(["photo-noces"]);
 		}
+		const r = await n.envoyer("/evenements/nouveau", carton({ modele: "affiche-drape" }));
+		expect(r.status).toBe(422);
+		expect(await r.text()).toContain("Cette première page ne se propose plus.");
 	});
-	it("suivent la personne pendant qu'elle crée son compte", async () => {
+	it("garde la fête choisie pendant que la personne crée son compte", async () => {
 		const n = new Navigateur(),
-			voulu = "/evenements/nouveau?comme=drape",
+			voulu = "/evenements/nouveau?type=bapteme",
 			suite = `?suite=${encodeURIComponent(voulu)}`;
 		const r = await n.aller(voulu);
 		expect(r.headers.get("Location")).toBe(`/compte/connexion${suite}`);
-		const connexion = await n.lire(`/compte/connexion${suite}`);
-		expect(connexion).toContain("vous partirez du modèle «\u00A0Drapé rouge\u00A0»");
-		expect(connexion).toContain(`href="/compte/inscription${suite}"`);
+		expect(await n.lire(`/compte/connexion${suite}`)).toContain(
+			`href="/compte/inscription${suite}"`,
+		);
 		expect(await n.lire(`/compte/inscription${suite}`)).toContain(
 			`href="/compte/connexion${suite}"`,
 		);
-		// Une saisie refusée ne fait pas perdre le modèle.
+		// Une saisie refusée ne fait pas perdre la suite.
 		const refus = await n.envoyer(`/compte/inscription${suite}`, { prenom: "" });
-		expect(await refus.text()).toContain("vous partirez du modèle");
+		expect(await refus.text()).toContain(`href="/compte/connexion${suite}"`);
 		const fin = await n.envoyer(`/compte/inscription${suite}`, {
 			prenom: "Awa",
-			email: "recreer@exemple.fr",
+			email: "suite@exemple.fr",
 			cle: await cle("motdepasse-1"),
 		});
 		expect(fin.headers.get("Location")).toBe(voulu);
-		expect(await n.lire(voulu)).toContain("Le modèle «\u00A0Drapé rouge\u00A0» est prêt");
 	});
 	it.each(["//exemple.fr", "https://exemple.fr", String.raw`/\exemple.fr`, "javascript:alert(1)"])(
 		"n'envoie jamais hors du site après l'inscription (%s)",

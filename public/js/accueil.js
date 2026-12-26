@@ -1,4 +1,4 @@
-// L'accueil : les cartons de la galerie s'ouvrent tour à tour.
+// L'accueil : les exemples de cartons s'ouvrent tour à tour.
 import "./film.js";
 import "./menu.js";
 import { ouvrir } from "./ouverture.js";
@@ -25,9 +25,7 @@ async function rejouer(cadre) {
 
 const cadres = [...document.querySelectorAll(".cartons .vitrine")];
 for (const cadre of cadres) {
-	const article = cadre.parentElement;
-	article.querySelector(".rejouer").addEventListener("click", () => rejouer(cadre));
-	article.addEventListener("pointerenter", (ev) => {
+	cadre.parentElement.addEventListener("pointerenter", (ev) => {
 		if (ev.pointerType === "mouse") {
 			void rejouer(cadre);
 		}
@@ -37,10 +35,10 @@ for (const cadre of cadres) {
 const calme =
 	matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData;
 
-/** L'un après l'autre, dans le désordre : la galerie vit sans jamais tout cacher. */
+/** L'un après l'autre, jamais deux voisins de suite : la section vit sans jamais tout cacher. */
 async function animer() {
 	const visibles = new Set(),
-		ordre = [0, 6, 3, 9, 1, 7, 4, 10, 5, 2, 8];
+		ordre = [0, 2, 1, 3];
 	const observateur = new IntersectionObserver(
 		(vues) => {
 			for (const v of vues) {
@@ -56,7 +54,7 @@ async function animer() {
 		const cadre = cadres[ordre[n]];
 		if (visibles.has(cadre) && !document.hidden) {
 			void rejouer(cadre);
-			await attendre(1900);
+			await attendre(4200);
 		} else {
 			await attendre(visibles.size ? 20 : 500);
 		}

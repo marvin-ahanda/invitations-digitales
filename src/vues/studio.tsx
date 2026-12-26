@@ -33,6 +33,7 @@ import type { Atelier, Cle, Contenu, Version } from "../versions.ts";
 import { resumeStyle } from "../style.ts";
 import { Onglets } from "./admin.tsx";
 import type { Liste } from "./admin.tsx";
+import { lireCadrage } from "../premiere/cadrage.ts";
 import { Carte } from "./carte.tsx";
 import { classePaiement, nomPaiement } from "./forfait.tsx";
 import { Cadres } from "./galerie.tsx";
@@ -42,12 +43,25 @@ import { Champ, Page } from "./page.tsx";
 const oui = (x: unknown) => (x ? "Oui" : "Non");
 /** Le nom de chaque champ d'un carton, et comment sa valeur se lit. */
 const CHAMPS: Partial<Record<Cle, [nom: string, valeur?: (x: Contenu) => string]>> = {
-	couverture_id: ["Couverture", (x) => (x.couverture_id ? "Image importée" : "Celle du modèle")],
-	calque_id: ["Photo dans le modèle", (x) => (x.calque_id ? "Posée" : "Aucune")],
+	couverture_id: [
+		"Couverture",
+		(x) => (x.couverture_id ? "Image importée" : "Composée par le site"),
+	],
+	calque_id: ["Photo posée à la main", (x) => (x.calque_id ? "Posée" : "Aucune")],
+	portrait_id: ["Photo du client", (x) => (x.portrait_id ? "Choisie" : "Aucune")],
+	cadrage: [
+		"Place de la photo",
+		(x) => {
+			const [dx, dy, taille] = lireCadrage(x.cadrage)?.d ?? [0, 0, 1];
+			return dx || dy || taille !== 1
+				? `Décalée de ${dx} et ${dy}, taille ${Math.round(taille * 100)} %`
+				: "Au centre";
+		},
+	],
 	galerie: ["Galerie", (x) => `${x.galerie.filter(Boolean).length} photo(s)`],
 	galerie_titre: ["Titre de la galerie"],
 	galerie_active: ["Galerie montrée aux invités", (x) => oui(x.galerie_active)],
-	modele: ["Modèle", (x) => nomModele(x.modele)],
+	modele: ["Première page", (x) => nomModele(x.modele)],
 	style: ["Style", resumeStyle],
 	ouverture: ["Ouverture", (x) => lireOuverture(x.ouverture).nom],
 	type: ["Type d'événement", (x) => TYPES[x.type]?.nom ?? x.type],
@@ -83,7 +97,6 @@ const CHAMPS: Partial<Record<Cle, [nom: string, valeur?: (x: Contenu) => string]
 		"Répondre avant le",
 		(x) => (x.limite_reponse ? dateLongue(x.limite_reponse) : ""),
 	],
-	inscription_libre: ["Inscription libre", (x) => oui(x.inscription_libre)],
 	indicatif: ["Indicatif"],
 	message_envoi: ["Message WhatsApp"],
 };
@@ -258,7 +271,7 @@ export const ListeStudio = ({
 									<small class="a-faire">Un brouillon n'est pas encore envoyé</small>
 								)}
 							</div>
-							<span class={FINIES.has(x.production) ? "statut" : "statut attente"}>
+							<span class={FINIES.has(x.production) ? "etiquette-etat oui" : "etiquette-etat"}>
 								{PRODUCTION[x.production]}
 							</span>
 						</li>
@@ -566,7 +579,9 @@ export function FicheStudio({
 						<p>
 							<a href={`/admin/commandes/${e.commande}`}>{numero({ id: e.commande })}</a>,{" "}
 							{nomType(e)}, {dateLongue(e.date)}.{" "}
-							<span class="statut attente">{PRODUCTION[e.production]}</span>
+							<span class={FINIES.has(e.production) ? "etiquette-etat oui" : "etiquette-etat"}>
+								{PRODUCTION[e.production]}
+							</span>
 						</p>
 					</div>
 					<dl class="infos-client">
@@ -610,14 +625,18 @@ export function FicheStudio({
 							</dd>
 						</div>
 						<div>
-							<dt>Modèle</dt>
+							<dt>Première page</dt>
 							<dd>{nomModele(x.modele)}</dd>
 						</div>
 						<div>
 							<dt>Photos</dt>
 							<dd>
-								{aCouverture(enCours) ? "Couverture importée" : "Couverture du modèle"}, {nPhotos}/4
-								en galerie
+								{aCouverture(enCours)
+									? "Couverture importée"
+									: x.portrait_id
+										? "Photo du client en première page"
+										: "Aucune en première page"}
+								, {nPhotos}/4 en galerie
 							</dd>
 						</div>
 					</dl>
@@ -693,7 +712,7 @@ export function FicheStudio({
 									{x.couverture_id && (
 										<form method="post" action={`${base}/poser`}>
 											<button class="lien" name="retirer" value="1">
-												Revenir au modèle
+												Revenir à la page composée par le site
 											</button>
 										</form>
 									)}
@@ -789,10 +808,10 @@ export function FicheStudio({
 					)}
 
 					<div class="panneau pile">
-						<h2>Textes et modèle</h2>
+						<h2>Textes et première page</h2>
 						<p>
-							Noms, dates, lieux, couleurs, programme, ouverture, modèle. Changer de modèle garde
-							toutes les informations du client.
+							Noms, dates, lieux, photo, couleurs, programme, ouverture. Changer de première page
+							garde toutes les informations du client.
 						</p>
 						<div>
 							<a class="bouton second" href={`${base}/modifier`}>

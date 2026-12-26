@@ -11,7 +11,7 @@ import type { Contenu as ContenuForfait, Paiement, Production } from "./forfaits
 import { peut } from "./forfaits.ts";
 import { ecrirePlaces, PLACES } from "./galerie.tsx";
 import type { Places } from "./galerie.tsx";
-import { SAISIS, sansAccents } from "./modele.ts";
+import { PORTRAIT, SAISIS, sansAccents } from "./modele.ts";
 import type { Evenement } from "./modele.ts";
 
 const GRAPHISME = [
@@ -22,6 +22,7 @@ const GRAPHISME = [
 	"couverture_taille",
 	"calque_id",
 	"photo_modele",
+	...PORTRAIT,
 ] as const;
 const COPIES = [...SAISIS, ...GRAPHISME] as const;
 /** Tout ce qui fait un carton : textes, modèle, réglages et images. */
@@ -96,9 +97,13 @@ export interface Atelier {
 }
 
 /** Une version rangée avant l'arrivée du style n'en avait pas. */
+/** Une version gardée avant l'arrivée du style ou de la photo choisie par le client ne les a pas. */
 const lireContenu = (json: string): Contenu => ({
 	style: "",
-	...(JSON.parse(json) as Omit<Contenu, "style">),
+	portrait_id: null,
+	silhouette_id: null,
+	cadrage: "",
+	...(JSON.parse(json) as Omit<Contenu, "style" | (typeof PORTRAIT)[number]>),
 });
 
 export async function lireAtelier(

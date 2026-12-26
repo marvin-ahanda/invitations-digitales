@@ -1,6 +1,15 @@
 # Outils de l'organisateur
 
-Cinq nouveautés, et où les trouver. Chaque bouton est sur la page d'un carton (**Mes cartons**, puis le carton).
+Ce que l'organisateur peut faire, et où le trouver. Chaque bouton est sur la page d'un carton (**Mes cartons**, puis le carton).
+
+## Réponse des invités
+
+Tous les cartons se terminent par « Serez-vous des nôtres ? ». Il n'y a rien à régler.
+
+- L'invité répond oui ou non, dit combien ils seront, et laisse un message s'il le souhaite. Il peut changer d'avis.
+- **Lien personnel :** la réponse va à son nom, dans la limite des places que vous lui avez données.
+- **Lien commun :** l'invité écrit son nom, et s'ajoute à la liste. Chaque personne annoncée compte dans le forfait ; une absence ne prend aucune place.
+- Tant que le carton est un brouillon, ou dans un aperçu, rien n'est enregistré.
 
 ## Notifications
 
@@ -29,14 +38,14 @@ Bouton **Personnaliser le style**, ouvert à tous les forfaits. L'aperçu suit c
 
 | Réglage          | Choix                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------ |
-| Couleurs         | 14 palettes, ou trois couleurs libres                                                |
-| Écriture         | 15 écritures, et des textes plus grands                                              |
+| Couleurs         | 18 palettes, ou trois couleurs libres                                                |
+| Écriture         | 20 écritures, et des textes plus grands                                              |
 | Animations       | Arrivée des rubriques, et ce qui flotte (pétales, cœurs, confettis…)                 |
 | Place des photos | 6 dispositions et 6 cadres pour la galerie (forfait Essentiel ou plus)               |
 | Rubriques        | Ordre, titres, affichage, présentation, et jusqu'à trois rubriques à écrire soi-même |
 
 - Une couleur illisible sur son fond est ajustée.
-- Sur une affiche, seuls les noms changent d'écriture et de couleur. Une couverture importée ne change pas. La page qui suit le carton prend tout le style.
+- La première page et la suite prennent les couleurs et l'écriture choisies. Une couverture importée ne change pas. Sur une ancienne affiche, seuls les noms changent.
 - La réponse de l'invité peut se déplacer, jamais se cacher.
 - **Studio :** la même page existe pour l'administrateur, et enregistre dans le brouillon.
 
@@ -50,11 +59,14 @@ Cette protection compare ce que le client écrit : quelqu'un qui change la date 
 
 ## Pour le développeur
 
-| Migration           | Contenu                                                   |
-| ------------------- | --------------------------------------------------------- |
-| `0012_doublons.sql` | Essais refusés ou suspects                                |
-| `0013_alertes.sql`  | Appareils à prévenir et réponses lues                     |
-| `0014_tables.sql`   | Tables d'un carton                                        |
-| `0015_style.sql`    | Colonne `style` de `evenements`, en JSON, vide par défaut |
+| Migration                  | Contenu                                                   |
+| -------------------------- | --------------------------------------------------------- |
+| `0012_doublons.sql`        | Essais refusés ou suspects                                |
+| `0013_alertes.sql`         | Appareils à prévenir et réponses lues                     |
+| `0014_tables.sql`          | Tables d'un carton                                        |
+| `0015_style.sql`           | Colonne `style` de `evenements`, en JSON, vide par défaut |
+| `0016_portrait.sql`        | Photo de la première page                                 |
+| `0017_reponse_libre.sql`   | Réponses venues du lien commun                            |
+| `0018_textes_forfaits.sql` | Textes des forfaits, sans montage à la main               |
 
-Pour ajouter une palette, une écriture ou une animation, inscrivez-la dans `src/style.ts` : elle apparaît dans la page, dans le Studio et chez les assistants. Un test contrôle la lisibilité de chaque palette.
+Pour ajouter une palette ou une animation, inscrivez-la dans `src/style.ts` ; une écriture, dans `src/ecritures.ts` : elle apparaît dans la page, dans le Studio et chez les assistants. Un test contrôle la lisibilité de chaque palette.

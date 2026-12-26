@@ -18,12 +18,13 @@ import {
 	recevoirPhoto,
 	TITRE_GALERIE,
 } from "./galerie.tsx";
-import { SAISIS, sansAccents, TYPES } from "./modele.ts";
+import { PORTRAIT, SAISIS, sansAccents, TYPES } from "./modele.ts";
 import { lireReglages } from "./reglages.ts";
 import { apercevoir, lireSaisieStyle } from "./personnaliser.tsx";
+import { portraitPermis, recevoirPortrait } from "./portrait.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
-import { lireEvenement, texte } from "./saisie.ts";
+import { changerHabit, lireEvenement, texte } from "./saisie.ts";
 import { resumeStyle } from "./style.ts";
 import type { Formulaire } from "./saisie.ts";
 import { cleAffiche } from "./themes.ts";
@@ -199,11 +200,12 @@ studio.get(
 		return afficher(
 			c,
 			<Carton
-				e={{ ...habiller(a.e, contenu, images), publie: 0, inscription_libre: 0 }}
+				e={{ ...habiller(a.e, contenu, images), publie: 0 }}
 				invite={null}
 				origine={new URL(c.req.url).origin}
 				retour={base(a)}
-				ouvert={false}
+				ouvert
+				muet
 				direct={c.req.query("vu") !== undefined}
 				album={
 					contenu.galerie_active
@@ -359,9 +361,16 @@ studio.get(
 studio.post(
 	"/:code/modifier",
 	avec(async (c, a, f) => {
-		const { e, erreurs } = lireEvenement(f),
-			avant = travail(a),
-			saisie = Object.fromEntries(SAISIS.map((k) => [k, e[k]])) as Partial<Contenu>;
+		const avant = travail(a),
+			{ e, erreurs } = lireEvenement(f, avant.modele),
+			saisie = {
+				...Object.fromEntries([...SAISIS, ...PORTRAIT].map((k) => [k, e[k]])),
+				style: changerHabit(avant.style, f),
+			} as Partial<Contenu>;
+		if (!(await portraitPermis(e, 0, a.e.id))) {
+			erreurs["portrait"] = "Choisissez de nouveau la photo.";
+			Object.assign(saisie, { portrait_id: null, silhouette_id: null, cadrage: "" });
+		}
 		if (Object.keys(erreurs).length) {
 			return afficher(
 				c,
@@ -432,6 +441,11 @@ studio.get(
 		const e = habiller(a.e, travail(a), `${base(a)}/image`);
 		return cleAffiche(e.modele) ? afficher(c, <PosePhoto e={e} base={base(a)} />) : c.notFound();
 	}),
+);
+/** La photo de la première page, choisie depuis le formulaire du Studio. */
+studio.post(
+	"/:code/portrait",
+	avec(async (c, a) => recevoirPortrait(c, { auteur: qui(c), evenement_id: a.e.id }), true),
 );
 /** Le calque terminé, dessiné par le navigateur (public/js/pose.js) : la photo à sa place, sur fond transparent. */
 studio.post(

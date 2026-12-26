@@ -1,8 +1,9 @@
 /** Couleurs d'une scène, mélangées ici et non par color-mix(), que les téléphones de 2022 ne connaissent pas. */
 import { BLANC, melanger, NOIR } from "../couleur.ts";
 import type { Evenement } from "../modele.ts";
+import { motif } from "../premiere/motif.ts";
 import { allure } from "../style.ts";
-import { lireModele, MODELES } from "../themes.ts";
+import { ANCIENS, clePremiere, imageFond, lireModele, MODELES } from "../themes.ts";
 import type { Allure, Variante } from "../themes.ts";
 
 const BRONZE = "#5a3010";
@@ -35,7 +36,18 @@ function couleurs({ theme: t, variante: v }: { theme: Allure; variante: Variante
 		.map(([nom, valeur]) => `--${nom}:${valeur}`)
 		.join(";");
 }
-const COULEURS = new Map(MODELES.map((m) => [m, couleurs(lireModele(m))]));
+const COULEURS = new Map([...MODELES, ...ANCIENS].map((m) => [m, couleurs(lireModele(m))]));
 /** Celles des modèles sont prêtes d'avance ; un style propre au carton se calcule à la visite. */
 export const couleursScene = (e: Pick<Evenement, "modele"> & { style?: string }) =>
 	e.style ? couleurs(allure(e)) : (COULEURS.get(e.modele) ?? COULEURS.get(MODELES[0])!);
+/** L'image des doublures : le fond d'un ancien modèle, ou un motif aux couleurs du carton. */
+export function decorScene(
+	e: Pick<Evenement, "modele"> & { style?: string },
+	mini = false,
+): string {
+	if (!clePremiere(e.modele)) {
+		return imageFond(e.modele, mini);
+	}
+	const { variante: v } = allure(e);
+	return motif(v.velours, v.metal);
+}
