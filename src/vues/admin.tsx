@@ -203,8 +203,8 @@ export const ListeDoublons = ({
 			<Onglets actif="doublons" />
 			<h1>{nombre(trouves, "doublon")}</h1>
 			<p>
-				Un événement n'a qu'un carton, pour que personne n'évite de payer avec plusieurs cartons
-				gratuits. Autorisez un essai seulement s'il s'agit vraiment de deux événements.
+				Un événement n'a qu'un carton, pour que personne n'évite de payer avec plusieurs petits
+				cartons. Autorisez un essai seulement s'il s'agit vraiment de deux événements.
 			</p>
 			<nav class="filtres" aria-label="Filtrer">
 				{Object.entries(FILTRES_DOUBLONS).map(([cle, nom]) => (

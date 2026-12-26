@@ -41,6 +41,8 @@ import { musiqueVideo } from "./musique-video.tsx";
 import {
 	bilan,
 	DROITS,
+	enApercu,
+	forfaitPour,
 	forfaits,
 	lireGrille,
 	lireNombre,
@@ -156,7 +158,7 @@ async function creer(
 		requeteCommande(code, nombre, pro),
 		rattacher(e, code),
 		...(album ? poserGalerie(code, album) : []),
-		...(pro ? [recopierDroits(code)] : []),
+		recopierDroits(code),
 	]);
 	if (!r.meta.changes) {
 		return null;
@@ -429,6 +431,7 @@ async function enregistrer(c: C, ancien: Gere | null) {
 		return dejaPris(doublon);
 	}
 	e.modifie_le = Date.now();
+	let gratuit = false;
 	if (ancien) {
 		// Repousser un événement passé le fait compter de nouveau dans la limite du compte.
 		const max = limites(ancien.formule).evenements;
@@ -456,8 +459,9 @@ async function enregistrer(c: C, ancien: Gere | null) {
 		await noter(ancien, "carton", { le: e.modifie_le });
 		await db().batch([...(album ? poserGalerie(ancien.code, album) : []), effacerInutiles(e.id)]);
 	} else {
-		// La photo demande un forfait payant : le nombre d'invités monte au minimum du premier qui la comprend.
-		const premier = veut ? premierAvec(await lireGrille(), "photo") : null,
+		// La photo peut demander un autre forfait : le nombre d'invités monte au minimum du premier qui la comprend.
+		const grille = await lireGrille(),
+			premier = veut ? premierAvec(grille, "photo") : null,
 			code = await creer(c, e, Math.max(nombre!, premier && !offert ? premier.min : 1), album);
 		if (!code) {
 			return refusEvenement(c);
@@ -466,11 +470,11 @@ async function enregistrer(c: C, ancien: Gere | null) {
 			return dejaPris(code);
 		}
 		e.code = code;
+		gratuit = !veut && forfaitPour(grille, nombre!)?.prix === 0;
 	}
 	message(c, "Carton enregistré.");
 	if (!ancien && !offert) {
-		// La commande vient avant tout le reste, sauf si le forfait gratuit suffit.
-		const gratuit = nombre! <= e.capacite && !veut;
+		// La commande vient avant tout le reste, sauf si un forfait gratuit suffit.
 		return c.redirect(`/evenements/${e.code}${gratuit ? "" : "/forfait"}`, 303);
 	}
 	if (ancien && veut && !peut(ancien, "photo")) {
@@ -576,6 +580,10 @@ evenements.post("/:code/publier", async (c) => {
 	const e = await monEvenement(c);
 	if (!e) {
 		return c.notFound();
+	}
+	if (!e.publie && enApercu(e)) {
+		message(c, "Votre carton est prêt. Prenez votre forfait pour l'ouvrir à vos invités.");
+		return c.redirect(`/evenements/${e.code}/forfait`, 303);
 	}
 	await db()
 		.prepare("UPDATE evenements SET publie = ?, supprime_par = NULL WHERE id = ?")

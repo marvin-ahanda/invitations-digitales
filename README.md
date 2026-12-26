@@ -2,7 +2,7 @@
 
 L'organisateur compose un carton avec sa photo, importe ses invités, envoie à chacun son lien personnel par WhatsApp, suit les réponses et valide les entrées avec un QR code.
 
-Il fait tout lui-même : il choisit une photo, le site détache la personne du fond et compose la première page, puis il écrit ses noms, la date et le lieu. Le forfait suit le nombre d'invités : gratuit jusqu'à 25, puis payé une seule fois par événement. La photo de la première page est comprise dans les forfaits payants.
+Il fait tout lui-même : il choisit une photo, le site détache la personne du fond et compose la première page, puis il écrit ses noms, la date et le lieu. Il voit son carton en entier sans payer, puis prend un forfait pour le publier : Essentiel jusqu'à 60 invités, Premium jusqu'à 100, Prestige sans limite. Il paie une seule fois par événement.
 
 Il peut confier son carton à des auxiliaires : chacun reçoit un lien personnel et gère le carton comme lui, sans compte ni mot de passe.
 
@@ -164,6 +164,9 @@ Une commande par événement, créée avec lui (`migrations/0008_forfaits.sql`) 
 | `extras`       | Musiques et vidéos commandées à part : demande, prix, paiement et avancement        |
 
 - **Calcul :** `forfaitPour` (`src/forfaits.ts`) prend le forfait actif dont les bornes contiennent le nombre d'invités. Sans forfait pour ce nombre, c'est un devis. Le serveur recalcule tout montant ; celui du navigateur sert seulement à vérifier que le client a vu le bon.
+- **Avant le forfait :** un carton naît en « Aperçu » (`APERCU`, dans `src/forfaits.ts`). Son auteur est seul à le voir, avec le filigrane, et ne peut ni le publier ni y ajouter d'invités. Un remboursement complet l'y ramène.
+- **Forfait gratuit :** Découverte n'est plus en vente depuis `migrations/0021_offres.sql`. Remis en vente dans l'administration, il redevient le point de départ des nouveaux cartons ; donnez-lui d'abord une tranche d'invités libre.
+- **Sans limite :** un forfait qui monte à 100 000 invités (`NOMBRE_MAX`) s'affiche « Invités illimités ».
 - **Droits :** `reserve(c, e, droit)` ferme une page au forfait qui ne la comprend pas. Le nombre de personnes est contrôlé dans la requête d'ajout elle-même.
 - **Complément :** prix du nouveau forfait moins ce qui est déjà versé. Rien n'est remboursé d'office quand le nombre baisse.
 - **Acompte :** il ouvre le forfait. Le filigrane part avec le solde.
@@ -278,7 +281,7 @@ C'est un dessin SVG de 1080 × 1920, fait par le serveur : la photo, le nom et l
 - **Photo :** le navigateur la réduit (`public/js/portrait.js`), puis Cloudflare Images détache la personne du fond (`src/portrait.ts`). C'est gratuit jusqu'à 5 000 photos par mois ; au-delà, ou si la personne n'est pas reconnue, la photo s'affiche entière. Rien n'est jamais facturé.
 - **Placement :** `src/premiere/cadrage.ts` trouve la tête et place la personne. Le client peut la déplacer et l'agrandir.
 - **Textes :** `src/affiches/texte.ts` mesure chaque ligne, puis la réduit pour qu'elle tienne. Les largeurs des lettres sont dans `src/affiches/chasses.ts` : une nouvelle police doit y être inscrite.
-- **Forfait gratuit :** le client voit sa photo dans l'aperçu, ses invités voient la page sans photo jusqu'au paiement.
+- **Avant le paiement :** le client voit tout son carton, photo et galerie comprises. Lui seul.
 - **Anciens décors :** les affiches et les décors d'avant ne se choisissent plus. Leur dessin reste dans `src/affiches/` et `public/decors/` pour les cartons déjà créés avec eux. Ne les supprimez pas.
 
 Pour changer la photo d'un exemple, préparez-la avec sa découpe, puis recopiez dans `src/exemples.ts` le cadrage affiché :

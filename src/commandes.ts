@@ -2,7 +2,7 @@
 import { env } from "cloudflare:workers";
 import { nomTransaction } from "./extras.ts";
 import type { Achat, Extra } from "./extras.ts";
-import { bilan, forfaits, PRODUCTION, requeteForfaits, fcfa } from "./forfaits.ts";
+import { APERCU, bilan, fcfa, forfaits, GRATUIT, PRODUCTION, requeteForfaits } from "./forfaits.ts";
 import type { Commande, Forfait, Nature, Offre, Production, Transaction } from "./forfaits.ts";
 import { jeton } from "./modele.ts";
 import { reglages, requeteReglages } from "./reglages.ts";
@@ -10,19 +10,32 @@ import type { Reglages } from "./reglages.ts";
 
 const db = () => env.DB;
 
-/** Crée la commande du carton qui vient d'être inséré. Un compte Pro reçoit d'office le forfait le plus complet. */
+/**
+ * Crée la commande du carton qui vient d'être inséré. Il commence par le forfait gratuit s'il est en vente, sinon par un
+ * aperçu que son auteur est seul à voir. Un compte Pro reçoit d'office le forfait le plus complet.
+ */
 export const requeteCommande = (code: string, nombre: number, offert: boolean) =>
 	db()
 		.prepare(
 			`INSERT INTO commandes (evenement_id, utilisateur_id, titre, nombre_invites, forfait_id, forfait_code, forfait_nom, capacite, prix, contenu, paiement, cree_le, modifie_le)
 			SELECT e.id, utilisateur_id, titre, ?2, f.id, f.code, f.nom, max_invites, 0, contenu, iif(?3, 'paid', 'unpaid'), ?4, ?4
-			FROM evenements e JOIN (SELECT * FROM forfaits WHERE ?3 OR code = 'decouverte' ORDER BY max_invites DESC LIMIT 1) f
+			FROM evenements e JOIN (SELECT id, code, nom, max_invites, contenu FROM forfaits WHERE ?3 OR (code = ?5 AND actif)
+				UNION ALL SELECT NULL, ?6, ?7, ${APERCU.capacite}, ?8 ORDER BY max_invites DESC LIMIT 1) f
 			WHERE e.code = ?1`,
 		)
-		.bind(code, nombre, offert ? 1 : 0, Date.now());
+		.bind(
+			code,
+			nombre,
+			offert ? 1 : 0,
+			Date.now(),
+			GRATUIT,
+			APERCU.code,
+			APERCU.nom,
+			JSON.stringify(APERCU.contenu),
+		);
 /**
  * Recopie sur l'événement les droits de sa commande. Le filigrane ne part qu'une fois tout payé, après le solde.
- * L'image pour WhatsApp est à refaire : elle peut le porter.
+ * L'image pour WhatsApp est à refaire : elle peut le porter. Un carton qui n'a plus de forfait quitte le site.
  */
 const recopier = (evenement: string, valeur: string | number) =>
 	db()
@@ -30,6 +43,7 @@ const recopier = (evenement: string, valeur: string | number) =>
 			`UPDATE evenements SET (capacite, droits) = (SELECT capacite, CASE WHEN paye + rembourse >= prix THEN contenu -> '$.droits'
 				ELSE (SELECT json_group_array(value) FROM json_each(contenu, '$.droits') WHERE value <> 'sans_filigrane') END
 				FROM commandes WHERE evenement_id = evenements.id),
+			publie = publie AND (SELECT capacite FROM commandes WHERE evenement_id = evenements.id) > 0,
 			modifie_le = MAX(modifie_le + 1, ?2) WHERE id = (${evenement})`,
 		)
 		.bind(valeur, Date.now());
@@ -304,13 +318,13 @@ export async function offrir(c: Commande, offre: Offre, auteur: string, action =
 
 /**
  * Note un remboursement déjà fait par le propriétaire du site : rien ne part d'ici. Quand tout est rendu, la
- * commande revient au forfait gratuit ; la liste des invités est conservée.
+ * commande revient à son point de départ ; la liste des invités est conservée.
  */
 async function rembourser(
 	c: Commande,
 	t: Transaction,
 	montant: number,
-	gratuit: Offre | undefined,
+	depart: Offre,
 	auteur: string,
 ): Promise<boolean> {
 	if (t.statut !== "paid" && t.statut !== "partially_refunded") {
@@ -324,9 +338,9 @@ async function rembourser(
 			)
 			.bind(montant, Date.now(), c.id),
 		db().prepare(`UPDATE commandes SET ${STATUT} WHERE id = ? AND ${POSSIBLE}`).bind(c.id),
-		...(gratuit && c.paye <= montant
+		...(c.paye <= montant
 			? [
-					mettreEnVigueur(c.id, gratuit, POSSIBLE),
+					mettreEnVigueur(c.id, depart, POSSIBLE),
 					db()
 						.prepare(
 							`UPDATE commandes SET paiement = 'refunded', rembourse = 0 WHERE id = ? AND ${POSSIBLE}`,
@@ -363,8 +377,8 @@ export async function rembourserPartie(
 	if (!Number.isInteger(montant) || montant < 1 || montant > t.montant - t.rembourse) {
 		return "Ce montant dépasse ce qui a été payé.";
 	}
-	const gratuit = forfaits(await requeteForfaits().all()).find((x) => x.code === "decouverte");
-	return (await rembourser(d.commande, t, montant, gratuit, auteur))
+	const depart = d.grille.find((x) => x.code === GRATUIT) ?? APERCU;
+	return (await rembourser(d.commande, t, montant, depart, auteur))
 		? null
 		: "Ce paiement a changé entre-temps.";
 }

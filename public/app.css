@@ -2271,10 +2271,28 @@ details.panneau > summary + * {
 .total dt {
 	color: inherit;
 }
+.plus-grand {
+	padding-top: 20px;
+	border-top: 1px solid var(--filet);
+}
+.plus-grand button {
+	display: grid;
+	gap: 2px;
+	width: 100%;
+	padding: 13px 16px;
+	border: 1px solid var(--bord);
+	border-radius: 14px;
+	text-align: left;
+	text-decoration: none;
+	line-height: 1.35;
+}
+.plus-grand button:hover {
+	border-color: var(--bord-fort);
+}
 .forfait-choix .champ {
 	margin-bottom: 18px;
 }
-/* Quatre colonnes ne tiennent pas sur un téléphone : le tableau glisse, son titre de ligne reste. */
+/* Ces colonnes ne tiennent pas sur un téléphone : le tableau glisse, son titre de ligne reste. */
 .comparer {
 	overflow-x: auto;
 	border: 1px solid var(--bord-panneau);
@@ -2532,15 +2550,20 @@ p.attente {
 	.suivi-commande {
 		order: 1;
 	}
-	.comparer :is(th[scope="row"], td:first-child) {
-		min-width: 128px;
-	}
+	/* Trois forfaits tiennent dans la largeur d'un téléphone ; au-delà, le tableau défile. */
 	.comparer :is(th, td) {
-		padding: 11px 10px;
-		font-size: 15px;
+		padding: 11px 5px;
+		font-size: 13px;
+	}
+	.comparer :is(th[scope="row"], td:first-child) {
+		min-width: 104px;
+		padding-left: 12px;
+	}
+	.comparer td:not(:first-child) {
+		min-width: 74px;
 	}
 	.comparer table {
-		min-width: 560px;
+		min-width: 0;
 	}
 	.qr-evenement div {
 		grid-template-columns: 110px minmax(0, 1fr);
@@ -2674,10 +2697,10 @@ p.attente {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 	.chiffres div {
-		padding: 2px 8px 2px 16px;
+		padding: 2px 6px 2px 14px;
 	}
 	.chiffres dd {
-		font-size: 30px;
+		font-size: 27px;
 	}
 	.invites:not(:empty),
 	.membres,

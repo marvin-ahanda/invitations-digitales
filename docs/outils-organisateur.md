@@ -81,5 +81,7 @@ Cette protection compare ce que le client écrit : quelqu'un qui change la date 
 | `0017_reponse_libre.sql`   | Réponses venues du lien commun                            |
 | `0018_textes_forfaits.sql` | Textes des forfaits, sans montage à la main               |
 | `0019_extras.sql`          | Musiques et vidéos commandées à part                      |
+| `0020_google.sql`          | Connexion avec un compte Google                           |
+| `0021_offres.sql`          | Trois offres : Essentiel, Premium, Prestige               |
 
 Pour ajouter une palette ou une animation, inscrivez-la dans `src/style.ts` ; une écriture, dans `src/ecritures.ts` : elle apparaît dans la page, dans le Studio et chez les assistants. Un test contrôle la lisibilité de chaque palette.

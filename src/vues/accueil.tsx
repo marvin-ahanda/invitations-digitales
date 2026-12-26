@@ -97,8 +97,8 @@ const QUESTIONS = [
 		`${env.NOM_SITE} crée des invitations digitales qui s'ouvrent comme de vraies : une enveloppe, une double porte, un cadeau à déballer. Vous choisissez votre photo, vous écrivez vos mots, vous envoyez sur WhatsApp, et vous suivez les réponses de vos invités au même endroit.`,
 	],
 	[
-		"Est-ce gratuit ?",
-		"Oui, pour un petit comité : le forfait Découverte est gratuit, avec toutes les ouvertures, les couleurs et les écritures. Votre photo sur le carton commence au forfait Essentiel. Vous payez alors une seule fois par événement, selon le nombre d'invités, sans abonnement. Les prix sont juste au-dessus, dans la section Tarifs.",
+		"Quand est-ce que je paie ?",
+		"Au moment d'envoyer, pas avant. Vous créez votre carton, avec votre photo et votre galerie, et vous le regardez en entier comme le verront vos invités. S'il vous plaît, vous prenez le forfait qui correspond à leur nombre. Vous payez une seule fois par événement, sans abonnement. Les prix sont juste au-dessus, dans la section Tarifs.",
 	],
 	[
 		"Comment créer mon carton ?",
@@ -114,7 +114,7 @@ const QUESTIONS = [
 	],
 	[
 		"Puis-je mettre ma photo sur le carton ?",
-		"Oui, et c'est elle qu'on voit en premier. Choisissez-la dans votre téléphone : le site détache la personne du fond, place son nom et accorde les couleurs. Rien à envoyer, rien à attendre. C'est compris dans tous les forfaits payants. Sans photo, le carton reste élégant, et gratuit pour un petit comité.",
+		"Oui, et c'est elle qu'on voit en premier. Choisissez-la dans votre téléphone : le site détache la personne du fond, place son nom et accorde les couleurs. Rien à envoyer, rien à attendre. C'est compris dans tous les forfaits, comme la galerie de quatre photos.",
 	],
 	[
 		"Comment savoir qui vient ?",
@@ -232,7 +232,7 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 						<span class="bouton-appel">
 							Créer mon carton <Fleche />
 						</span>
-						<small>Gratuit pour commencer, sans application à installer</small>
+						<small>Vous payez seulement pour l’envoyer</small>
 					</a>
 					<nav class="fetes" aria-label="Commencer par votre événement">
 						{FETES.map(([type, nom, ...vignettes]) => (
@@ -307,7 +307,7 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 								ce que vous voulez.
 							</p>
 							<p>
-								Votre photo est comprise dans tous les forfaits payants.{" "}
+								Votre photo est comprise dans tous les forfaits.{" "}
 								<a href={tarifs}>Voir les tarifs</a>
 							</p>
 							<a class="touche vive" href={creer}>

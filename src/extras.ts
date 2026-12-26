@@ -1,5 +1,5 @@
 /** Musique personnalisée et invitation en vidéo : ce que l'on commande et paie à part, une fois le carton payé. */
-import { fcfa, NATURES } from "./forfaits.ts";
+import { APERCU, fcfa, GRATUIT, NATURES } from "./forfaits.ts";
 import type { Commande, Paiement, Transaction } from "./forfaits.ts";
 
 export const GENRES = {
@@ -88,8 +88,9 @@ export function lireVentes(brut = "{}"): Ventes {
 }
 export const prixVente = (v: Pick<Vente, "prix">) => (v.prix ? fcfa(v.prix) : "Prix sur demande");
 
-/** Le carton a mieux que le forfait gratuit, payé ou offert : des extras peuvent s'y ajouter. */
-export const avecExtras = (c: Pick<Commande, "forfait_code">) => c.forfait_code !== "decouverte";
+/** Le carton a un forfait, et mieux que le gratuit, payé ou offert : des extras peuvent s'y ajouter. */
+export const avecExtras = (c: Pick<Commande, "forfait_code">) =>
+	c.forfait_code !== GRATUIT && c.forfait_code !== APERCU.code;
 /** Ni envoyée, ni annulée, ni remboursée. Une seule de chaque genre à la fois ; la même règle est écrite en SQL dans src/commandes-extras.ts. */
 export const enCours = (x: Pick<Extra, "production" | "paiement">) =>
 	(x.production === "a_faire" || x.production === "en_cours") && x.paiement !== "refunded";

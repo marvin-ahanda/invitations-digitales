@@ -120,8 +120,12 @@ async function agir(e: Gere, action: string, f: Formulaire): Promise<string | nu
 		} catch {
 			return "Ce placement n'a pas été compris.";
 		}
-		if (!paires.length || paires.length > 2000) {
+		if (!paires.length) {
 			return "Choisissez au moins un invité.";
+		}
+		// Autant que les tables peuvent en recevoir.
+		if (paires.length > MAX_TABLES * MAX_PLACES) {
+			return "Placez moins d'invités à la fois.";
 		}
 		await DB.prepare(
 			`UPDATE invites SET numero_table = COALESCE(j.nom, '') FROM

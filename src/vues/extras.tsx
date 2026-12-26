@@ -366,8 +366,9 @@ export function PageExtras({
 						<div class="panneau reserve">
 							<h2>Avec un forfait payant</h2>
 							<p>
-								La musique et la vidéo s'ajoutent à un carton dont le forfait est payé. Le vôtre est
-								gratuit pour l'instant.
+								{" "}
+								La musique et la vidéo s'ajoutent à un carton dont le forfait est payé. Le vôtre
+								attend encore le sien.
 							</p>
 							<a class="bouton" href={`/evenements/${e.code}/forfait`}>
 								Voir les forfaits

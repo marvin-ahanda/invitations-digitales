@@ -1,6 +1,6 @@
 import { env, exports } from "cloudflare:workers";
 import { lireDossier, offrir } from "../src/commandes.ts";
-import { lireGrille } from "../src/forfaits.ts";
+import { forfaits, requeteForfaits } from "../src/forfaits.ts";
 import { jour, MESSAGE_ENVOI } from "../src/modele.ts";
 import type { Evenement, Invite } from "../src/modele.ts";
 import { MODELES } from "../src/themes.ts";
@@ -103,8 +103,9 @@ export const carton = (champs: Champs = {}): Champs => ({
 });
 
 /**
- * Crée un carton et renvoie son code. Il reçoit le forfait le plus complet, sauf demande contraire. Un ancien modèle ne se
- * choisit plus : il est posé dans la base, comme sur les cartons d'avant.
+ * Crée un carton et renvoie son code. Il reçoit le forfait le plus complet, sauf demande contraire : « apercu » le laisse
+ * comme il naît, sans forfait et donc sans publication. Un ancien modèle ne se choisit plus : il est posé dans la base,
+ * comme sur les cartons d'avant.
  */
 export async function creer(
 	n: Navigateur,
@@ -131,7 +132,7 @@ export async function creer(
 			.bind(ancien, code)
 			.run();
 	}
-	if (forfait !== "decouverte") {
+	if (forfait !== "apercu") {
 		await accorder(code, forfait);
 	}
 	if (publier) {
@@ -146,9 +147,31 @@ export async function accorder(code: string, forfait: string): Promise<void> {
 	const { commande } = await dossier(code);
 	await offrir(
 		commande,
-		(await lireGrille()).find((f) => f.code === forfait)!,
+		(await grille()).find((f) => f.code === forfait)!,
 		"Test",
 	);
+	if (forfait === "decouverte") {
+		// Personne n'a payé, ni reçu un cadeau.
+		await env.DB.prepare("UPDATE commandes SET paiement = 'unpaid' WHERE id = ?")
+			.bind(commande.id)
+			.run();
+	}
+}
+/** Tous les forfaits, en vente ou non. */
+export const grille = async () => forfaits(await requeteForfaits().all());
+/** Le propriétaire du site remet en vente un forfait gratuit, le temps d'un essai. */
+export async function avecGratuit(essai: () => Promise<void>): Promise<void> {
+	const regler = (actif: number, min: number) =>
+		env.DB.batch([
+			env.DB.prepare("UPDATE forfaits SET actif = ? WHERE code = 'decouverte'").bind(actif),
+			env.DB.prepare("UPDATE forfaits SET min_invites = ? WHERE code = 'essentiel'").bind(min),
+		]);
+	await regler(1, 26);
+	try {
+		await essai();
+	} finally {
+		await regler(0, 1);
+	}
 }
 
 export const evenement = async (code: string) =>

@@ -4,21 +4,27 @@ import { achatsDe, nomTransaction } from "../extras.ts";
 import type { Ventes } from "../extras.ts";
 import {
 	bilan,
+	capaciteLisible,
 	contenuDe,
 	DROITS,
+	enApercu,
 	fcfa,
+	GRATUIT,
+	illimite,
 	NATURES,
 	nombreLisible,
+	NOMBRE_MAX,
 	numero,
 	PRODUCTION,
 	TOUS_DROITS,
+	tranche,
 } from "../forfaits.ts";
 import type { Commande, Forfait, Transaction } from "../forfaits.ts";
 import type { Erreurs } from "../saisie.ts";
 import { Onglets } from "./admin.tsx";
 import type { Liste } from "./admin.tsx";
 import { ExtrasCommande, FormulaireVentes } from "./extras-admin.tsx";
-import { classePaiement, Historique, nomPaiement, nomStatut } from "./forfait.tsx";
+import { classePaiement, Historique, nomPaiement, nomStatut, surCapacite } from "./forfait.tsx";
 import { Pages } from "./gestion.tsx";
 import { Champ, Page } from "./page.tsx";
 import { EtapeProduction } from "./studio.tsx";
@@ -78,8 +84,11 @@ export const ListeCommandes = ({
 								{numero(c)}, {c.nom || "Sans titre"}
 							</a>
 							<small>
-								{c.prenom ?? "Compte supprimé"}, forfait {c.forfait_nom}, {c.inscrits} sur{" "}
-								{nombreLisible(c.capacite)} personnes, {fcfa(c.paye)} versés
+								{c.prenom ?? "Compte supprimé"}, forfait {c.forfait_nom}, {c.inscrits}
+								{enApercu(c) || illimite(c.capacite)
+									? ""
+									: ` sur ${nombreLisible(c.capacite)}`}{" "}
+								personne{c.inscrits > 1 ? "s" : ""}, {fcfa(c.paye)} versés
 								{!c.code && ", événement supprimé"}
 							</small>
 							{c.attente > 0 && <small class="a-faire">Paiement en attente</small>}
@@ -190,8 +199,7 @@ export function FicheCommande({
 						<div>
 							<dt>Personnes dans la liste</dt>
 							<dd>
-								{nombreLisible(d.inscrits)}
-								<small> / {nombreLisible(c.capacite)}</small>
+								{nombreLisible(d.inscrits)} {surCapacite(c.capacite)}
 							</dd>
 						</div>
 						<div>
@@ -238,8 +246,10 @@ export function FicheCommande({
 					<div class="panneau">
 						<h2>Forfait {c.forfait_nom}</h2>
 						<p>
-							{fcfa(c.prix)}, jusqu'à {nombreLisible(c.capacite)} invités. Prix et contenu gardés
-							tels qu'au moment de l'achat.
+							{" "}
+							{enApercu(c)
+								? "Pas encore de forfait : le client compose son carton, et il est seul à le voir."
+								: `${fcfa(c.prix)}. ${capaciteLisible(c.capacite)}. Prix et contenu gardés tels qu'au moment de l'achat.`}
 						</p>
 						{b.cible && (
 							<p class="attente">
@@ -358,12 +368,12 @@ export const PageGrille = ({
 				const refuse = faute?.f.id === lu.id ? faute : null,
 					f = refuse?.f ?? lu,
 					erreurs = refuse?.erreurs ?? {},
-					gratuit = f.code === "decouverte";
+					gratuit = f.code === GRATUIT;
 				return (
 					<details class="panneau" open={!!refuse}>
 						<summary>
-							{lu.nom} : {nombreLisible(lu.min)} à {nombreLisible(lu.capacite)} invités,{" "}
-							{lu.prix ? fcfa(lu.prix) : "gratuit"}
+							{" "}
+							{lu.nom} : {tranche(lu)}, {lu.prix ? fcfa(lu.prix) : "gratuit"}
 							{!lu.actif && ", inactif"}
 						</summary>
 						<form method="post" action={`/admin/tarifs/${f.id}`} class="grille">
@@ -377,7 +387,8 @@ export const PageGrille = ({
 							/>
 							{gratuit ? (
 								<p class="champ">
-									Ce forfait reste gratuit et actif : tout carton commence par lui.
+									Gratuit. Actif, tout nouveau carton commence par lui. Inactif, le client compose
+									son carton sans payer, puis prend un forfait pour le publier.
 								</p>
 							) : (
 								<Champ
@@ -407,6 +418,15 @@ export const PageGrille = ({
 								value={f.capacite}
 								required
 								erreur={erreurs["max"]}
+								aide={`${nombreLisible(NOMBRE_MAX)} s'affiche « Invités illimités ».`}
+							/>
+							<Champ
+								nom="accroche"
+								label="La phrase sous le nom"
+								value={f.contenu.accroche ?? ""}
+								maxlength={60}
+								large
+								erreur={erreurs["accroche"]}
 							/>
 							<input type="hidden" name="photos" value={f.contenu.photos} />
 							<Champ
@@ -440,19 +460,17 @@ export const PageGrille = ({
 										<span>{DROITS[x]}</span>
 									</label>
 								))}
-							</div>
-							{!gratuit && (
-								<label class="case large">
-									<input type="checkbox" name="actif" value="1" checked={f.actif} />
-									<span>
-										Actif
-										<small>
-											Inactif, il n'est plus proposé. Ses tranches d'invités passent sur devis, sauf
-											si un autre forfait les reprend.
-										</small>
-									</span>
-								</label>
-							)}
+							</div>{" "}
+							<label class="case large">
+								<input type="checkbox" name="actif" value="1" checked={f.actif} />
+								<span>
+									Actif
+									<small>
+										Inactif, il n'est plus proposé. Sa tranche d'invités passe sur devis, sauf si un
+										autre forfait la reprend.
+									</small>
+								</span>
+							</label>
 							<div class="large">
 								<button class="bouton">Enregistrer {lu.nom}</button>
 							</div>

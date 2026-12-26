@@ -303,16 +303,16 @@ describe("clients et formules", () => {
 		const p = await proprietaire(),
 			a = await organisateur(),
 			{ id } = await compte(a);
-		const un = await creer(a, { titre: "Un" }, true, "decouverte");
+		const un = await creer(a, { titre: "Un" }, true, "apercu");
 
 		const r = await p.envoyer(`/admin/clients/${id}`, { formule: "pro" });
 		expect(r.status).toBe(303);
 		expect(r.headers.get("Location")).toBe(`/admin/clients/${id}`);
 		expect(await p.lire(`/admin/clients/${id}`)).toContain("Test : formule Pro.");
 		// Le forfait le plus complet est offert à ses nouveaux événements, pas aux anciens.
-		const deux = await creer(a, { titre: "Deux" }, true, "decouverte");
-		expect((await evenement(un)).capacite).toBe(25);
-		expect((await evenement(deux)).capacite).toBe(1000);
+		const deux = await creer(a, { titre: "Deux" }, true, "apercu");
+		expect((await evenement(un)).capacite).toBe(0);
+		expect((await evenement(deux)).capacite).toBe(100_000);
 		expect((await dossier(deux)).commande).toMatchObject({
 			forfait_code: "ultra",
 			prix: 0,
@@ -322,9 +322,9 @@ describe("clients et formules", () => {
 		await p.envoyer(`/admin/clients/${id}`, { formule: "decouverte" });
 		expect((await compte(a)).formule).toBe("decouverte");
 		expect((await a.aller(`/evenements/${deux}`)).status).toBe(200);
-		const trois = await creer(a, { titre: "Trois" }, true, "decouverte");
-		expect((await evenement(trois)).capacite).toBe(25);
-		expect((await evenement(deux)).capacite).toBe(1000);
+		const trois = await creer(a, { titre: "Trois" }, true, "apercu");
+		expect((await evenement(trois)).capacite).toBe(0);
+		expect((await evenement(deux)).capacite).toBe(100_000);
 	});
 	it("ne change que le compte visé", async () => {
 		const p = await proprietaire(),

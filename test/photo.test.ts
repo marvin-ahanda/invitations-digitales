@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { jour } from "../src/modele.ts";
 import {
 	accorder,
+	avecGratuit,
 	carton,
 	creer,
 	dossier,
@@ -110,36 +111,50 @@ describe("photo choisie par le client", () => {
 		expect((await visiteur.aller(image)).status).toBe(200);
 		expect(await n.lire(`/evenements/${code}`)).not.toContain("Votre photo vous attend");
 	});
-	it("mène au premier forfait qui la comprend, si le client veut la montrer", async () => {
+	it("se voit en entier sur son carton avant de payer, par lui seul", async () => {
 		const n = await organisateur(),
-			photo = await choisir(n);
-		const r = await n.envoyer(
-			"/evenements/nouveau",
-			carton({ ...photo, photo: "1", titre: "Clarisse & Moïse" }),
-		);
-		const suite = r.headers.get("Location")!,
-			code = suite.split("/")[2];
-		expect(suite).toBe(`/evenements/${code}/forfait`);
-		// Vingt invités suffiraient au forfait gratuit : le nombre monte à celui du premier avec photo.
-		expect((await dossier(code)).commande.nombre_invites).toBe(26);
-		const page = await n.lire(suite);
-		expect(page).toContain("Forfait Essentiel");
-		expect(page).toContain("Dès le paiement, vos invités voient votre photo");
-	});
-	it("reste facultative : sans elle, ou sans payer, le carton est gratuit", async () => {
-		const n = await organisateur();
-		for (const champs of [
-			{ titre: "Fanny & Loïc", date: jour(41), lieu: "Hôtel du Lac" },
-			{ ...(await choisir(n)), titre: "Ines & Paul" },
-		] as Array<Champs>) {
-			const r = await n.envoyer("/evenements/nouveau", carton({ ...champs, photo: "" })),
-				code = r.headers.get("Location")!.split("/")[2];
-			expect(r.headers.get("Location")).toBe(`/evenements/${code}`);
-			expect((await dossier(code)).commande).toMatchObject({ nombre_invites: 20, prix: 0 });
-			await n.envoyer(`/evenements/${code}/publier`);
-			expect((await new Navigateur().aller(`/i/${code}`)).status).toBe(200);
+			photo = await choisir(n),
+			code = await creer(n, { ...photo, titre: "Judith & Alain" }, true, "apercu"),
+			image = `/i/${code}/image/${photo["portrait_id"]}`;
+		expect(await n.lire(`/i/${code}`)).toContain(image);
+		expect((await n.aller(image)).status).toBe(200);
+		for (const adresse of [`/i/${code}`, image]) {
+			expect((await new Navigateur().aller(adresse)).status).toBe(404);
+			expect((await (await organisateur()).aller(adresse)).status).toBe(404);
 		}
 	});
+	it("mène au premier forfait qui la comprend, si le client veut la montrer", () =>
+		avecGratuit(async () => {
+			const n = await organisateur(),
+				photo = await choisir(n);
+			const r = await n.envoyer(
+				"/evenements/nouveau",
+				carton({ ...photo, photo: "1", titre: "Clarisse & Moïse" }),
+			);
+			const suite = r.headers.get("Location")!,
+				code = suite.split("/")[2];
+			expect(suite).toBe(`/evenements/${code}/forfait`);
+			// Vingt invités suffiraient au forfait gratuit : le nombre monte à celui du premier avec photo.
+			expect((await dossier(code)).commande.nombre_invites).toBe(26);
+			const page = await n.lire(suite);
+			expect(page).toContain("Forfait Essentiel");
+			expect(page).toContain("Dès le paiement, vos invités voient votre photo");
+		}));
+	it("reste facultative : sans elle, ou sans payer, un forfait gratuit suffit", () =>
+		avecGratuit(async () => {
+			const n = await organisateur();
+			for (const champs of [
+				{ titre: "Fanny & Loïc", date: jour(41), lieu: "Hôtel du Lac" },
+				{ ...(await choisir(n)), titre: "Ines & Paul" },
+			] as Array<Champs>) {
+				const r = await n.envoyer("/evenements/nouveau", carton({ ...champs, photo: "" })),
+					code = r.headers.get("Location")!.split("/")[2];
+				expect(r.headers.get("Location")).toBe(`/evenements/${code}`);
+				expect((await dossier(code)).commande).toMatchObject({ nombre_invites: 20, prix: 0 });
+				await n.envoyer(`/evenements/${code}/publier`);
+				expect((await new Navigateur().aller(`/i/${code}`)).status).toBe(200);
+			}
+		}));
 	it("ne passe jamais d'un compte à l'autre", async () => {
 		const awa = await organisateur(),
 			autre = await organisateur(),
@@ -285,12 +300,16 @@ describe("photo choisie par le client", () => {
 		const n = await organisateur(),
 			payant = await creer(n, {}, true, "essentiel"),
 			gratuit = await creer(n, { titre: "Lise & Marc" }, true, "decouverte");
-		for (const adresse of ["/evenements/nouveau", `/evenements/${gratuit}/modifier`]) {
-			const page = await n.lire(adresse);
-			expect(page).toContain('<dialog id="offre"');
-			expect(page).toContain("Réservé aux forfaits payants");
-			expect(page).toContain("7\u00A0000\u00A0FCFA");
-		}
+		await avecGratuit(async () => {
+			for (const adresse of ["/evenements/nouveau", `/evenements/${gratuit}/modifier`]) {
+				const page = await n.lire(adresse);
+				expect(page).toContain('<dialog id="offre"');
+				expect(page).toContain("Réservé aux forfaits payants");
+				expect(page).toContain("7\u00A0000\u00A0FCFA");
+			}
+		});
+		// Sans forfait gratuit, il n'y a rien à choisir : tous comprennent la photo.
+		expect(await n.lire("/evenements/nouveau")).not.toContain('id="offre"');
 		expect(await n.lire(`/evenements/${payant}/modifier`)).not.toContain('id="offre"');
 		expect(await (await organisateur("pro")).lire("/evenements/nouveau")).not.toContain(
 			'id="offre"',

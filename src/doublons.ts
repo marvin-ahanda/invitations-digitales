@@ -1,5 +1,5 @@
 /**
- * Un événement n'a qu'un carton. Sans cela, plusieurs cartons gratuits de 25 invités remplaceraient un forfait payant.
+ * Un événement n'a qu'un carton. Sans cela, plusieurs petits cartons remplaceraient le forfait qui correspond au nombre d'invités.
  * On compare le jour, les noms, le lieu, l'heure et le contact, sans se laisser tromper par l'ordre des mots, les
  * accents, une faute ou un nom ajouté.
  */

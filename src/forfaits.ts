@@ -24,6 +24,8 @@ export const TOUS_DROITS = Object.keys(DROITS) as Array<Droit>;
 export const peut = (e: { droits: string }, droit: Droit) => e.droits.includes(`"${droit}"`);
 
 export interface Contenu {
+	/** Une phrase sous le nom, sur la page des tarifs. */
+	accroche?: string;
 	/** Les lignes montrées au client. */
 	points: Array<string>;
 	droits: Array<Droit>;
@@ -72,6 +74,29 @@ export const forfaitPour = (grille: Array<Forfait>, nombre: number): Forfait | n
 	grille.find((f) => f.actif && nombre >= f.min && nombre <= f.capacite) ?? null;
 
 export const NOMBRE_MAX = 100_000;
+/** Un forfait qui monte jusque-là se vend sans limite. */
+export const illimite = (capacite: number) => capacite >= NOMBRE_MAX;
+/**
+ * Le point de départ d'un carton quand aucun forfait gratuit n'est en vente : son auteur le compose et le voit en entier,
+ * photo et galerie comprises, mais lui seul. Il prend un forfait pour le publier.
+ */
+export const APERCU: Offre = {
+	id: null,
+	code: "apercu",
+	nom: "Aperçu",
+	capacite: 0,
+	prix: 0,
+	contenu: {
+		points: ["Votre carton complet, visible par vous seul"],
+		droits: ["photo", "galerie"],
+		photos: 0,
+		corrections: 0,
+	},
+};
+/** Le forfait gratuit, si le propriétaire du site en vend un. */
+export const GRATUIT = "decouverte";
+/** Ce carton attend encore son forfait. */
+export const enApercu = (e: { capacite: number }) => e.capacite === 0;
 /** Un nombre d'invités saisi, ou rien s'il n'est pas valable. */
 export function lireNombre(saisie: string): number | null {
 	const n = Number(saisie.replaceAll(/\s/g, ""));
@@ -81,6 +106,14 @@ export function lireNombre(saisie: string): number | null {
 /** 16 000 FCFA, sans retour à la ligne au milieu. */
 export const nombreLisible = (n: number) => String(n).replaceAll(/\B(?=(\d{3})+$)/g, "\u00A0");
 export const fcfa = (n: number) => `${nombreLisible(n)}\u00A0FCFA`;
+/** « Jusqu'à 60 invités », ou « Invités illimités ». */
+export const capaciteLisible = (n: number) =>
+	illimite(n) ? "Invités illimités" : `Jusqu'à ${nombreLisible(n)}\u00A0invité${n > 1 ? "s" : ""}`;
+/** « de 61 à 100 invités », ou « à partir de 101 invités ». */
+export const tranche = (f: { min: number; capacite: number }) =>
+	illimite(f.capacite)
+		? `à partir de ${nombreLisible(f.min)} invités`
+		: `de ${nombreLisible(f.min)} à ${nombreLisible(f.capacite)} invités`;
 export const prixLisible = (n: number) => (n ? fcfa(n) : "Gratuit");
 
 export type Paiement =
@@ -261,7 +294,7 @@ export async function ecrireForfait(
 		erreurs["nom"] = "Entre 1 et 40 caractères.";
 	}
 	if (
-		neuf.code !== "decouverte" &&
+		neuf.code !== GRATUIT &&
 		!(Number.isInteger(neuf.prix) && neuf.prix >= 1 && neuf.prix <= 100_000_000)
 	) {
 		erreurs["prix"] = "Indiquez un prix en francs, sans centimes.";
@@ -269,21 +302,23 @@ export async function ecrireForfait(
 	if (!Number.isInteger(neuf.min) || neuf.min < 1) {
 		erreurs["min"] = "Indiquez un nombre à partir de 1.";
 	}
-	if (!Number.isInteger(neuf.capacite) || neuf.capacite < neuf.min || neuf.capacite > 100_000) {
+	if (!Number.isInteger(neuf.capacite) || neuf.capacite < neuf.min || neuf.capacite > NOMBRE_MAX) {
 		erreurs["max"] = "Indiquez un nombre au moins égal au minimum.";
 	}
 	if (!neuf.contenu.points.length || neuf.contenu.points.length > 20) {
 		erreurs["points"] = "Entre 1 et 20 lignes.";
+	}
+	if ((neuf.contenu.accroche ?? "").length > 60) {
+		erreurs["accroche"] = "60 caractères au plus.";
 	}
 	const autre = grille.find(
 		(x) =>
 			x.id !== neuf.id && x.actif && neuf.actif && neuf.min <= x.capacite && x.min <= neuf.capacite,
 	);
 	if (autre && !erreurs["min"] && !erreurs["max"]) {
-		erreurs[autre.min < neuf.min ? "min" : "max"] =
-			`Chevauche ${autre.nom}, de ${autre.min} à ${autre.capacite} invités.`;
+		erreurs[autre.min < neuf.min ? "min" : "max"] = `Chevauche ${autre.nom}, ${tranche(autre)}.`;
 	}
-	if (neuf.code === "decouverte" && neuf.min !== 1) {
+	if (neuf.code === GRATUIT && neuf.min !== 1) {
 		erreurs["min"] = "Le forfait gratuit commence à 1 invité.";
 	}
 	if (!Object.keys(erreurs).length) {

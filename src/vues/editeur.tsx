@@ -687,17 +687,18 @@ export function Editeur({
 						<Apercu e={e} />
 					</div>
 				</aside>
-			</div>
-			{!comprise && (
-				<FenetrePhoto grille={grille}>
-					<button class="bouton" form="editeur" name="photo" value="1">
-						Garder ma photo
-					</button>
-					<button class="lien" form="editeur" name="photo" value="0">
-						Continuer sans photo, gratuitement
-					</button>
-				</FenetrePhoto>
-			)}
+			</div>{" "}
+			{!comprise &&
+				(modifier || grille.some((f) => f.actif && !f.contenu.droits.includes("photo"))) && (
+					<FenetrePhoto grille={grille}>
+						<button class="bouton" form="editeur" name="photo" value="1">
+							Garder ma photo
+						</button>
+						<button class="lien" form="editeur" name="photo" value="0">
+							Continuer sans photo, gratuitement
+						</button>
+					</FenetrePhoto>
+				)}
 			<dialog id="essai" aria-label="Essai de l'ouverture">
 				<form method="dialog">
 					<button class="bouton second petit">Fermer</button>

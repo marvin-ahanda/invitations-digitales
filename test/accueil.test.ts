@@ -35,22 +35,23 @@ describe("accueil", () => {
 		expect(places).not.toContain(-1);
 		expect(places).toEqual(places.toSorted((a, b) => a - b));
 	});
-	it("montre les quatre forfaits, qui mènent au formulaire avec le bon nombre d'invités", async () => {
+	it("montre les trois forfaits, qui mènent au formulaire avec le bon nombre d'invités", async () => {
 		const tarifs = (page: string) => page.split('id="tarifs"')[1].split("</section>")[0];
 		const visiteur = tarifs(await new Navigateur().lire("/"));
 		expect([...visiteur.matchAll(/<h3>(.*?)<\/h3>/g)].map((x) => x[1])).toEqual([
-			"Découverte",
 			"Essentiel",
 			"Premium",
-			"Ultra Premium",
+			"Prestige",
 		]);
-		expect(visiteur).toContain("Gratuit");
+		expect(visiteur).not.toContain("Gratuit");
+		expect(visiteur).toContain("Invités illimités");
+		expect(visiteur).not.toContain("Demander un devis");
 		expect(visiteur).toContain('href="/tarifs/comparer"');
 		expect(visiteur).toContain(
-			'href="/compte/inscription?suite=%2Fevenements%2Fnouveau%3Finvites%3D80"',
+			'href="/compte/inscription?suite=%2Fevenements%2Fnouveau%3Finvites%3D60"',
 		);
 		expect(tarifs(await (await organisateur()).lire("/"))).toContain(
-			'href="/evenements/nouveau?invites=80"',
+			'href="/evenements/nouveau?invites=60"',
 		);
 	});
 	it("fait défiler deux lignes de cartons en haut de page : mariages, puis anniversaires", async () => {

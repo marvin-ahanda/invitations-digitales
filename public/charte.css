@@ -580,7 +580,7 @@ svg {
 }
 .grille-tarifs {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
 	gap: 16px;
 	align-items: stretch;
 }
@@ -633,9 +633,15 @@ svg {
 	letter-spacing: -0.02em;
 	color: var(--gris);
 }
-.capacite {
+.accroche {
+	margin-top: -8px;
 	color: var(--gris);
 	font-size: 15px;
+}
+.capacite {
+	color: var(--fort);
+	font-size: 17px;
+	font-weight: 600;
 }
 .grille-tarifs .bouton {
 	width: 100%;
@@ -644,15 +650,10 @@ svg {
 .grille-tarifs .inclus {
 	font-size: 15px;
 }
-@media (max-width: 1000px) {
+@media (max-width: 860px) {
 	.grille-tarifs {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 26px 16px;
-	}
-}
-@media (max-width: 760px) {
-	.grille-tarifs {
-		grid-template-columns: minmax(0, 1fr);
+		grid-template-columns: minmax(0, 480px);
+		justify-content: center;
 		gap: 26px;
 	}
 }

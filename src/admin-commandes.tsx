@@ -21,6 +21,7 @@ import {
 	ETAPES_MANUELLES,
 	fcfa,
 	forfaits,
+	GRATUIT,
 	lireNombre,
 	PRODUCTION,
 	requeteForfaits,
@@ -306,7 +307,7 @@ adminCommandes.post("/tarifs/:id{[0-9]+}", async (c) => {
 		return c.notFound();
 	}
 	const f = (await c.req.parseBody()) as Formulaire,
-		gratuit = ancien.code === "decouverte",
+		gratuit = ancien.code === GRATUIT,
 		entier = (nom: string, max: number) =>
 			Math.min(max, Math.max(0, Math.trunc(Number(texte(f, nom))) || 0)),
 		coches = new Set(listeDe(f, "droits[]")),
@@ -316,8 +317,9 @@ adminCommandes.post("/tarifs/:id{[0-9]+}", async (c) => {
 			min: Number(texte(f, "min")),
 			capacite: Number(texte(f, "max")),
 			prix: gratuit ? 0 : Number(texte(f, "prix")),
-			actif: gratuit || !!texte(f, "actif"),
+			actif: !!texte(f, "actif"),
 			contenu: {
+				accroche: texte(f, "accroche"),
 				points: texte(f, "points")
 					.split("\n")
 					.map((x) => x.trim())

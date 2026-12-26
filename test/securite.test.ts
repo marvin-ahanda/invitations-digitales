@@ -209,7 +209,7 @@ describe("Accès", () => {
 			utilisateur_id: u!.id,
 			publie: 0,
 			couverture_id: null,
-			capacite: 25,
+			capacite: 0,
 		});
 		expect(u!.admin).toBe(0);
 	});

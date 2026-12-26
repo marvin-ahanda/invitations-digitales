@@ -1,6 +1,6 @@
 /** La photo de la première page. Le client la choisit, la place et en change lui-même (public/js/photo.js). */
 import type { Child } from "hono/jsx";
-import { fcfa, premierAvec } from "../forfaits.ts";
+import { capaciteLisible, fcfa, premierAvec } from "../forfaits.ts";
 import type { Forfait } from "../forfaits.ts";
 import type { Evenement } from "../modele.ts";
 import { lireCadrage } from "../premiere/cadrage.ts";
@@ -97,8 +97,9 @@ export function ChoixPhoto({
 			</div>
 			{!comprise && premier && (
 				<p class="conseil-photo">
-					Essayez autant de photos que vous voulez. Pour que vos invités voient la vôtre, il faut un
-					forfait payant, dès {fcfa(premier.prix)} pour tout l'événement.
+					{" "}
+					Essayez autant de photos que vous voulez, sans payer. Vos invités verront la vôtre avec un
+					forfait, dès {fcfa(premier.prix)} pour tout l'événement.
 				</p>
 			)}
 			<PhotoGardee e={e} />
@@ -143,7 +144,8 @@ export const FenetrePhoto = ({
 							<dd>
 								{fcfa(f.prix)}{" "}
 								<small>
-									forfait {f.nom}, jusqu'à {f.capacite} invités
+									{" "}
+									forfait {f.nom}. {capaciteLisible(f.capacite)}
 								</small>
 							</dd>
 						</div>

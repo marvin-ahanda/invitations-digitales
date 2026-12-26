@@ -492,14 +492,14 @@ describe("Clients et commandes", () => {
 	});
 	it("annonce le forfait à prendre quand le nombre d'invités change", async () => {
 		const { d } = await outil(claude, "update_order", { order: ct, guest_count: 250 });
-		expect(d.plan_to_take.name).toBe("Ultra Premium");
+		expect(d.plan_to_take.name).toBe("Prestige");
 		await outil(claude, "update_order", { order: ct, guest_count: 100 });
 	});
 });
 
 describe("Paiements : toujours avec l'accord de l'administrateur", () => {
 	it("note un paiement puis un remboursement, après accord seulement", async () => {
-		const c = await creer(client, { nombre: "50" }, false, "decouverte"),
+		const c = await creer(client, { nombre: "50" }, false, "apercu"),
 			num = `CT-${(await dossier(c)).commande.id}`;
 		const r = await outil(claude, "record_payment", { order: num, kind: "total" });
 		expect(r.d.operation).toContain("7\u00A0000\u00A0FCFA");
@@ -537,28 +537,28 @@ describe("Paiements : toujours avec l'accord de l'administrateur", () => {
 		expect((await dossier(code)).commande.forfait_nom).toBe("Premium");
 	});
 	it("n'exécute pas un accord si la situation a changé", async () => {
-		const c = await creer(client, {}, false, "decouverte"),
+		const c = await creer(client, {}, false, "apercu"),
 			num = `CT-${(await dossier(c)).commande.id}`,
 			r = await outil(claude, "offer_plan", { order: num, plan: "essentiel" });
 		await env.DB.prepare("UPDATE forfaits SET prix = 7500 WHERE code = 'essentiel'").run();
 		await admin.envoyer(`/admin/assistants/demandes/${r.d.confirmation_id}`, { accord: "oui" });
 		await env.DB.prepare("UPDATE forfaits SET prix = 7000 WHERE code = 'essentiel'").run();
-		expect((await dossier(c)).commande.forfait_nom).toBe("Découverte");
+		expect((await dossier(c)).commande.forfait_nom).toBe("Aperçu");
 		const { d } = await outil(claude, "get_confirmation", { confirmation_id: r.d.confirmation_id });
 		expect(d.status).toBe("echouee");
 	});
 	it("ne change un tarif ou un réglage qu'après accord, sans toucher aux commandes payées", async () => {
-		const r = await outil(claude, "update_plan", { plan: "premium", price_xaf: 18_000 });
+		const r = await outil(claude, "update_plan", { plan: "premium", price_xaf: 12_000 });
 		const lire1 = await outil(claude, "list_plans");
 		expect(
 			(lire1.d.plans as Array<any>).find((p: { plan: string }) => p.plan === "premium").price_xaf,
-		).toBe(16_000);
+		).toBe(10_000);
 		await admin.envoyer(`/admin/assistants/demandes/${r.d.confirmation_id}`, { accord: "oui" });
 		const lire2 = await outil(claude, "list_plans");
 		expect(
 			(lire2.d.plans as Array<any>).find((p: { plan: string }) => p.plan === "premium").price_xaf,
-		).toBe(18_000);
-		await env.DB.prepare("UPDATE forfaits SET prix = 16000 WHERE code = 'premium'").run();
+		).toBe(12_000);
+		await env.DB.prepare("UPDATE forfaits SET prix = 10000 WHERE code = 'premium'").run();
 		const s = await outil(claude, "update_settings", { offline_payment_instructions: "Ailleurs" });
 		expect(s.d.status).toBe("a_confirmer");
 		expect((await outil(claude, "get_settings")).d.offline_payment_instructions).not.toBe(
@@ -1028,6 +1028,7 @@ describe("Invités", () => {
 		expect(
 			(await outil(claude, "import_guests", { order: ct, list: "Jean ; abc" })).refus,
 		).toContain("Ligne 1");
+		await env.DB.prepare("UPDATE evenements SET capacite = 1000 WHERE code = ?").bind(code).run();
 		const trop = Array.from({ length: 1001 }, (_, n) => `Invité ${n}`).join("\n");
 		expect((await outil(claude, "import_guests", { order: ct, list: trop })).refus).toContain(
 			"1000",
@@ -1081,7 +1082,7 @@ describe("Journal et révocation", () => {
 		});
 		const page = await admin.lire("/admin/assistants");
 		expect(page).toContain("À approuver");
-		expect(page).toContain("Offrir le forfait Ultra Premium");
+		expect(page).toContain("Offrir le forfait Prestige");
 		expect(page).toContain(`${ORIGINE}/mcp`);
 		expect(await admin.lire("/admin/assistants?q=delete_guest")).toContain("Avec votre accord");
 		expect(page).not.toContain(claude);

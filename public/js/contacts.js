@@ -16,11 +16,13 @@ const simple = (s) => s.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase()
 const coches = () => contacts.filter((c) => c.case.checked);
 function compter() {
 	const n = coches().length,
-		trop = n - Number(reste);
+		trop = reste === undefined ? 0 : n - Number(reste);
 	compte.textContent =
-		trop > 0
-			? `${n} choisis : ${trop} de trop pour votre forfait.`
-			: `${n} choisi${n > 1 ? "s" : ""}, ${reste} place${reste > 1 ? "s" : ""} libre${reste > 1 ? "s" : ""}.`;
+		reste === undefined
+			? `${n} choisi${n > 1 ? "s" : ""}.`
+			: trop > 0
+				? `${n} choisis : ${trop} de trop pour votre forfait.`
+				: `${n} choisi${n > 1 ? "s" : ""}, ${reste} place${reste > 1 ? "s" : ""} libre${reste > 1 ? "s" : ""}.`;
 	compte.classList.toggle("erreur-champ", trop > 0);
 	ajouter.disabled = !n || n > Number(max);
 	ajouter.textContent = n > 1 ? `Ajouter ces ${n} contacts` : "Ajouter ce contact";

@@ -8,7 +8,7 @@ Le client la choisit en créant son carton, ou plus tard avec **Modifier le cart
 - Il choisit aussi les couleurs, dont deux tirées de sa photo, et l'écriture.
 - Si la personne n'est pas reconnue, la photo s'affiche entière.
 - Formats JPEG, PNG et WebP. L'image est réduite dans le téléphone avant l'envoi.
-- La photo est comprise dans les forfaits payants. En Découverte, le client la voit dans l'aperçu et peut la garder : elle apparaît chez ses invités dès le paiement. Pour l'offrir à tous, ajoutez ce droit au forfait Découverte dans **Administration > Tarifs**.
+- La photo est comprise dans tous les forfaits. Le client voit son carton en entier avant de payer ; ses invités, dès qu'il a pris son forfait et publié.
 
 ## Galerie du client
 

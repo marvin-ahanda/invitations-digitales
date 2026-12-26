@@ -483,7 +483,7 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		tables_visibles: 1,
 		style: "",
 		photo_modele: "",
-		capacite: 25,
+		capacite: 0,
 		droits: "[]",
 		galerie_titre: "Notre galerie",
 		galerie_active: 0,

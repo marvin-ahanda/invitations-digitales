@@ -813,7 +813,7 @@ export const OUTILS_CARTONS = [
 	outil(
 		"add_gallery_photo",
 		"Ajouter des photos à la galerie",
-		"Ajoute une à quatre images de la bibliothèque à la galerie du brouillon, dans l'ordre donné. Quatre photos au plus en tout ; interdit avec le forfait Découverte.",
+		"Ajoute une à quatre images de la bibliothèque à la galerie du brouillon, dans l'ordre donné. Quatre photos au plus en tout ; il faut un forfait qui comprend la galerie.",
 		{ order: COMMANDE, asset_ids: z.array(IMAGE).min(1).max(PLACES) },
 		"modification",
 		async (a, x) => {

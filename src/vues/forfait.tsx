@@ -5,9 +5,12 @@ import type { Dossier, Entree } from "../commandes.ts";
 import { avecExtras, nomTransaction } from "../extras.ts";
 import {
 	bilan,
+	capaciteLisible,
 	contenuDe,
 	DROITS,
+	enApercu,
 	fcfa,
+	illimite,
 	NATURES,
 	nombreLisible,
 	numero,
@@ -25,7 +28,16 @@ import { Champ, Page } from "./page.tsx";
 const invites = (n: number) => `${nombreLisible(n)}\u00A0invité${n > 1 ? "s" : ""}`;
 const UNIQUE = "Paiement unique, sans abonnement";
 const demanderDevis = (texte: string) => lienWhatsapp(env.WHATSAPP, texte);
-const DEVIS = "Bonjour, j'organise un événement de plus de 1 000 invités et je souhaite un devis.";
+const DEVIS = "Bonjour, j'organise un grand événement et je souhaite un devis.";
+/** Le nombre d'invités à partir duquel il faut un devis, ou rien quand un forfait est sans limite. */
+const plafond = (grille: Array<Forfait>) => {
+	const max = Math.max(...grille.map((f) => f.capacite));
+	return illimite(max) ? null : max;
+};
+const autorises = (n: number) => (illimite(n) ? "sans limite" : `jusqu'à ${nombreLisible(n)}`);
+/** À côté du nombre de personnes inscrites. */
+export const surCapacite = (n: number) =>
+	n === 0 || illimite(n) ? null : <small>{` / ${nombreLisible(n)}`}</small>;
 
 const Points = ({ f }: { f: Pick<Offre, "contenu"> }) => (
 	<ul class="inclus">
@@ -63,7 +75,7 @@ export function Recapitulatifs({ grille, nombre }: { grille: Array<Forfait>; nom
 						</div>
 						<div>
 							<dt>Invités autorisés</dt>
-							<dd>jusqu'à {nombreLisible(f.capacite)}</dd>
+							<dd>{autorises(f.capacite)}</dd>
 						</div>
 						<div>
 							<dt>Prix du forfait</dt>
@@ -129,11 +141,11 @@ export const ChoixForfait = ({
 /** Mis en avant dans la page des tarifs. */
 const POPULAIRE = "premium";
 const vers = (connecte: boolean, f: Forfait) => {
-	const adresse = `/evenements/nouveau?invites=${f.capacite}`;
+	const adresse = `/evenements/nouveau?invites=${illimite(f.capacite) ? f.min : f.capacite}`;
 	return connecte ? adresse : `/compte/inscription?suite=${encodeURIComponent(adresse)}`;
 };
 
-/** Les quatre cartes, sur la page des tarifs et sur l'accueil. */
+/** Les cartes des forfaits, sur la page des tarifs et sur l'accueil. */
 export const GrilleTarifs = ({
 	grille,
 	connecte,
@@ -148,6 +160,7 @@ export const GrilleTarifs = ({
 			<li class={f.code === POPULAIRE ? "populaire" : undefined}>
 				{f.code === POPULAIRE && <p class="prefere">Le plus populaire</p>}
 				{accueil ? <h3>{f.nom}</h3> : <h2>{f.nom}</h2>}
+				{f.contenu.accroche && <p class="accroche">{f.contenu.accroche}</p>}
 				<p class="prix">
 					{f.prix ? (
 						<>
@@ -157,7 +170,7 @@ export const GrilleTarifs = ({
 						"Gratuit"
 					)}
 				</p>
-				<p class="capacite">Jusqu'à {invites(f.capacite)}</p>
+				<p class="capacite">{capaciteLisible(f.capacite)}</p>
 				<a class={f.code === POPULAIRE ? "bouton" : "bouton second"} href={vers(connecte, f)}>
 					{f.prix ? `Choisir ${f.nom}` : "Commencer gratuitement"}
 				</a>
@@ -177,20 +190,25 @@ export const TarifsAccueil = ({
 }) => (
 	<section class="rayon" id="tarifs">
 		<h2>Tarifs</h2>
-		<p>Un prix par événement, selon le nombre d'invités. {UNIQUE}.</p>
+		<p>
+			Créez votre carton et regardez-le en entier, sans payer. Vous prenez un forfait au moment de
+			l'envoyer. {UNIQUE}.
+		</p>
 		<GrilleTarifs grille={grille} connecte={connecte} accueil />
 		<div class="apres-tarifs">
 			<a class="bouton second" href="/tarifs/comparer">
 				Comparer les forfaits
 			</a>
-			<a
-				class="bouton second"
-				href={demanderDevis(DEVIS)}
-				target="_blank"
-				rel="noopener noreferrer"
-			>
-				Plus de {invites(Math.max(...grille.map((f) => f.capacite)))}&nbsp;? Demander un devis
-			</a>
+			{plafond(grille) && (
+				<a
+					class="bouton second"
+					href={demanderDevis(DEVIS)}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					Plus de {invites(plafond(grille)!)}&nbsp;? Demander un devis
+				</a>
+			)}
 		</div>
 	</section>
 );
@@ -200,18 +218,23 @@ export const PageTarifs = ({ grille, connecte }: { grille: Array<Forfait>; conne
 		<section class="contenu tarifs">
 			<div class="tarifs-tete">
 				<h1>Un prix par événement. C'est tout.</h1>
-				<p>Le forfait suit le nombre d'invités. {UNIQUE}.</p>
+				<p>
+					Composez votre carton et regardez-le en entier, sans payer. Vous prenez un forfait au
+					moment de l'envoyer. {UNIQUE}.
+				</p>
 			</div>
 			<GrilleTarifs grille={grille} connecte={connecte} />
-			<div class="etat">
-				<p>
-					<strong>Plus de {invites(Math.max(...grille.map((f) => f.capacite)))}&nbsp;?</strong> Nous
-					préparons une offre sur mesure.
-				</p>
-				<a href={demanderDevis(DEVIS)} target="_blank" rel="noopener noreferrer">
-					Demander un devis personnalisé
-				</a>
-			</div>
+			{plafond(grille) && (
+				<div class="etat">
+					<p>
+						<strong>Plus de {invites(plafond(grille)!)}&nbsp;?</strong> Nous préparons une offre sur
+						mesure.
+					</p>
+					<a href={demanderDevis(DEVIS)} target="_blank" rel="noopener noreferrer">
+						Demander un devis personnalisé
+					</a>
+				</div>
+			)}
 			<div class="calcul">
 				<div>
 					<h2>Quel forfait pour vous&nbsp;?</h2>
@@ -234,12 +257,14 @@ export const PageComparer = ({
 	connecte: boolean;
 }) => {
 	const lignes: Array<[string, (f: Forfait) => string | boolean]> = [
-		["Prix par événement", (f) => prixLisible(f.prix)],
-		["Invités", (f) => `${nombreLisible(f.min)} à ${nombreLisible(f.capacite)}`],
+		// La monnaie passe à la ligne sur un téléphone.
+		["Prix par événement", (f) => prixLisible(f.prix).replace("\u00A0FCFA", " FCFA")],
+		["Invités", (f) => (illimite(f.capacite) ? "Illimités" : capaciteLisible(f.capacite))],
 		["Vos textes, couleurs et écritures", () => true],
 		["Onze ouvertures au choix", () => true],
 		["Partage par lien et WhatsApp", () => true],
-		["Réponses des invités", () => true],
+		["Réponses des invités, avec une alerte à chacune", () => true],
+		["Auxiliaires pour gérer à plusieurs", () => true],
 		...TOUS_DROITS.map((d): [string, (f: Forfait) => boolean] => [
 			DROITS[d],
 			(f) => f.contenu.droits.includes(d),
@@ -321,7 +346,10 @@ export function Depassement({ e, trop }: { e: Gere; trop: Depasse }) {
 			{b.cible ? (
 				<>
 					<p>
-						Le forfait <strong>{b.cible.nom}</strong> en accueille {nombreLisible(b.cible.capacite)}
+						Le forfait <strong>{b.cible.nom}</strong>{" "}
+						{illimite(b.cible.capacite)
+							? "n'a pas de limite"
+							: `en accueille ${nombreLisible(b.cible.capacite)}`}
 						, pour {fcfa(b.cible.prix)}.
 						{complement &&
 							` Vous avez déjà versé ${fcfa(c.paye)} : le complément est de ${fcfa(complement.montant)}.`}
@@ -353,8 +381,8 @@ export const nomStatut = (t: Transaction) => STATUTS[t.statut];
 export const classePaiement = (c: Pick<Commande, "paiement">) =>
 	c.paiement === "paid" ? "etiquette-etat oui" : "etiquette-etat";
 /** Un forfait gratuit n'attend aucun paiement. */
-export const nomPaiement = (c: Pick<Commande, "paiement" | "prix">) =>
-	c.paiement === "unpaid" && !c.prix ? "Rien à payer" : PAIEMENTS[c.paiement];
+export const nomPaiement = (c: Pick<Commande, "paiement" | "prix" | "capacite">) =>
+	c.paiement === "unpaid" && !c.prix && !enApercu(c) ? "Rien à payer" : PAIEMENTS[c.paiement];
 
 const VERBES: Record<Nature, string> = {
 	acompte: "Payer l'acompte",
@@ -381,7 +409,12 @@ export function PageForfait({
 		attente = d.transactions.filter((t) => t.statut === "pending" && !t.extras),
 		photo = premierAvec(grille, "photo"),
 		changements = d.historique.filter((h) => h.action !== "Note"),
-		reste = c.capacite - d.inscrits;
+		reste = c.capacite - d.inscrits,
+		apercu = enApercu(c),
+		// Un forfait plus grand peut se prendre pour ses fonctions, même avec peu d'invités.
+		plusGrands = peut(e, "photo")
+			? grille.filter((f) => f.capacite > (b.cible?.capacite ?? c.capacite))
+			: [];
 	return (
 		<Page titre="Forfait et paiement" scripts={["forfait"]}>
 			<section class="contenu commande chez-client">
@@ -408,12 +441,18 @@ export function PageForfait({
 							Paiement de {fcfa(retour.montant)} reçu, merci !
 						</p>
 					)}
+					{!apercu && !e.publie && !e.supprime_par && e.date >= jour() && (
+						<form class="etat brouillon" method="post" action={`${base}/publier`}>
+							<p>Votre forfait est ouvert. Il ne reste qu'à publier votre carton.</p>
+							<button class="bouton petit">Publier</button>
+						</form>
+					)}
 					<dl class="chiffres">
 						<div>
 							<dt>Personnes dans la liste</dt>
 							<dd>
 								{nombreLisible(d.inscrits)}
-								<small> / {nombreLisible(c.capacite)}</small>
+								{surCapacite(c.capacite)}
 							</dd>
 						</div>
 						<div>
@@ -426,9 +465,24 @@ export function PageForfait({
 						</div>
 					</dl>
 					<div class="panneau">
-						<h2>Forfait {c.forfait_nom}, en cours</h2>
-						<Points f={{ contenu: contenuDe(c) }} />
-						{reste < 0 && (
+						{apercu ? (
+							<>
+								<h2>Votre carton est prêt</h2>
+								<p>
+									Vous êtes seul à le voir pour l'instant. Avec votre forfait, vous le publiez et
+									vous invitez vos proches. Rien de ce que vous avez écrit ne se perd.
+								</p>
+								<a class="bouton second" href={`/i/${e.code}`} target="_blank">
+									Voir mon carton
+								</a>
+							</>
+						) : (
+							<>
+								<h2>Forfait {c.forfait_nom}, en cours</h2>
+								<Points f={{ contenu: contenuDe(c) }} />
+							</>
+						)}
+						{reste < 0 && !apercu && (
 							<p>Votre liste dépasse ce forfait : aucun ajout n'est possible pour l'instant.</p>
 						)}
 						{peut(e, "photo") && (
@@ -461,7 +515,7 @@ export function PageForfait({
 								</div>
 								<div>
 									<dt>Invités autorisés</dt>
-									<dd>jusqu'à {nombreLisible(b.cible.capacite)}</dd>
+									<dd>{autorises(b.cible.capacite)}</dd>
 								</div>
 								<div>
 									<dt>Prix du forfait</dt>
@@ -544,7 +598,10 @@ export function PageForfait({
 					{!b.cible && !b.surDevis && !b.solde && (
 						<>
 							<h2>Rien à payer</h2>
-							<p>Votre forfait couvre {invites(c.nombre_invites)}.</p>
+							<p>
+								Votre forfait couvre{" "}
+								{illimite(c.capacite) ? "un nombre illimité d'invités" : invites(c.nombre_invites)}.
+							</p>
 							{avecExtras(c) && Object.values(r.ventes).some((x) => x.actif) && (
 								<a class="bouton second" href={`${base}/musique-video`}>
 									Ajouter une musique ou une vidéo
@@ -573,6 +630,19 @@ export function PageForfait({
 							)}
 						</p>
 					))}
+					{plusGrands.length > 0 && !b.surDevis && (
+						<form method="post" class="pile plus-grand" action={`${base}/forfait/nombre`}>
+							<h2>Envie de plus&nbsp;?</h2>
+							{plusGrands.map((f) => (
+								<button class="lien" name="nombre" value={f.min}>
+									<b>
+										{f.nom}, {fcfa(f.prix)}
+									</b>
+									<small>{f.contenu.accroche ?? capaciteLisible(f.capacite)}</small>
+								</button>
+							))}
+						</form>
+					)}
 				</aside>
 				{(d.transactions.length > 0 || changements.length > 0) && (
 					<div class="panneau suivi-commande">

@@ -2,7 +2,7 @@ import { Activer } from "./alertes.tsx";
 import { html } from "hono/html";
 import type { Gere } from "../acces.ts";
 import type { Options } from "../commandes-extras.ts";
-import { fcfa, peut } from "../forfaits.ts";
+import { enApercu, fcfa, illimite, peut } from "../forfaits.ts";
 import type { Forfait } from "../forfaits.ts";
 import {
 	dateLongue,
@@ -55,9 +55,12 @@ export const Tableau = ({ evenements }: { evenements: Array<Confie> }) => (
 									<p>{dateLongue(e.date)}</p>
 									{e.confie_par && <p>Confié par {e.confie_par}</p>}
 									<p>
-										{peut(e, "liste") || e.total
-											? `${e.oui} réponse${s(e.oui)} positive${s(e.oui)} sur ${e.total} invité${s(e.total)}`
-											: "Carton commun, à partager"}
+										{" "}
+										{enApercu(e)
+											? "Prenez votre forfait pour l'envoyer"
+											: peut(e, "liste") || e.total
+												? `${e.oui} réponse${s(e.oui)} positive${s(e.oui)} sur ${e.total} invité${s(e.total)}`
+												: "Carton commun, à partager"}
 									</p>
 									{e.a_valider && (
 										<p class="a-faire">
@@ -220,8 +223,7 @@ export function PageEvenement({
 	reste: number;
 	apercuPerime: boolean;
 	/** Le premier forfait qui montre la photo du client, tant que ses invités ne la voient pas. */
-	offre?: Forfait | null;
-	/** Musique et vidéo à commander. Rien avec le forfait gratuit. */
+	offre?: Forfait | null /** Musique et vidéo à commander. Rien sans forfait payé ou offert. */;
 	options?: Options | null;
 } & Pagination) {
 	const base = `/evenements/${e.code}`;
@@ -237,7 +239,12 @@ export function PageEvenement({
 	).map((x) => peut(e, x));
 	const montres = filtres.filter(([c]) => !c || (c === "a_envoyer" ? avancee : suivi)),
 		commun = `${origine}/i/${e.code}`;
-	const placesRestantes = (
+	const apercu = enApercu(e);
+	const placesRestantes = illimite(e.capacite) ? (
+		<p>
+			Invités illimités. <a href={`${base}/forfait`}>Voir mon forfait</a>
+		</p>
+	) : (
 		<p class={reste > 0 ? undefined : "message erreur"}>
 			{reste > 0
 				? `Il reste ${reste} place${s(reste)} sur ${e.capacite} dans votre forfait.`
@@ -312,6 +319,16 @@ export function PageEvenement({
 								{e.a_valider === "envoyee" ? "Découvrir mon carton" : "Le publier"}
 							</span>
 						</a>
+					)}{" "}
+					{apercu && !e.supprime_par && (
+						<a class="prete" href={`${base}/forfait`}>
+							<strong>Votre carton est prêt à partir</strong>
+							<span>
+								Vous êtes seul à le voir. Prenez votre forfait pour le publier et inviter vos
+								proches.
+							</span>
+							<span class="bouton">Choisir mon forfait</span>
+						</a>
 					)}
 					<div class={e.publie ? "etat" : "etat brouillon"}>
 						<p>
@@ -344,12 +361,14 @@ export function PageEvenement({
 										Partager sur WhatsApp
 									</a>
 								</>
+							)}{" "}
+							{(!apercu || e.supprime_par) && (
+								<form method="post" action={`${base}/${e.supprime_par ? "restaurer" : "publier"}`}>
+									<button class={e.publie ? "lien" : "bouton petit"}>
+										{e.supprime_par ? "Restaurer" : e.publie ? "Dépublier" : "Publier"}
+									</button>
+								</form>
 							)}
-							<form method="post" action={`${base}/${e.supprime_par ? "restaurer" : "publier"}`}>
-								<button class={e.publie ? "lien" : "bouton petit"}>
-									{e.supprime_par ? "Restaurer" : e.publie ? "Dépublier" : "Publier"}
-								</button>
-							</form>
 						</div>
 					</div>
 					<Equipe e={e} />
@@ -392,7 +411,6 @@ export function PageEvenement({
 									</div>
 								)}
 							</dl>
-
 							{peut(e, "statistiques") && st.total > 0 && <Bord st={st} base={base} />}
 							{peut(e, "qr_evenement") && (
 								<details class="qr-evenement">
@@ -406,7 +424,6 @@ export function PageEvenement({
 									</div>
 								</details>
 							)}
-
 							<div class="ligne">
 								<h2>Invités</h2>
 								<div class="outils">
@@ -477,8 +494,16 @@ export function PageEvenement({
 										? "Choisissez vos invités dans vos contacts, ajoutez-les un par un, ou collez votre liste Excel. Chacun aura son lien personnel."
 										: "Choisissez vos invités dans vos contacts, ou ajoutez-les un par un. Chacun aura son lien personnel."}
 								</p>
-							)}
+							)}{" "}
 							{placesRestantes}
+						</>
+					) : apercu && !st.total ? (
+						<>
+							<h2>Invités</h2>
+							<p class="vide">
+								Votre liste d'invités s'ouvre avec votre forfait : un lien au nom de chacun, prêt à
+								partir sur WhatsApp, et leurs réponses ici.
+							</p>
 						</>
 					) : (
 						<>
@@ -507,8 +532,8 @@ export function PageEvenement({
 									Partagez le lien du carton. À la fin, vos invités disent s'ils viennent, combien
 									ils seront, et vous laissent un message. Tout arrive ici.
 								</p>
-							)}
-							{placesRestantes}
+							)}{" "}
+							{!apercu && placesRestantes}
 							<div class="equipe partage">
 								<p>
 									<b>Un carton commun pour tous vos invités.</b> Un forfait payant y ajoute votre
@@ -521,7 +546,6 @@ export function PageEvenement({
 							</div>
 						</>
 					)}
-
 					<div class="fin">
 						{!e.auxiliaire_id && (
 							<a href={`/evenements/nouveau?copie=${e.code}`}>Réutiliser pour un autre événement</a>
@@ -717,7 +741,13 @@ export const Contacts = ({
 				la liste.
 			</p>
 			{trop && <Depassement e={e} trop={trop} />}
-			<form method="post" class="pile" data-contacts data-reste={reste} data-max={MAX_CONTACTS}>
+			<form
+				method="post"
+				class="pile"
+				data-contacts
+				data-reste={illimite(e.capacite) ? undefined : reste}
+				data-max={MAX_CONTACTS}
+			>
 				<div class="panneau pile" data-repertoire hidden>
 					<p>
 						<strong>Depuis ce téléphone</strong>

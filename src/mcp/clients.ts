@@ -39,10 +39,13 @@ import {
 	ETAPES_MANUELLES,
 	fcfa,
 	forfaits,
+	GRATUIT,
+	illimite,
 	NATURES,
 	PAIEMENTS,
 	PRODUCTION,
 	requeteForfaits,
+	tranche,
 } from "../forfaits.ts";
 import type { Forfait, Paiement, Production } from "../forfaits.ts";
 import { lienWhatsapp, numeroWhatsapp, sansAccents, TYPES } from "../modele.ts";
@@ -670,7 +673,7 @@ export const OUTILS_CLIENTS = [
 	outil(
 		"refund_payment",
 		"Noter un remboursement",
-		"Note un remboursement déjà fait par l'administrateur : le site n'envoie pas d'argent. Demande toujours son accord. Tout rembourser ramène la commande au forfait gratuit.",
+		"Note un remboursement déjà fait par l'administrateur : le site n'envoie pas d'argent. Demande toujours son accord. Tout rembourser retire le forfait : le carton n'est plus visible par les invités.",
 		{
 			order: COMMANDE,
 			transaction_id: z.number().int().min(1),
@@ -1018,7 +1021,7 @@ export const OUTILS_CLIENTS = [
 	outil(
 		"list_plans",
 		"Consulter les tarifs",
-		"La grille tarifaire entière : code, nom, nombre d'invités, prix, ce que chaque forfait comprend, actif ou non.",
+		"La grille tarifaire entière : code, nom, nombre d'invités, prix, ce que chaque forfait comprend, actif ou non. unlimited_guests : invités illimités.",
 		{},
 		"lecture",
 		async () => ({ donnees: { plans: (await grilleEntiere()).map(decrire) } }),
@@ -1131,7 +1134,9 @@ const decrire = (f: Forfait) => ({
 	name: f.nom,
 	min_guests: f.min,
 	max_guests: f.capacite,
+	unlimited_guests: illimite(f.capacite),
 	price_xaf: f.prix,
+	tagline: f.contenu.accroche ?? "",
 	features: f.contenu.points,
 	corrections: f.contenu.corrections,
 	active: f.actif,
@@ -1139,7 +1144,7 @@ const decrire = (f: Forfait) => ({
 const dire = (f: Forfait) => ({
 	Nom: f.nom,
 	Prix: fcfa(f.prix),
-	Invités: `de ${f.min} à ${f.capacite}`,
+	Invités: tranche(f),
 	État: f.actif ? "en vente" : "retiré de la vente",
 	Comprend: `« ${f.contenu.points.join(" ; ")} »`,
 });
@@ -1165,9 +1170,8 @@ async function tarif(a: {
 	if (!ancien) {
 		throw new Refus("Ce forfait n'existe pas.");
 	}
-	const gratuit = ancien.code === "decouverte";
-	if (gratuit && (a.price_xaf || a.active === false)) {
-		throw new Refus("Le forfait Découverte reste gratuit et actif.");
+	if (ancien.code === GRATUIT && a.price_xaf) {
+		throw new Refus(`Le forfait ${ancien.nom} reste gratuit.`);
 	}
 	const neuf: Forfait = {
 		...ancien,
