@@ -301,14 +301,13 @@ describe("photo choisie par le client", () => {
 			payant = await creer(n, {}, true, "essentiel"),
 			gratuit = await creer(n, { titre: "Lise & Marc" }, true, "decouverte");
 		await avecGratuit(async () => {
-			for (const adresse of ["/evenements/nouveau", `/evenements/${gratuit}/modifier`]) {
-				const page = await n.lire(adresse);
-				expect(page).toContain('<dialog id="offre"');
-				expect(page).toContain("Réservé aux forfaits payants");
-				expect(page).toContain("7\u00A0000\u00A0FCFA");
-			}
+			const page = await n.lire(`/evenements/${gratuit}/modifier`);
+			expect(page).toContain('<dialog id="offre"');
+			expect(page).toContain("Réservé aux forfaits payants");
+			expect(page).toContain("7\u00A0000\u00A0FCFA");
+			// Un nouveau carton ne parle jamais de forfait.
+			expect(await n.lire("/evenements/nouveau")).not.toContain('id="offre"');
 		});
-		// Sans forfait gratuit, il n'y a rien à choisir : tous comprennent la photo.
 		expect(await n.lire("/evenements/nouveau")).not.toContain('id="offre"');
 		expect(await n.lire(`/evenements/${payant}/modifier`)).not.toContain('id="offre"');
 		expect(await (await organisateur("pro")).lire("/evenements/nouveau")).not.toContain(

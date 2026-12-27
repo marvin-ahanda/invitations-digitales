@@ -205,6 +205,8 @@ Toute page de gestion lit l'événement par `lireGere` ou `monCarton` (`src/acce
 3. Une fois connecté, `/evenements/nouveau?finir` envoie les photos et crée le carton (`public/js/finir.js`).
 4. Le client regarde son invitation sans limite. « Partager sur WhatsApp » lui propose les trois forfaits.
 
+Le formulaire d'un nouveau carton ne parle ni de forfait, ni de nombre d'invités. La commande part du plus petit forfait, ou de celui choisi sur la page des tarifs (`?invites=`, gardé dans un champ caché), jusqu'au choix fait au moment du partage.
+
 Le carton est dans le navigateur du visiteur : la fenêtre donne envie, elle ne protège rien. Ce qui protège, c'est que le carton n'a pas d'adresse à partager avant la connexion, et que ses invités ne le voient pas avant le forfait.
 
 ## Notifications, contacts, plan de table, style et doublons

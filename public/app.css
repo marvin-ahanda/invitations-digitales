@@ -2305,9 +2305,6 @@ details.panneau > summary + * {
 .plus-grand button:hover {
 	border-color: var(--bord-fort);
 }
-.forfait-choix .champ {
-	margin-bottom: 18px;
-}
 /* Ces colonnes ne tiennent pas sur un téléphone : le tableau glisse, son titre de ligne reste. */
 .comparer {
 	overflow-x: auto;

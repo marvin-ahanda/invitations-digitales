@@ -80,10 +80,18 @@ describe("forfait selon le nombre d'invités", () => {
 			Array.from({ length: 6 }, () => null),
 		);
 		expect(lireNombre("1 000")).toBe(1000);
-		const n = await organisateur();
-		const r = await n.envoyer("/evenements/nouveau", carton({ nombre: "0" }));
-		expect(r.status).toBe(422);
-		expect(await r.text()).toContain("Indiquez combien de personnes vous invitez");
+	});
+	it("part du plus petit forfait quand le formulaire n'en dit rien", async () => {
+		for (const nombre of ["", "0"]) {
+			const { commande } = await dossier(
+				await creer(await organisateur(), { nombre }, false, "apercu"),
+			);
+			expect(commande).toMatchObject({ nombre_invites: 60, prix: 0, capacite: 0 });
+		}
+		await avecGratuit(async () => {
+			const code = await creer(await organisateur(), { nombre: "" }, false, "apercu");
+			expect((await dossier(code)).commande).toMatchObject({ nombre_invites: 25, prix: 0 });
+		});
 	});
 	it("montre le carton après la création, ou mène au forfait quand un gratuit est en vente", async () => {
 		const n = await organisateur();
@@ -195,15 +203,15 @@ describe("page des tarifs", () => {
 		expect(u).toEqual(expect.arrayContaining(p));
 		expect([e.length, p.length, u.length]).toEqual([5, 9, 13]);
 	});
-	it("reprend le nombre d'invités dans le formulaire", async () => {
-		const page = await (await organisateur()).lire("/evenements/nouveau?invites=60");
-		expect(page).toMatch(/name="nombre"[^>]*value="60"/);
-		const recaps = Array.from(page.matchAll(/<div class="recap"[^>]*>/g), (m) => m[0]);
-		// Les trois forfaits, puis le devis.
-		expect(recaps).toHaveLength(4);
-		expect(recaps.filter((x) => !x.includes("hidden"))).toEqual([
-			expect.stringContaining('data-min="1" data-max="60"'),
-		]);
+	it("n'est jamais annoncé dans le formulaire d'un nouveau carton", async () => {
+		for (const n of [new Navigateur(), await organisateur()]) {
+			const page = await n.lire("/evenements/nouveau?invites=101"),
+				formulaire = page.slice(page.indexOf('id="editeur"'));
+			expect(formulaire).not.toMatch(/forfait|FCFA|tarif|payer|payant|gratuit/i);
+			expect(formulaire).not.toContain("Nombre d&#39;invités");
+			// Le forfait choisi sur la page des tarifs reste retenu, sans se voir.
+			expect(formulaire).toContain('<input type="hidden" name="nombre" value="101"/>');
+		}
 	});
 });
 

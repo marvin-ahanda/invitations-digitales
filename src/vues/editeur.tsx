@@ -26,7 +26,6 @@ import type { Style } from "../style.ts";
 import { clePremiere, CONSEILS, MODELES, PREMIERES } from "../themes.ts";
 import { Carte } from "./carte.tsx";
 import { FINIR } from "./compte.tsx";
-import { ChoixForfait } from "./forfait.tsx";
 import { ChoixGalerie } from "./galerie.tsx";
 import type { AlbumSaisi } from "./galerie.tsx";
 import { Ecritures, MesCouleurs, Palettes } from "./habits.tsx";
@@ -295,7 +294,6 @@ export function Editeur({
 	e,
 	grille,
 	nombre,
-	offert = false,
 	erreurs = {},
 	autre,
 	studio,
@@ -306,10 +304,8 @@ export function Editeur({
 }: {
 	e: Evenement;
 	grille: Array<Forfait>;
-	/** Nombre d'invités annoncé, pour un nouveau carton. */
+	/** Nombre d'invités du forfait choisi sur la page des tarifs. Le formulaire n'en montre rien. */
 	nombre?: number | undefined;
-	/** Un compte Pro ne choisit pas de forfait. */
-	offert?: boolean;
 	erreurs?: Erreurs;
 	/** Qui a enregistré ce carton pendant qu'on le modifiait. */
 	autre?: string;
@@ -329,7 +325,8 @@ export function Editeur({
 		adresse = studio ?? (modifier ? `/evenements/${e.code}` : "/evenements"),
 		// Un formulaire qui revient, ou un carton repris, garde les choix de son auteur.
 		neuf = !modifier && !doublon && !reprise && !Object.keys(erreurs).length,
-		comprise = !!studio || offert || peut(e, "photo"),
+		// Un nouveau carton ne parle jamais de forfait : les offres viennent au moment de le partager.
+		comprise = !!studio || !modifier || peut(e, "photo"),
 		style = lireStyle(e);
 	const zone = (
 		nom: keyof Evenement,
@@ -347,7 +344,7 @@ export function Editeur({
 	return (
 		<Page
 			titre={modifier ? "Modifier le carton" : "Nouveau carton"}
-			scripts={["editeur", "forfait", ...(neuf && !visiteur ? ["reprise"] : [])]}
+			scripts={["editeur", ...(neuf && !visiteur ? ["reprise"] : [])]}
 			tete={<link rel="stylesheet" href="/ouvertures.css" />}
 		>
 			<div class="editeur">
@@ -444,7 +441,7 @@ export function Editeur({
 							album={album}
 							envoi={modifier ? `${adresse}/galerie/attente` : `${adresse}/galerie`}
 							titre={e.galerie_titre}
-							comprise={offert || peut(e, "galerie")}
+							comprise={!modifier || peut(e, "galerie")}
 							erreur={erreurs["galerie"]}
 						/>
 					)}
@@ -653,13 +650,7 @@ export function Editeur({
 						</div>
 					</fieldset>
 
-					{!modifier && !offert && (
-						<ChoixForfait
-							grille={grille}
-							{...(nombre ? { nombre } : {})}
-							{...(erreurs["nombre"] ? { erreur: erreurs["nombre"] } : {})}
-						/>
-					)}
+					{!modifier && <input type="hidden" name="nombre" value={nombre ?? ""} />}
 
 					<fieldset class="grille">
 						<legend>Les réponses et l'envoi</legend>
@@ -713,17 +704,16 @@ export function Editeur({
 					</div>
 				</aside>
 			</div>{" "}
-			{!comprise &&
-				(modifier || grille.some((f) => f.actif && !f.contenu.droits.includes("photo"))) && (
-					<FenetrePhoto grille={grille}>
-						<button class="bouton" form="editeur" name="photo" value="1">
-							Garder ma photo
-						</button>
-						<button class="lien" form="editeur" name="photo" value="0">
-							Continuer sans photo, gratuitement
-						</button>
-					</FenetrePhoto>
-				)}
+			{!comprise && (
+				<FenetrePhoto grille={grille}>
+					<button class="bouton" form="editeur" name="photo" value="1">
+						Garder ma photo
+					</button>
+					<button class="lien" form="editeur" name="photo" value="0">
+						Continuer sans photo, gratuitement
+					</button>
+				</FenetrePhoto>
+			)}
 			<dialog id="essai" aria-label="Essai de l'ouverture">
 				<form method="dialog">
 					<button class="bouton second petit">Fermer</button>

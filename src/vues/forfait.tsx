@@ -121,23 +121,6 @@ const ChampNombre = ({ nombre, erreur }: { nombre?: number; erreur?: string }) =
 	/>
 );
 
-/** Dans le formulaire d'un nouveau carton. */
-export const ChoixForfait = ({
-	grille,
-	nombre,
-	erreur,
-}: {
-	grille: Array<Forfait>;
-	nombre?: number;
-	erreur?: string;
-}) => (
-	<fieldset class="forfait-choix">
-		<legend>Vos invités et votre forfait</legend>
-		<ChampNombre {...(nombre ? { nombre } : {})} {...(erreur ? { erreur } : {})} />
-		<Recapitulatifs grille={grille} {...(nombre ? { nombre } : {})} />
-	</fieldset>
-);
-
 /** Mis en avant dans la page des tarifs. */
 export const POPULAIRE = "premium";
 /** Un nombre d'invités qui mène à ce forfait. */

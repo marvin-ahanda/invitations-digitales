@@ -185,11 +185,7 @@ form.addEventListener("submit", async (ev) => {
 		occupe.querySelector("[role=status]").scrollIntoView({ block: "center" });
 		return;
 	}
-	const recap = form.querySelector(".recap:not([hidden])"),
-		gratuit = form.querySelector(".recap")
-			? recap && !("photo" in recap.dataset) && !("devis" in recap.dataset)
-			: photo.nouvelle;
-	if (!offre || !gratuit || !photo.posee() || ev.submitter?.name === "photo") {
+	if (!offre || !photo.nouvelle || !photo.posee() || ev.submitter?.name === "photo") {
 		if (visiteur) {
 			ev.preventDefault();
 			offre?.close();

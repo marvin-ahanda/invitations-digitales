@@ -87,7 +87,6 @@ export function installerVisiteur(form) {
 		if (galerie) {
 			form.querySelector('[name="galerie"]').value = galerie;
 		}
-		form.elements.nombre?.dispatchEvent(new Event("input", { bubbles: true }));
 	}
 
 	function montrer(erreurs) {

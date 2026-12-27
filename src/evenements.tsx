@@ -90,6 +90,7 @@ import {
 	Tableau,
 } from "./vues/gestion.tsx";
 import type { Confie } from "./vues/gestion.tsx";
+import { invitesDe } from "./vues/forfait.tsx";
 import type { Depasse } from "./vues/forfait.tsx";
 import { qrCode } from "./vues/reponse.tsx";
 import { decouverte } from "./decouverte.tsx";
@@ -195,8 +196,6 @@ const refusEvenement = (c: C) => {
 	return c.redirect("/evenements", 303);
 };
 
-const SANS_NOMBRE = "Indiquez combien de personnes vous invitez, vous pourrez le changer.";
-
 export const evenements = new Hono<Env>();
 // ---------- Ouvert à tous : un visiteur compose son carton et le voit dix secondes ----------
 
@@ -275,7 +274,6 @@ evenements.get("/nouveau", exigerCompte, async (c) => {
 			e={source ? reprendre(source) : commencer(Object.hasOwn(TYPES, type) ? type : undefined)}
 			grille={forfaits(regles)}
 			nombre={lireNombre(c.req.query("invites") ?? "") ?? undefined}
-			offert={moi(c).formule === "pro"}
 			reprise={source?.titre}
 			album={{ places: [], avant: "", poidsMax }}
 		/>,
@@ -285,9 +283,6 @@ evenements.get("/nouveau", exigerCompte, async (c) => {
 evenements.post("/verifier", async (c) => {
 	const f = (await c.req.parseBody()) as Formulaire,
 		{ erreurs } = lireEvenement(f);
-	if (!lireNombre(texte(f, "nombre"))) {
-		erreurs["nombre"] = SANS_NOMBRE;
-	}
 	return c.json({ erreurs });
 });
 evenements.post("/detourer", detourerPourVisiteur);
@@ -430,10 +425,7 @@ async function enregistrer(c: C, ancien: Gere | null) {
 	const offert = !ancien && moi(c).formule === "pro",
 		// Le client veut que ses invités voient sa photo, réservée aux forfaits payants.
 		veut = !!e.portrait_id && texte(f, "photo") === "1",
-		nombre = ancien || offert ? 1 : lireNombre(texte(f, "nombre"));
-	if (!nombre) {
-		erreurs["nombre"] = SANS_NOMBRE;
-	}
+		nombre = lireNombre(texte(f, "nombre"));
 	/** Le formulaire revient tel que le client l'a rempli. */
 	const montrer = async (props: Partial<Parameters<typeof Editeur>[0]>, statut: 409 | 422) => {
 		const [grille, { photo_max: poidsMax }] = await Promise.all([lireGrille(), lireReglages()]);
@@ -443,7 +435,6 @@ async function enregistrer(c: C, ancien: Gere | null) {
 				e={e}
 				grille={grille}
 				nombre={nombre ?? undefined}
-				offert={offert}
 				album={album ? { ...album, poidsMax } : undefined}
 				{...props}
 			/>,
@@ -513,7 +504,10 @@ async function enregistrer(c: C, ancien: Gere | null) {
 		// La photo peut demander un autre forfait : le nombre d'invités monte au minimum du premier qui la comprend.
 		const grille = await lireGrille(),
 			premier = veut ? premierAvec(grille, "photo") : null,
-			code = await creer(c, e, Math.max(nombre!, premier && !offert ? premier.min : 1), album);
+			[petit] = grille,
+			// Le formulaire ne demande pas combien de personnes viennent : on part du plus petit forfait.
+			invites = nombre ?? (petit ? invitesDe(petit) : 1),
+			code = await creer(c, e, offert ? 1 : Math.max(invites, premier ? premier.min : 1), album);
 		if (!code) {
 			return refusEvenement(c);
 		}
@@ -521,7 +515,7 @@ async function enregistrer(c: C, ancien: Gere | null) {
 			return dejaPris(code);
 		}
 		e.code = code;
-		gratuit = !veut && forfaitPour(grille, nombre!)?.prix === 0;
+		gratuit = !veut && forfaitPour(grille, invites)?.prix === 0;
 		decouvrir = !offert && !grille.some((f) => f.prix === 0);
 	}
 	if (decouvrir) {

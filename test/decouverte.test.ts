@@ -28,7 +28,7 @@ describe("sans compte", () => {
 		expect(page).toContain('data-envoi="/evenements/detourer"');
 		expect(page).toContain("La galerie photos");
 		expect(page).toMatch(/value="anniversaire" selected/);
-		expect(page).toMatch(/name="nombre"[^>]*value="60"/);
+		expect(page).toMatch(/type="hidden" name="nombre" value="60"/);
 		expect(page).toContain("Enregistrer et voir mon invitation");
 	});
 	it("n'est pas le formulaire d'un client connecté", async () => {
@@ -45,7 +45,6 @@ describe("sans compte", () => {
 		expect(await verifier({ titre: "", nombre: "0" })).toEqual({
 			erreurs: {
 				titre: "Indiquez les noms ou le titre.",
-				nombre: "Indiquez combien de personnes vous invitez, vous pourrez le changer.",
 			},
 		});
 		expect(await compter("evenements")).toBe(avant);
