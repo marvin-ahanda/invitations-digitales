@@ -1,0 +1,420 @@
+/* L'auteur découvre son invitation, puis se connecte ou prend un forfait (src/vues/decouverte.tsx). */
+@font-face {
+	font-family: titre;
+	src: url(/polices/afacad-flux-900.woff2);
+	font-display: swap;
+	font-weight: 900;
+	size-adjust: 113%;
+}
+/* Toujours sous le doigt, même devant l'invitation encore fermée. */
+.partage {
+	position: fixed;
+	z-index: 60;
+	bottom: max(16px, env(safe-area-inset-bottom));
+	left: 50%;
+	display: flex;
+	gap: 8px;
+	padding: 6px;
+	border-radius: 99px;
+	background: rgb(25 26 26 / 0.86);
+	box-shadow: 0 12px 34px rgb(0 0 0 / 0.3);
+	font:
+		600 15px/1.2 figtree,
+		system-ui,
+		sans-serif;
+	white-space: nowrap;
+	transform: translateX(-50%);
+}
+.partage > * {
+	display: flex;
+	gap: 9px;
+	align-items: center;
+	min-height: 46px;
+	padding: 0 18px;
+	border: 0;
+	border-radius: 99px;
+	background: none;
+	color: #f4efe6;
+	font: inherit;
+	text-decoration: none;
+	cursor: pointer;
+}
+.partage button {
+	background: #57e9b8;
+	color: #03241a;
+}
+.partage button:hover {
+	background: #86f3cf;
+}
+.partage :focus-visible {
+	outline: 3px solid #86f3cf;
+	outline-offset: 2px;
+}
+.partage svg {
+	width: 19px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+/* Sur ordinateur, à côté du carton plutôt que dessus. */
+@media (min-width: 1000px) {
+	.partage {
+		right: 24px;
+		left: auto;
+		transform: none;
+	}
+}
+main {
+	padding-bottom: 92px;
+}
+/* Devant l'invitation fermée, le bas de l'écran est pris par « Touchez pour ouvrir ». */
+body:has(.ouverture) .partage {
+	top: max(14px, env(safe-area-inset-top));
+	bottom: auto;
+}
+.arret h2 span {
+	white-space: nowrap;
+}
+.voile {
+	overflow: hidden;
+}
+.voile > :is(main, .ouverture, .ambiance) {
+	filter: blur(7px);
+}
+.voile > .partage {
+	visibility: hidden;
+}
+.arret {
+	box-sizing: border-box;
+	width: min(500px, calc(100vw - 32px));
+	max-width: none;
+	max-height: calc(100dvh - 32px);
+	padding: 38px 34px 26px;
+	border: 1px solid #3d3a34;
+	border-radius: 26px;
+	background: radial-gradient(60% 46% at 50% 0, rgb(60 228 167 / 0.16), #0000), #232320;
+	box-shadow: 0 40px 120px rgb(0 0 0 / 0.55);
+	color: #f4efe6;
+	font:
+		400 16px/1.5 figtree,
+		system-ui,
+		sans-serif;
+	text-align: center;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+.arret.forfaits {
+	width: min(960px, calc(100vw - 32px));
+}
+.arret::backdrop {
+	background: rgb(8 9 8 / 0.5);
+}
+.arret:focus,
+.arret h2:focus {
+	outline: none;
+}
+.arret :focus-visible {
+	outline: 3px solid #86f3cf;
+	outline-offset: 3px;
+}
+.arret h2 {
+	margin: 0 0 12px;
+	color: #fff;
+	font:
+		900 36px/1.04 titre,
+		sans-serif;
+	letter-spacing: -0.045em;
+	word-spacing: -0.05em;
+	text-transform: uppercase;
+	text-wrap: balance;
+}
+.arret > p {
+	max-width: 560px;
+	margin: 0 auto;
+	text-wrap: balance;
+}
+.arret ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.arret > ul {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+	grid-auto-flow: column;
+	gap: 14px;
+	margin: 32px 0 20px;
+	text-align: left;
+}
+.arret > ul > li {
+	position: relative;
+	border: 1px solid #3d3a34;
+	border-radius: 20px;
+	background: #2b2a26;
+}
+.arret > ul > .populaire {
+	border-color: #3ce4a7;
+	box-shadow:
+		0 0 0 1px #3ce4a7,
+		0 26px 90px -20px rgb(60 228 167 / 0.35);
+}
+.forfaits form {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	height: 100%;
+	padding: 26px 20px 20px;
+}
+.arret h3 {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 600;
+}
+.arret .prefere {
+	position: absolute;
+	top: -13px;
+	left: 20px;
+	padding: 3px 12px 4px;
+	border-radius: 99px;
+	background: #3ce4a7;
+	color: #03241a;
+	font-size: 13px;
+	font-weight: 600;
+	opacity: 1;
+}
+.arret .prix {
+	color: #fff;
+	font:
+		400 34px/1.1 lexend,
+		sans-serif;
+	letter-spacing: -0.05em;
+	white-space: nowrap;
+}
+.arret .prix small {
+	display: inline;
+	font-size: 15px;
+	letter-spacing: -0.02em;
+}
+.arret .capacite {
+	font-weight: 600;
+}
+.arret form ul {
+	display: grid;
+	gap: 7px;
+	margin: 8px 0 18px;
+	color: rgb(244 239 230 / 0.78);
+	font-size: 14.5px;
+	line-height: 1.35;
+}
+.arret form li {
+	position: relative;
+	padding-left: 20px;
+}
+.arret form li::before {
+	content: "";
+	position: absolute;
+	top: 4px;
+	left: 4px;
+	width: 4px;
+	height: 8px;
+	border: solid #3ce4a7;
+	border-width: 0 2px 2px 0;
+	rotate: 42deg;
+}
+.arret form {
+	margin: 0;
+}
+.arret form button {
+	width: 100%;
+	min-height: 48px;
+	margin-top: auto;
+	border: 0;
+	border-radius: 12px;
+	background: #3f3d37;
+	color: #fff;
+	font:
+		600 16px/1.2 figtree,
+		system-ui,
+		sans-serif;
+	cursor: pointer;
+}
+.arret form button:hover {
+	background: #4b4942;
+}
+.arret .populaire button {
+	background: #57e9b8;
+	color: #03241a;
+}
+.arret .populaire button:hover {
+	background: #86f3cf;
+}
+.arret .liens {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 4px 28px;
+}
+.arret .liens a {
+	padding: 10px 4px;
+	color: rgb(244 239 230 / 0.8);
+	font-size: 15px;
+}
+.arret .fermer {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: #33322d;
+	color: inherit;
+	cursor: pointer;
+}
+.arret[data-fini] .fermer {
+	display: none;
+}
+.arret h2 {
+	padding-inline: 44px;
+}
+.fermer svg {
+	width: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+/* Google, ou l'adresse e-mail. */
+.acces {
+	display: grid;
+	gap: 14px;
+	margin: 22px 0 8px;
+	text-align: left;
+}
+.acces .pile {
+	display: grid;
+	gap: 14px;
+}
+.acces .champ {
+	display: grid;
+	gap: 6px;
+}
+.acces label {
+	font-size: 15px;
+	font-weight: 600;
+}
+.acces input:not([type="hidden"]) {
+	width: 100%;
+	min-height: 48px;
+	padding: 10px 14px;
+	border: 1px solid #55524a;
+	border-radius: 12px;
+	background: #1b1c1b;
+	color: #fff;
+	font: inherit;
+}
+.acces input::placeholder {
+	color: rgb(244 239 230 / 0.5);
+}
+.acces small {
+	display: block;
+	text-align: left;
+	color: rgb(244 239 230 / 0.7);
+	font-size: 14px;
+	line-height: 1.4;
+	opacity: 1;
+}
+.acces form.pile button {
+	background: #57e9b8;
+	color: #03241a;
+}
+.acces form.pile button:hover {
+	background: #86f3cf;
+}
+.acces .google {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	justify-content: center;
+	min-height: 50px;
+	border-radius: 12px;
+	background: #fff;
+	color: #1f1f1f;
+	font-weight: 600;
+	text-decoration: none;
+}
+.acces .google svg {
+	width: 20px;
+}
+.acces .ou {
+	color: rgb(244 239 230 / 0.7);
+	font-size: 14px;
+	text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.voile > :is(main, .ambiance) {
+		transition: filter 0.5s;
+	}
+	.arret[open] {
+		animation: monter-arret 0.5s cubic-bezier(0.2, 0.8, 0.3, 1);
+	}
+}
+@keyframes monter-arret {
+	from {
+		opacity: 0;
+		transform: translateY(46px);
+	}
+}
+/* Au téléphone, la fenêtre monte du bas et les trois forfaits tiennent sur l'écran. */
+@media (max-width: 720px) {
+	.arret,
+	.arret.forfaits {
+		width: 100%;
+		max-height: 94dvh;
+		margin: auto 0 0;
+		padding: 26px 16px max(12px, env(safe-area-inset-bottom));
+		border-width: 1px 0 0;
+		border-radius: 24px 24px 0 0;
+	}
+	.arret h2 {
+		font-size: 28px;
+	}
+	.arret > ul {
+		grid-template-columns: minmax(0, 1fr);
+		grid-auto-flow: row;
+		gap: 12px;
+		margin: 26px 0 10px;
+	}
+	.arret > ul > .populaire {
+		margin-top: 6px;
+	}
+	.forfaits form {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 0 12px;
+		align-items: baseline;
+		padding: 16px;
+	}
+	.arret .prix {
+		font-size: 25px;
+	}
+	.arret .capacite {
+		grid-column: 1 / -1;
+		color: rgb(244 239 230 / 0.78);
+		font-size: 15px;
+		font-weight: 500;
+	}
+	.arret form ul {
+		display: none;
+	}
+	.arret form button {
+		grid-column: 1 / -1;
+		margin-top: 11px;
+	}
+}

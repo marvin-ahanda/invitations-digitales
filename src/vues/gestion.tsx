@@ -19,6 +19,7 @@ import { Equipe } from "./auxiliaires.tsx";
 import { Carte } from "./carte.tsx";
 import { PanneauCreations, StyleCreations } from "./creations.tsx";
 import { Depassement } from "./forfait.tsx";
+import { CartonEnAttente } from "./editeur.tsx";
 import { DemandeWhatsapp } from "./compte.tsx";
 import type { Depasse } from "./forfait.tsx";
 import { Champ, Page } from "./page.tsx";
@@ -33,7 +34,7 @@ export type Confie = Evenement &
 	Pick<Gere, "supprime_par" | "a_valider"> & { confie_par: string | null };
 
 export const Tableau = ({ evenements }: { evenements: Array<Confie> }) => (
-	<Page titre="Mes cartons">
+	<Page titre="Mes cartons" scripts={["reprise"]}>
 		<section class="contenu">
 			<div class="ligne">
 				<h1>Mes cartons</h1>
@@ -44,6 +45,7 @@ export const Tableau = ({ evenements }: { evenements: Array<Confie> }) => (
 				)}
 			</div>
 			<DemandeWhatsapp />
+			<CartonEnAttente />
 			{evenements.length ? (
 				<ul class="cartons">
 					{evenements.map((e, n) => (

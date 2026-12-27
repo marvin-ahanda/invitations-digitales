@@ -90,12 +90,8 @@ app.get("/ouvertures.css", (c) =>
 		"Cache-Control": "public, max-age=600",
 	}),
 );
-app.get("/tarifs", async (c) =>
-	afficher(c, <PageTarifs grille={await lireGrille()} connecte={!!c.var.utilisateur} />),
-);
-app.get("/tarifs/comparer", async (c) =>
-	afficher(c, <PageComparer grille={await lireGrille()} connecte={!!c.var.utilisateur} />),
-);
+app.get("/tarifs", async (c) => afficher(c, <PageTarifs grille={await lireGrille()} />));
+app.get("/tarifs/comparer", async (c) => afficher(c, <PageComparer grille={await lireGrille()} />));
 app.get("/confidentialite", (c) => afficher(c, <PageConfidentialite />));
 app.get("/conditions", (c) => afficher(c, <PageConditions />));
 /** Un exemple de l'accueil, ouvert comme par un invité. */

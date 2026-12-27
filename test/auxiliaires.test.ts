@@ -373,11 +373,11 @@ describe("un auxiliaire ne peut pas", () => {
 		const n = await organisateur(),
 			code = await creer(n),
 			a = await auxiliaire(n, code);
-		for (const chemin of ["/evenements/nouveau", "/admin"]) {
-			expect((await a.aller(chemin)).headers.get("Location")).toBe(
-				`/compte/inscription?suite=${encodeURIComponent(chemin)}`,
-			);
-		}
+		expect((await a.aller("/admin")).headers.get("Location")).toBe(
+			"/compte/inscription?suite=%2Fadmin",
+		);
+		// Comme tout visiteur, il compose le sien, puis crée un compte pour l'enregistrer.
+		expect(await a.lire("/evenements/nouveau")).toContain("data-visiteur");
 		const avant = await env.DB.prepare("SELECT COUNT(*) n FROM evenements").first<number>("n");
 		expect((await a.envoyer("/evenements/nouveau", carton())).status).toBe(302);
 		expect(await env.DB.prepare("SELECT COUNT(*) n FROM evenements").first<number>("n")).toBe(

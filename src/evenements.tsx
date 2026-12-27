@@ -77,7 +77,7 @@ import {
 	texte,
 } from "./saisie.ts";
 import type { Formulaire } from "./saisie.ts";
-import { portraitPermis, rattacher, recevoirPortrait } from "./portrait.ts";
+import { detourerPourVisiteur, portraitPermis, rattacher, recevoirPortrait } from "./portrait.ts";
 import { Apercu, Editeur, Pages } from "./vues/editeur.tsx";
 import {
 	Confirmer,
@@ -92,6 +92,9 @@ import {
 import type { Confie } from "./vues/gestion.tsx";
 import type { Depasse } from "./vues/forfait.tsx";
 import { qrCode } from "./vues/reponse.tsx";
+import { decouverte } from "./decouverte.tsx";
+import { FINIR } from "./vues/compte.tsx";
+import { Attendre } from "./vues/decouverte.tsx";
 import { validation } from "./validation.tsx";
 import { noterDoublons, semblables } from "./doublons.ts";
 import type { Semblable } from "./doublons.ts";
@@ -192,7 +195,106 @@ const refusEvenement = (c: C) => {
 	return c.redirect("/evenements", 303);
 };
 
+const SANS_NOMBRE = "Indiquez combien de personnes vous invitez, vous pourrez le changer.";
+
 export const evenements = new Hono<Env>();
+// ---------- Ouvert à tous : un visiteur compose son carton et le voit dix secondes ----------
+
+evenements.post("/apercu", async (c) => {
+	const f = (await c.req.parseBody()) as Formulaire;
+	const { e } = lireEvenement(f, texte(f, "modele")),
+		code = texte(f, "code"),
+		studio = c.var.utilisateur?.admin && texte(f, "studio"),
+		image = (nom: string) => (/^[a-z0-9]{16}$/.test(texte(f, nom)) ? texte(f, nom) : null);
+	if (!/^([a-z0-9]{10})?$/.test(code)) {
+		return c.notFound();
+	}
+	// Les images déjà posées se voient aussi dans l'aperçu : le formulaire rappelle lesquelles.
+	const x: Evenement = {
+		...e,
+		code,
+		images: studio ? `/admin/studio/${code}/image` : MES_IMAGES,
+		calque_id: image("calque_id"),
+		couverture_id: image("couverture_id"),
+		couverture_taille: /^\d{1,5}x\d{1,5}$/.exec(texte(f, "couverture_taille"))?.[0] ?? "9x16",
+		photo_modele: texte(f, "photo_modele"),
+		droits: texte(f, "droits"),
+	};
+	return c.html(c.req.query("pages") === undefined ? <Apercu e={x} /> : <Pages e={x} />);
+});
+
+/** Le formulaire s'ouvre sans compte. Reprendre un ancien carton, ou enregistrer le nouveau, en demande un. */
+evenements.get("/nouveau", async (c, next) => {
+	c.header("Cache-Control", "private, no-store");
+	const finir = c.req.query("finir") !== undefined;
+	if (c.var.utilisateur || c.req.query("copie") !== undefined) {
+		return next();
+	}
+	if (finir) {
+		return c.redirect(`/compte/inscription?suite=${encodeURIComponent(FINIR)}`);
+	}
+	const [grille, { photo_max: poidsMax }] = await Promise.all([lireGrille(), lireReglages()]),
+		type = c.req.query("type") ?? "";
+	return afficher(
+		c,
+		<Editeur
+			e={commencer(Object.hasOwn(TYPES, type) ? type : undefined)}
+			grille={grille}
+			nombre={lireNombre(c.req.query("invites") ?? "") ?? undefined}
+			album={{ places: [], avant: "", poidsMax }}
+			visiteur
+		/>,
+	);
+});
+evenements.get("/nouveau", exigerCompte, async (c) => {
+	const [[aVenir, regles], { photo_max: poidsMax }] = await Promise.all([
+		db().batch([db().prepare(`SELECT (${COMPTES}) n`).bind(moi(c).id, jour()), requeteForfaits()]),
+		lireReglages(),
+	]);
+	if ((aVenir.results[0] as { n: number }).n >= limites(moi(c).formule).evenements) {
+		return refusEvenement(c);
+	}
+	if (c.req.query("finir") !== undefined) {
+		return afficher(c, <Attendre script="finir" />);
+	}
+	// « Réutiliser ce carton » : tout le style et les textes, pour un autre événement.
+	const copie = c.req.query("copie"),
+		source = copie
+			? await db()
+					.prepare("SELECT * FROM evenements WHERE code = ? AND utilisateur_id = ?")
+					.bind(copie, moi(c).id)
+					.first<Evenement>()
+			: null;
+	if (copie && !source) {
+		return c.notFound();
+	}
+	const type = c.req.query("type") ?? "";
+	return afficher(
+		c,
+		<Editeur
+			e={source ? reprendre(source) : commencer(Object.hasOwn(TYPES, type) ? type : undefined)}
+			grille={forfaits(regles)}
+			nombre={lireNombre(c.req.query("invites") ?? "") ?? undefined}
+			offert={moi(c).formule === "pro"}
+			reprise={source?.titre}
+			album={{ places: [], avant: "", poidsMax }}
+		/>,
+	);
+});
+/** Contrôle le carton d'un visiteur avant de le lui montrer. Rien n'est gardé. */
+evenements.post("/verifier", async (c) => {
+	const f = (await c.req.parseBody()) as Formulaire,
+		{ erreurs } = lireEvenement(f);
+	if (!lireNombre(texte(f, "nombre"))) {
+		erreurs["nombre"] = SANS_NOMBRE;
+	}
+	return c.json({ erreurs });
+});
+evenements.post("/detourer", detourerPourVisiteur);
+evenements.route("/decouvrir", decouverte);
+
+// ---------- La suite demande un compte, ou un lien d'auxiliaire ----------
+
 evenements.use(exigerAcces);
 evenements.route("/:code/auxiliaires", auxiliaires);
 evenements.route("/:code/forfait", forfait);
@@ -227,29 +329,6 @@ evenements.get("/", async (c) => {
 		.all<Confie>();
 	const perdu = results.length ? null : await accesPerdu(c);
 	return perdu ?? afficher(c, <Tableau evenements={results} />);
-});
-
-evenements.post("/apercu", async (c) => {
-	const f = (await c.req.parseBody()) as Formulaire;
-	const { e } = lireEvenement(f, texte(f, "modele")),
-		code = texte(f, "code"),
-		studio = c.var.utilisateur?.admin && texte(f, "studio"),
-		image = (nom: string) => (/^[a-z0-9]{16}$/.test(texte(f, nom)) ? texte(f, nom) : null);
-	if (!/^([a-z0-9]{10})?$/.test(code)) {
-		return c.notFound();
-	}
-	// Les images déjà posées se voient aussi dans l'aperçu : le formulaire rappelle lesquelles.
-	const x: Evenement = {
-		...e,
-		code,
-		images: studio ? `/admin/studio/${code}/image` : MES_IMAGES,
-		calque_id: image("calque_id"),
-		couverture_id: image("couverture_id"),
-		couverture_taille: /^\d{1,5}x\d{1,5}$/.exec(texte(f, "couverture_taille"))?.[0] ?? "9x16",
-		photo_modele: texte(f, "photo_modele"),
-		droits: texte(f, "droits"),
-	};
-	return c.html(c.req.query("pages") === undefined ? <Apercu e={x} /> : <Pages e={x} />);
 });
 
 /** Une photo choisie avant que le carton existe : elle attend dans le compte. */
@@ -288,38 +367,6 @@ evenements.get("/images/:id", async (c) =>
 	),
 );
 
-evenements.get("/nouveau", exigerCompte, async (c) => {
-	const [[aVenir, regles], { photo_max: poidsMax }] = await Promise.all([
-		db().batch([db().prepare(`SELECT (${COMPTES}) n`).bind(moi(c).id, jour()), requeteForfaits()]),
-		lireReglages(),
-	]);
-	if ((aVenir.results[0] as { n: number }).n >= limites(moi(c).formule).evenements) {
-		return refusEvenement(c);
-	}
-	// « Réutiliser ce carton » : tout le style et les textes, pour un autre événement.
-	const copie = c.req.query("copie"),
-		source = copie
-			? await db()
-					.prepare("SELECT * FROM evenements WHERE code = ? AND utilisateur_id = ?")
-					.bind(copie, moi(c).id)
-					.first<Evenement>()
-			: null;
-	if (copie && !source) {
-		return c.notFound();
-	}
-	const type = c.req.query("type") ?? "";
-	return afficher(
-		c,
-		<Editeur
-			e={source ? reprendre(source) : commencer(Object.hasOwn(TYPES, type) ? type : undefined)}
-			grille={forfaits(regles)}
-			nombre={lireNombre(c.req.query("invites") ?? "") ?? undefined}
-			offert={moi(c).formule === "pro"}
-			reprise={source?.titre}
-			album={{ places: [], avant: "", poidsMax }}
-		/>,
-	);
-});
 evenements.post("/nouveau", exigerCompte, (c) => enregistrer(c, null));
 evenements.get("/:code/modifier", async (c) => {
 	const {
@@ -385,7 +432,7 @@ async function enregistrer(c: C, ancien: Gere | null) {
 		veut = !!e.portrait_id && texte(f, "photo") === "1",
 		nombre = ancien || offert ? 1 : lireNombre(texte(f, "nombre"));
 	if (!nombre) {
-		erreurs["nombre"] = "Indiquez combien de personnes vous invitez, vous pourrez le changer.";
+		erreurs["nombre"] = SANS_NOMBRE;
 	}
 	/** Le formulaire revient tel que le client l'a rempli. */
 	const montrer = async (props: Partial<Parameters<typeof Editeur>[0]>, statut: 409 | 422) => {
@@ -433,7 +480,9 @@ async function enregistrer(c: C, ancien: Gere | null) {
 		return dejaPris(doublon);
 	}
 	e.modifie_le = Date.now();
-	let gratuit = false;
+	let gratuit = false,
+		/** Aucun forfait gratuit : le carton naît en aperçu, et son auteur le découvre aussitôt. */
+		decouvrir = false;
 	if (ancien) {
 		// Repousser un événement passé le fait compter de nouveau dans la limite du compte.
 		const max = limites(ancien.formule).evenements;
@@ -473,6 +522,10 @@ async function enregistrer(c: C, ancien: Gere | null) {
 		}
 		e.code = code;
 		gratuit = !veut && forfaitPour(grille, nombre!)?.prix === 0;
+		decouvrir = !offert && !grille.some((f) => f.prix === 0);
+	}
+	if (decouvrir) {
+		return c.redirect(`/i/${e.code}`, 303);
 	}
 	message(c, "Carton enregistré.");
 	if (!ancien && !offert) {

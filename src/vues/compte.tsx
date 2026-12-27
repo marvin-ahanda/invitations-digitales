@@ -8,6 +8,9 @@ import { Carrousel } from "./carrousel.tsx";
 import { AccordLegal } from "./legal.tsx";
 import { Champ, Page } from "./page.tsx";
 
+/** La page qui termine le carton composé sans compte (src/evenements.tsx). */
+export const FINIR = "/evenements/nouveau?finir";
+
 const TITRES = {
 	inscription: ["Créer un compte", "Créer mon compte"],
 	connexion: ["Se connecter", "Se connecter"],
@@ -143,6 +146,99 @@ export const PageMonCompte = ({
 	</Page>
 );
 
+/** Google d'abord, puis l'adresse e-mail. */
+export const AvecGoogle = ({ suite }: { suite: string }) =>
+	googleActif() ? (
+		<>
+			<BoutonGoogle texte="Continuer avec Google" suite={suite} />
+			<p class="ou">ou avec votre adresse e-mail</p>
+		</>
+	) : null;
+
+/** Les champs d'un écran de compte. public/js/compte.js protège le mot de passe avant l'envoi. */
+export function Formulaire({
+	page,
+	valeurs = {},
+	erreurs = {},
+	action,
+}: {
+	page: keyof typeof TITRES;
+	valeurs?: Record<string, string>;
+	erreurs?: Erreurs;
+	/** Quand il n'est pas sur sa propre page : sous une invitation, qui demande déjà un téléphone à l'invité. */
+	action?: string;
+}) {
+	const choisir = page === "inscription" || page === "nouveau";
+	return (
+		<form method="post" action={action} class="pile" data-mdp={page === "oubli" ? undefined : ""}>
+			{page === "inscription" && (
+				<Champ
+					nom="prenom"
+					label="Prénom"
+					value={valeurs["prenom"]}
+					erreur={erreurs["prenom"]}
+					required
+					maxlength={60}
+					autocomplete="given-name"
+				/>
+			)}
+			{page === "nouveau" ? (
+				<input
+					type="email"
+					name="email"
+					value={valeurs["email"]}
+					autocomplete="username"
+					hidden
+					readonly
+				/>
+			) : (
+				<Champ
+					nom="email"
+					label="Adresse e-mail"
+					type="email"
+					value={valeurs["email"]}
+					erreur={erreurs["email"]}
+					required
+					autocomplete="email"
+				/>
+			)}
+			{page === "inscription" && (
+				<ChampWhatsapp
+					id={action ? "whatsapp" : "telephone"}
+					valeur={valeurs["telephone"]}
+					erreur={erreurs["telephone"]}
+				/>
+			)}
+			{page !== "oubli" && (
+				<Champ
+					nom="mdp"
+					name={undefined}
+					label="Mot de passe"
+					type="password"
+					erreur={erreurs["mdp"]}
+					required
+					{...(choisir
+						? {
+								minlength: 8,
+								autocomplete: "new-password",
+								aide: "8 caractères au moins, pas uniquement des chiffres.",
+							}
+						: { autocomplete: "current-password" })}
+				/>
+			)}
+			{page !== "oubli" && (
+				<>
+					<input type="hidden" name="cle" />
+					<noscript>
+						<p class="message erreur">Activez JavaScript pour protéger votre mot de passe.</p>
+					</noscript>
+				</>
+			)}
+			<button class="bouton">{TITRES[page][1]}</button>
+		</form>
+	);
+}
+
 export function PageCompte({
 	page,
 	valeurs = {},
@@ -159,7 +255,6 @@ export function PageCompte({
 }) {
 	const [titre, bouton] = TITRES[page],
 		versSuite = suite ? `?suite=${encodeURIComponent(suite)}` : "";
-	const choisir = page === "inscription" || page === "nouveau";
 	return (
 		<Page titre={titre} scripts={bouton && actif && page !== "oubli" ? ["compte"] : []}>
 			<div class="seuil">
@@ -181,78 +276,15 @@ export function PageCompte({
 					{page === "oubli" && !actif && (
 						<p class="message erreur">L'envoi d'e-mails n'est pas encore activé sur ce site.</p>
 					)}
-					{(page === "inscription" || page === "connexion") && googleActif() && (
+					{(page === "inscription" || page === "connexion") && (
 						<>
-							<BoutonGoogle texte="Continuer avec Google" suite={versSuite} />
-							<p class="ou">ou avec votre adresse e-mail</p>
+							{suite === FINIR && (
+								<p class="message">Votre invitation est prête. Connectez-vous pour la voir.</p>
+							)}
+							<AvecGoogle suite={versSuite} />
 						</>
 					)}
-					{bouton && actif && (
-						<form method="post" class="pile" data-mdp={page === "oubli" ? undefined : ""}>
-							{page === "inscription" && (
-								<Champ
-									nom="prenom"
-									label="Prénom"
-									value={valeurs["prenom"]}
-									erreur={erreurs["prenom"]}
-									required
-									maxlength={60}
-									autocomplete="given-name"
-								/>
-							)}
-							{page === "nouveau" ? (
-								<input
-									type="email"
-									name="email"
-									value={valeurs["email"]}
-									autocomplete="username"
-									hidden
-									readonly
-								/>
-							) : (
-								<Champ
-									nom="email"
-									label="Adresse e-mail"
-									type="email"
-									value={valeurs["email"]}
-									erreur={erreurs["email"]}
-									required
-									autocomplete="email"
-								/>
-							)}
-							{page === "inscription" && (
-								<ChampWhatsapp valeur={valeurs["telephone"]} erreur={erreurs["telephone"]} />
-							)}
-							{page !== "oubli" && (
-								<Champ
-									nom="mdp"
-									name={undefined}
-									label="Mot de passe"
-									type="password"
-									erreur={erreurs["mdp"]}
-									required
-									{...(choisir
-										? {
-												minlength: 8,
-												autocomplete: "new-password",
-												aide: "8 caractères au moins, pas uniquement des chiffres.",
-											}
-										: { autocomplete: "current-password" })}
-								/>
-							)}
-							{page !== "oubli" && (
-								<>
-									<input type="hidden" name="cle" />
-									<noscript>
-										<p class="message erreur">
-											Activez JavaScript pour protéger votre mot de passe.
-										</p>
-									</noscript>
-								</>
-							)}
-							<button class="bouton">{bouton}</button>
-						</form>
-					)}
+					{bouton && actif && <Formulaire {...{ page, valeurs, erreurs }} />}
 					{page === "inscription" && <AccordLegal />}
 					{page === "inscription" && (
 						<p>

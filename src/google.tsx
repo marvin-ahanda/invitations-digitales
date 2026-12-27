@@ -45,9 +45,11 @@ interface Depart {
 type Attente = Omit<Identite, "sure"> & { sure: number; suite: string };
 
 const FERME = "Ce compte est désactivé. Écrivez-nous sur WhatsApp pour le retrouver.";
-function refuser(c: Context<Env>, pourquoi: string) {
+/** suite : la page à ouvrir une fois connecté. Elle n'est pas perdue quand on change d'avis chez Google. */
+function refuser(c: Context<Env>, pourquoi: string, suite = "") {
 	message(c, pourquoi, true);
-	return c.redirect(c.var.utilisateur ? "/compte" : "/compte/connexion", 303);
+	const connexion = `/compte/connexion${suite && `?suite=${encodeURIComponent(suite)}`}`;
+	return c.redirect(c.var.utilisateur ? "/compte" : connexion, 303);
 }
 
 export const google = new Hono<Env>();
@@ -84,17 +86,17 @@ google.get("/retour", async (c) => {
 		{ code, state, error } = c.req.query();
 	deleteCookie(c, DEPART, { path: "/" });
 	if (!d?.etat || state !== d.etat) {
-		return refuser(c, "La connexion avec Google a expiré. Réessayez.");
+		return refuser(c, "La connexion avec Google a expiré. Réessayez.", d?.suite);
 	}
 	if (error || !code) {
-		return refuser(c, "La connexion avec Google a été annulée.");
+		return refuser(c, "La connexion avec Google a été annulée.", d.suite);
 	}
 	if (await tropDEssais(c)) {
-		return refuser(c, TROP);
+		return refuser(c, TROP, d.suite);
 	}
 	const x = await lireIdentite(new URL(c.req.url).origin, code, d);
 	if (!x) {
-		return refuser(c, "Google n'a pas pu confirmer votre compte. Réessayez.");
+		return refuser(c, "Google n'a pas pu confirmer votre compte. Réessayez.", d.suite);
 	}
 	if (d.relier) {
 		return relier(c, d.relier, x);
@@ -106,7 +108,7 @@ google.get("/retour", async (c) => {
 		.first<{ id: number; desactive_le: number | null }>();
 	if (connu) {
 		if (connu.desactive_le) {
-			return refuser(c, FERME);
+			return refuser(c, FERME, d.suite);
 		}
 		await ouvrirSession(c, connu.id);
 		return c.redirect(d.suite || "/evenements", 303);

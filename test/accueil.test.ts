@@ -47,12 +47,9 @@ describe("accueil", () => {
 		expect(visiteur).toContain("Invités illimités");
 		expect(visiteur).not.toContain("Demander un devis");
 		expect(visiteur).toContain('href="/tarifs/comparer"');
-		expect(visiteur).toContain(
-			'href="/compte/inscription?suite=%2Fevenements%2Fnouveau%3Finvites%3D60"',
-		);
-		expect(tarifs(await (await organisateur()).lire("/"))).toContain(
-			'href="/evenements/nouveau?invites=60"',
-		);
+		for (const page of [visiteur, tarifs(await (await organisateur()).lire("/"))]) {
+			expect(page).toContain('href="/evenements/nouveau?invites=60"');
+		}
 	});
 	it("fait défiler deux lignes de cartons en haut de page : mariages, puis anniversaires", async () => {
 		const n = new Navigateur();
@@ -66,11 +63,9 @@ describe("accueil", () => {
 			);
 		}
 	});
-	it("mène de « Créer mon carton » au formulaire, en passant par l'inscription sans compte", async () => {
+	it("mène de « Créer mon carton » droit au formulaire, avec ou sans compte", async () => {
 		const appel = (page: string) => /<a class="appel" href="([^"]+)"/.exec(page)![1];
-		expect(appel(await new Navigateur().lire("/"))).toBe(
-			"/compte/inscription?suite=%2Fevenements%2Fnouveau",
-		);
+		expect(appel(await new Navigateur().lire("/"))).toBe("/evenements/nouveau");
 		expect(appel(await (await organisateur()).lire("/"))).toBe("/evenements/nouveau");
 	});
 	it("garde la page prête sans mêler visiteurs et clients connectés", async () => {
@@ -271,8 +266,6 @@ describe("nouveau carton", () => {
 		const n = new Navigateur(),
 			voulu = "/evenements/nouveau?type=bapteme",
 			suite = `?suite=${encodeURIComponent(voulu)}`;
-		const r = await n.aller(voulu);
-		expect(r.headers.get("Location")).toBe(`/compte/connexion${suite}`);
 		expect(await n.lire(`/compte/connexion${suite}`)).toContain(
 			`href="/compte/inscription${suite}"`,
 		);

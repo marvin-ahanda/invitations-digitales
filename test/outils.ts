@@ -121,7 +121,7 @@ export async function creer(
 		await env.DB.prepare("UPDATE doublons SET statut = 'autorise'").run();
 		r = await n.envoyer("/evenements/nouveau", carton(champs));
 	}
-	const code = /^\/evenements\/([a-z0-9]{10})(\/forfait)?$/.exec(
+	const code = /^\/(?:evenements|i)\/([a-z0-9]{10})(\/forfait)?$/.exec(
 		r.headers.get("Location") ?? "",
 	)?.[1];
 	if (!code) {

@@ -10,6 +10,9 @@ if (scene && CSS.supports("width: 1cqw")) {
 	const jouer = async () => {
 		const premiere = !scene.classList.contains("ouverte");
 		scrollTo(0, 0);
+		if (premiere) {
+			document.dispatchEvent(new Event("carton-ouvert"));
+		}
 		if (premiere && scene.dataset.vu) {
 			fetch(scene.dataset.vu, { method: "POST", keepalive: true }).catch(() => {});
 		}

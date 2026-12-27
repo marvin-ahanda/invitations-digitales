@@ -196,6 +196,17 @@ Sur la page de son carton, le créateur touche « Ajouter un auxiliaire », écr
 
 Toute page de gestion lit l'événement par `lireGere` ou `monCarton` (`src/acces.ts`), qui vérifient les droits. Une nouvelle page doit faire de même, et une nouvelle action se noter avec `noter`.
 
+## Composer sans compte
+
+« Créer mon carton » ouvre le formulaire à tout le monde.
+
+1. Le visiteur compose son carton. Ses textes et ses photos restent dans son navigateur 30 jours (`public/js/brouillon.js`). Seul le détourage passe par le site, sans rien y garder : 20 photos par minute et par adresse IP, 100 par jour pour tous les visiteurs (`DETOURAGES_PAR_JOUR`, `src/portrait.ts`).
+2. « Enregistrer et voir mon invitation » montre le vrai carton (`src/decouverte.tsx`). Quand il touche l'ouverture, le serveur compte dix secondes (`DUREE`), sans rien afficher, puis la fenêtre de connexion apparaît et ne se ferme plus. Recharger la page n'en rend pas, corriger le carton si. « Partager sur WhatsApp » ouvre la fenêtre tout de suite.
+3. Une fois connecté, `/evenements/nouveau?finir` envoie les photos et crée le carton (`public/js/finir.js`).
+4. Le client regarde son invitation sans limite. « Partager sur WhatsApp » lui propose les trois forfaits.
+
+Le carton est dans le navigateur du visiteur : la fenêtre donne envie, elle ne protège rien. Ce qui protège, c'est que le carton n'a pas d'adresse à partager avant la connexion, et que ses invités ne le voient pas avant le forfait.
+
 ## Notifications, contacts, plan de table, style et doublons
 
 Le guide est dans [docs/outils-organisateur.md](docs/outils-organisateur.md).

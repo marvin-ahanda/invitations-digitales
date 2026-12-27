@@ -7,7 +7,7 @@ import { cles, JE_GERE, jeGere } from "./acces.ts";
 import { tropDeReponses } from "./comptes.tsx";
 import { doublon } from "./invites.ts";
 import { servir, taille } from "./fichiers.ts";
-import { peut } from "./forfaits.ts";
+import { enApercu, lireGrille, peut } from "./forfaits.ts";
 import {
 	debut,
 	jeton,
@@ -153,6 +153,17 @@ invitations.get("/:code/agenda.ics", async (c) => {
 	});
 });
 
+/** L'auteur d'un carton sans forfait le regarde autant qu'il veut. Le partager ouvre les forfaits. */
+async function aPartager(e: Evenement) {
+	const [grille, nombre] = await Promise.all([
+		lireGrille(),
+		env.DB.prepare("SELECT nombre_invites FROM commandes WHERE evenement_id = ?")
+			.bind(e.id)
+			.first<number>("nombre_invites"),
+	]);
+	return { grille, nombre: nombre ?? 1 };
+}
+
 async function page(
 	c: Context<Env>,
 	e: Avec,
@@ -161,13 +172,17 @@ async function page(
 ) {
 	c.header("X-Robots-Tag", "noindex");
 	c.header("Cache-Control", "private, no-cache");
+	const retour = (!e.publie && (await gestion(c, e))) || "";
 	return afficher(
 		c,
 		<Carton
 			e={e}
 			invite={invite}
 			origine={new URL(c.req.url).origin}
-			retour={(!e.publie && (await gestion(c, e))) || ""}
+			retour={retour}
+			{...(retour === `/evenements/${e.code}` && enApercu(e)
+				? { decouverte: await aPartager(e) }
+				: {})}
 			ouvert={reponsesOuvertes(e)}
 			album={
 				e.galerie_active && peut(e, "galerie")

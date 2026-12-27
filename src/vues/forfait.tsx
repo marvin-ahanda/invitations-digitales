@@ -139,20 +139,17 @@ export const ChoixForfait = ({
 );
 
 /** Mis en avant dans la page des tarifs. */
-const POPULAIRE = "premium";
-const vers = (connecte: boolean, f: Forfait) => {
-	const adresse = `/evenements/nouveau?invites=${illimite(f.capacite) ? f.min : f.capacite}`;
-	return connecte ? adresse : `/compte/inscription?suite=${encodeURIComponent(adresse)}`;
-};
+export const POPULAIRE = "premium";
+/** Un nombre d'invités qui mène à ce forfait. */
+export const invitesDe = (f: Forfait) => (illimite(f.capacite) ? f.min : f.capacite);
+const vers = (f: Forfait) => `/evenements/nouveau?invites=${invitesDe(f)}`;
 
 /** Les cartes des forfaits, sur la page des tarifs et sur l'accueil. */
 export const GrilleTarifs = ({
 	grille,
-	connecte,
 	accueil,
 }: {
 	grille: Array<Forfait>;
-	connecte: boolean;
 	accueil?: boolean;
 }) => (
 	<ul class="grille-tarifs">
@@ -171,7 +168,7 @@ export const GrilleTarifs = ({
 					)}
 				</p>
 				<p class="capacite">{capaciteLisible(f.capacite)}</p>
-				<a class={f.code === POPULAIRE ? "bouton" : "bouton second"} href={vers(connecte, f)}>
+				<a class={f.code === POPULAIRE ? "bouton" : "bouton second"} href={vers(f)}>
 					{f.prix ? `Choisir ${f.nom}` : "Commencer gratuitement"}
 				</a>
 				<Points f={f} />
@@ -181,20 +178,14 @@ export const GrilleTarifs = ({
 );
 
 /** Sur l'accueil, entre les témoignages et les questions. */
-export const TarifsAccueil = ({
-	grille,
-	connecte,
-}: {
-	grille: Array<Forfait>;
-	connecte: boolean;
-}) => (
+export const TarifsAccueil = ({ grille }: { grille: Array<Forfait> }) => (
 	<section class="rayon" id="tarifs">
 		<h2>Tarifs</h2>
 		<p>
-			Créez votre carton et regardez-le en entier, sans payer. Vous prenez un forfait au moment de
-			l'envoyer. {UNIQUE}.
+			Créez votre carton et découvrez-le, sans payer. Vous prenez un forfait au moment de l'envoyer.{" "}
+			{UNIQUE}.
 		</p>
-		<GrilleTarifs grille={grille} connecte={connecte} accueil />
+		<GrilleTarifs grille={grille} accueil />
 		<div class="apres-tarifs">
 			<a class="bouton second" href="/tarifs/comparer">
 				Comparer les forfaits
@@ -213,17 +204,17 @@ export const TarifsAccueil = ({
 	</section>
 );
 
-export const PageTarifs = ({ grille, connecte }: { grille: Array<Forfait>; connecte: boolean }) => (
+export const PageTarifs = ({ grille }: { grille: Array<Forfait> }) => (
 	<Page titre="Tarifs" scripts={["forfait"]}>
 		<section class="contenu tarifs">
 			<div class="tarifs-tete">
 				<h1>Un prix par événement. C'est tout.</h1>
 				<p>
-					Composez votre carton et regardez-le en entier, sans payer. Vous prenez un forfait au
-					moment de l'envoyer. {UNIQUE}.
+					Créez votre carton et découvrez-le, sans payer. Vous prenez un forfait au moment de
+					l'envoyer. {UNIQUE}.
 				</p>
 			</div>
-			<GrilleTarifs grille={grille} connecte={connecte} />
+			<GrilleTarifs grille={grille} />
 			{plafond(grille) && (
 				<div class="etat">
 					<p>
@@ -249,13 +240,7 @@ export const PageTarifs = ({ grille, connecte }: { grille: Array<Forfait>; conne
 	</Page>
 );
 
-export const PageComparer = ({
-	grille,
-	connecte,
-}: {
-	grille: Array<Forfait>;
-	connecte: boolean;
-}) => {
+export const PageComparer = ({ grille }: { grille: Array<Forfait> }) => {
 	const lignes: Array<[string, (f: Forfait) => string | boolean]> = [
 		// La monnaie passe à la ligne sur un téléphone.
 		["Prix par événement", (f) => prixLisible(f.prix).replace("\u00A0FCFA", " FCFA")],
@@ -313,7 +298,7 @@ export const PageComparer = ({
 								<td />
 								{grille.map((f) => (
 									<td class={f.code === POPULAIRE ? "populaire" : undefined}>
-										<a href={vers(connecte, f)}>Choisir</a>
+										<a href={vers(f)}>Choisir</a>
 									</td>
 								))}
 							</tr>

@@ -25,6 +25,7 @@ import { allure, corriger, lireStyle, PALETTES } from "../style.ts";
 import type { Style } from "../style.ts";
 import { clePremiere, CONSEILS, MODELES, PREMIERES } from "../themes.ts";
 import { Carte } from "./carte.tsx";
+import { FINIR } from "./compte.tsx";
 import { ChoixForfait } from "./forfait.tsx";
 import { ChoixGalerie } from "./galerie.tsx";
 import type { AlbumSaisi } from "./galerie.tsx";
@@ -283,6 +284,13 @@ const DejaUnCarton = ({ e, d }: { e: Evenement; d: Semblable & { ouvrir: boolean
 	</div>
 );
 
+/** Un carton commencé sans compte attend encore dans ce navigateur (public/js/reprise.js). */
+export const CartonEnAttente = () => (
+	<p class="message" id="carton-en-attente" hidden>
+		Un carton commencé sur cet appareil vous attend. <a href={FINIR}>Le terminer</a>
+	</p>
+);
+
 export function Editeur({
 	e,
 	grille,
@@ -294,6 +302,7 @@ export function Editeur({
 	doublon,
 	reprise,
 	album,
+	visiteur = false,
 }: {
 	e: Evenement;
 	grille: Array<Forfait>;
@@ -312,6 +321,8 @@ export function Editeur({
 	reprise?: string | undefined;
 	/** La galerie. Le Studio la règle sur sa propre page. */
 	album?: AlbumSaisi | undefined;
+	/** Sans compte : tout reste dans son navigateur jusqu'à ce qu'il se connecte. */
+	visiteur?: boolean;
 }) {
 	const etapes = programme(e),
 		modifier = !!e.code,
@@ -336,7 +347,7 @@ export function Editeur({
 	return (
 		<Page
 			titre={modifier ? "Modifier le carton" : "Nouveau carton"}
-			scripts={["editeur", "forfait"]}
+			scripts={["editeur", "forfait", ...(neuf && !visiteur ? ["reprise"] : [])]}
 			tete={<link rel="stylesheet" href="/ouvertures.css" />}
 		>
 			<div class="editeur">
@@ -345,6 +356,7 @@ export function Editeur({
 					id="editeur"
 					novalidate
 					data-neuf={neuf ? "" : undefined}
+					data-visiteur={visiteur ? "" : undefined}
 					data-phrases={PHRASES}
 					data-conseils={CONSEILLES}
 					data-comprise={comprise ? "" : undefined}
@@ -365,6 +377,15 @@ export function Editeur({
 						</>
 					)}
 					<h1>{modifier ? "Modifier le carton" : "Nouveau carton"}</h1>
+					{visiteur && (
+						<p class="message" id="carton-repris" hidden>
+							Votre carton commencé est là.{" "}
+							<button type="button" class="lien">
+								Repartir de zéro
+							</button>
+						</p>
+					)}
+					{neuf && !visiteur && <CartonEnAttente />}
 					{studio && (
 						<p>
 							Vous travaillez sur le brouillon de «&nbsp;{e.titre}&nbsp;». Le carton en ligne ne
@@ -404,7 +425,7 @@ export function Editeur({
 						<>
 							<ChoixPhoto
 								e={e}
-								envoi={`${adresse}/portrait`}
+								envoi={visiteur ? "/evenements/detourer" : `${adresse}/portrait`}
 								comprise={comprise}
 								grille={grille}
 								erreur={erreurs["portrait"] ?? erreurs["modele"]}
@@ -676,9 +697,13 @@ export function Editeur({
 					<div class="pile">
 						<div class="actions">
 							<button class="bouton">
-								{studio ? "Enregistrer dans le brouillon" : "Enregistrer"}
+								{studio
+									? "Enregistrer dans le brouillon"
+									: modifier
+										? "Enregistrer"
+										: "Enregistrer et voir mon invitation"}
 							</button>
-							<a href={adresse}>Annuler</a>
+							<a href={visiteur ? "/" : adresse}>Annuler</a>
 						</div>
 					</div>
 				</form>

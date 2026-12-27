@@ -167,11 +167,9 @@ export function Accueil({
 	const { utilisateur, auxiliaire } = useContext(ContexteInfos),
 		connecte = !!utilisateur || auxiliaire,
 		tarifs = grille.length ? "#tarifs" : "/tarifs";
-	/** Sans compte, on en crée un d'abord : la suite est gardée. */
-	const vers = (chemin: string) =>
-		utilisateur ? chemin : `/compte/inscription?suite=${encodeURIComponent(chemin)}`;
-	const creer = vers("/evenements/nouveau"),
-		pour = (type: string) => vers(`/evenements/nouveau?type=${type}`);
+	/** Sans compte aussi : il ne se demande qu'à la fin, pour voir le carton. */
+	const creer = "/evenements/nouveau",
+		pour = (type: string) => `${creer}?type=${type}`;
 	return (
 		<Html
 			titre={`Invitations digitales | ${env.NOM_SITE}`}
@@ -375,7 +373,7 @@ export function Accueil({
 					</ul>
 				</section>
 
-				{!!grille.length && <TarifsAccueil grille={grille} connecte={!!utilisateur} />}
+				{!!grille.length && <TarifsAccueil grille={grille} />}
 
 				<section class="rayon" id="questions">
 					<h2>Questions fréquentes</h2>

@@ -2,10 +2,10 @@
 import { envoyer, preparer } from "./photos.js";
 import { installerPlaces } from "./places.js";
 
-export function installerGalerie(form) {
+export function installerGalerie(form, visiteur) {
 	const zone = form.querySelector("[data-galerie]");
 	if (!zone) {
-		return;
+		return () => {};
 	}
 	const champ = zone.querySelector("[name=galerie]"),
 		max = Number(zone.dataset.max);
@@ -49,10 +49,13 @@ export function installerGalerie(form) {
 						: "Envoi de la photo…",
 				);
 				const champs = await preparer(fichier, { max }),
-					{ id } = await (await envoyer(zone.dataset.galerie, champs)).json();
+					id = visiteur
+						? await visiteur.deposer("galerie", champs)
+						: (await (await envoyer(zone.dataset.galerie, champs)).json()).id;
 				remplir(place, id, URL.createObjectURL(champs.image));
 				place.classList.remove("en-cours");
 				ranger();
+				void visiteur?.suivre();
 			}
 			const total = nombre();
 			dire(
@@ -82,4 +85,14 @@ export function installerGalerie(form) {
 			cadre.querySelector("input").focus();
 		}
 	});
+	/** Remet en place les photos gardées par ce navigateur. */
+	return (adresses) => {
+		const ids = champ.value.split(",");
+		for (const [n, cadre] of cadres().entries()) {
+			if (adresses.has(ids[n])) {
+				remplir(cadre, ids[n], adresses.get(ids[n]));
+			}
+		}
+		ranger();
+	};
 }

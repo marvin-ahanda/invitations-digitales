@@ -4,10 +4,11 @@
  */
 import { env } from "cloudflare:workers";
 import type { Context } from "hono";
-import { tropDEnvois } from "./comptes.tsx";
+import { tropDEnvois, tropDeVisites } from "./comptes.tsx";
 import { lireEnvoi, preparer, PREMIERE, raison } from "./fichiers.ts";
 import type { Qui } from "./galerie.tsx";
 import { nettoyer } from "./galerie.tsx";
+import { jour } from "./modele.ts";
 import type { Evenement } from "./modele.ts";
 import type { Env } from "./rendu.tsx";
 
@@ -42,8 +43,35 @@ export async function recevoirPortrait(c: Context<Env>, qui: Qui): Promise<Respo
 		const { envoi, champs } = await lireEnvoi(c),
 			{ fichier, requete } = preparer(envoi, { ...qui, origine: "client", dossier: PREMIERE });
 		await env.DB.batch([requete, nettoyer(qui)]);
-		const personne = champs.has("silhouette") ? null : await detourer(envoi.image);
+		// Une photo choisie avant de créer son compte arrive déjà détourée.
+		const personne =
+			champs.has("silhouette") || champs.has("detouree") ? null : await detourer(envoi.image);
 		c.header("X-Fichier", fichier.id);
+		return personne ? c.body(personne, 200, { "Content-Type": "image/webp" }) : c.body(null, 204);
+	} catch (error) {
+		return c.text(raison(error), 422);
+	}
+}
+
+/** Photos détourées chaque jour pour des visiteurs : 3 100 par mois au plus, le reste est pour les clients. */
+export const DETOURAGES_PAR_JOUR = 100;
+/**
+ * Un visiteur sans compte compose son carton : sa photo revient sans son fond, et rien n'est gardé ici. Au-delà du quota du
+ * jour, elle s'affiche entière.
+ */
+export async function detourerPourVisiteur(c: Context<Env>): Promise<Response> {
+	if (await tropDeVisites(c)) {
+		return c.text("Trop d'envois. Patientez une minute.", 429);
+	}
+	try {
+		const { envoi } = await lireEnvoi(c);
+		preparer(envoi, { origine: "client", auteur: "", evenement_id: null });
+		const n = await env.DB.prepare(
+			"INSERT INTO detourages VALUES (?, 1) ON CONFLICT DO UPDATE SET nombre = nombre + 1 RETURNING nombre",
+		)
+			.bind(jour())
+			.first<number>("nombre");
+		const personne = n! > DETOURAGES_PAR_JOUR ? null : await detourer(envoi.image);
 		return personne ? c.body(personne, 200, { "Content-Type": "image/webp" }) : c.body(null, 204);
 	} catch (error) {
 		return c.text(raison(error), 422);

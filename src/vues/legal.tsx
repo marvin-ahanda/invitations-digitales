@@ -148,8 +148,11 @@ export const PageConfidentialite = () => (
 			<p>
 				Le site utilise seulement les cookies nécessaires à son fonctionnement : rester connecté (30
 				jours), reconnaître l'appareil d'un auxiliaire (180 jours), se connecter avec Google (15
-				minutes) et afficher un message de confirmation (une minute). Votre navigateur retient aussi
-				le choix du mode clair ou sombre.
+				minutes), retrouver l'heure où un visiteur a ouvert son invitation (30 jours) et afficher un
+				message de confirmation (une minute). Votre navigateur retient aussi le choix du mode clair
+				ou sombre et, si vous composez une invitation sans compte, ses textes et ses photos : ils ne
+				rejoignent le site qu'une fois votre compte ouvert. La photo choisie y passe seulement pour
+				être détachée de son fond, sans y être gardée.
 			</p>
 
 			<h2>Vos droits</h2>
@@ -212,7 +215,7 @@ export const PageConditions = () => (
 			<h2>Prix et paiement</h2>
 			<ul>
 				<li>
-					Vous créez et regardez votre carton sans payer. Un forfait est nécessaire pour le publier
+					Vous créez et découvrez votre carton sans payer. Un forfait est nécessaire pour le publier
 					et l'envoyer.
 				</li>
 				<li>

@@ -140,6 +140,9 @@ export const tropDEssais = async (c: Context<Env>) =>
 /** 20 images par minute pour un compte ou un appareil. */
 export const tropDEnvois = async (c: Context<Env>) =>
 	!(await env.LIMITE.limit({ key: `envoi:${c.var.utilisateur?.id ?? c.var.appareil}` })).success;
+/** 20 photos par minute pour des visiteurs sans compte, depuis une même adresse IP. */
+export const tropDeVisites = async (c: Context<Env>) =>
+	!(await env.LIMITE.limit({ key: `visite:${adresseIp(c)}` })).success;
 /** Un invité a sa propre limite : beaucoup partagent l'adresse IP de leur opérateur mobile. */
 export const tropDeReponses = async (c: Context<Env>, code: string, jeton: string | undefined) =>
 	!(

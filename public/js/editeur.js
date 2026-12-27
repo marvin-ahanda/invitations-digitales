@@ -2,10 +2,12 @@ import { installerGalerie } from "./galerie.js";
 import { ouvrir } from "./ouverture.js";
 import { installerPhoto } from "./photo.js";
 import { attendre, jouer, monter } from "./vitrine.js";
+import { installerVisiteur } from "./visiteur.js";
 
 const form = document.getElementById("editeur"),
 	apercu = document.getElementById("apercu"),
-	vitrines = [...form.querySelectorAll(".vitrine")];
+	vitrines = [...form.querySelectorAll(".vitrine")],
+	visiteur = "visiteur" in form.dataset ? installerVisiteur(form) : null;
 const carte = () => apercu.querySelector(".carte"),
 	scene = () => apercu.querySelector("template").content.firstElementChild,
 	valeur = (nom) => form.elements[nom]?.value ?? "";
@@ -42,7 +44,7 @@ function dernier(delai, faire) {
 let aJour = Promise.resolve(),
 	montree = valeur("ouverture"),
 	dessinees = "";
-const actualiser = dernier(200, async (signal) => {
+const actualiser = dernier(visiteur ? 350 : 200, async (signal) => {
 	const html = await dessiner(signal);
 	if (html) {
 		apercu.innerHTML = html;
@@ -125,32 +127,38 @@ function conseiller() {
 	}
 }
 
-const photo = installerPhoto(form, ({ arrivee, teintes: nouvelles }) => {
-	if (arrivee) {
-		teintes = nouvelles;
-		for (const label of form.querySelectorAll("[data-tiree]")) {
-			const couleurs = teintes?.[label.dataset.tiree];
-			label.hidden = !couleurs;
-			if (couleurs) {
-				const [fond, encre, accent] = couleurs,
-					{ style } = label.querySelector(".teintes");
-				style.background = fond;
-				style.color = accent;
-				style.setProperty("--trait-encre", encre);
-			} else if (label.querySelector("input").checked) {
-				choisir("palette", "");
+const photo = installerPhoto(
+	form,
+	({ arrivee, teintes: nouvelles }) => {
+		if (arrivee) {
+			teintes = nouvelles;
+			visiteur?.noterTeintes(teintes);
+			for (const label of form.querySelectorAll("[data-tiree]")) {
+				const couleurs = teintes?.[label.dataset.tiree];
+				label.hidden = !couleurs;
+				if (couleurs) {
+					const [fond, encre, accent] = couleurs,
+						{ style } = label.querySelector(".teintes");
+					style.background = fond;
+					style.color = accent;
+					style.setProperty("--trait-encre", encre);
+				} else if (label.querySelector("input").checked) {
+					choisir("palette", "");
+				}
 			}
+			// Un ancien modèle n'a pas de place pour elle : le carton passe à la première page conseillée.
+			if (!valeur("modele").startsWith("photo-") || photo.entiere()) {
+				choisis.delete("modele");
+			}
+			conseiller();
 		}
-		// Un ancien modèle n'a pas de place pour elle : le carton passe à la première page conseillée.
-		if (!valeur("modele").startsWith("photo-") || photo.entiere()) {
-			choisis.delete("modele");
-		}
-		conseiller();
-	}
-	pages.hidden = !photo.posee();
-	pages.toggleAttribute("data-entiere", photo.entiere());
-	rafraichir();
-});
+		pages.hidden = !photo.posee();
+		pages.toggleAttribute("data-entiere", photo.entiere());
+		rafraichir();
+		void visiteur?.suivre();
+	},
+	visiteur,
+);
 form.addEventListener("input", rafraichir);
 form.addEventListener("change", ({ target }) => {
 	if (SUIVENT.includes(target.name)) {
@@ -165,7 +173,7 @@ form.addEventListener("change", ({ target }) => {
 if (photo.posee()) {
 	void actualiserPages();
 }
-installerGalerie(form);
+const poserGalerie = installerGalerie(form, visiteur);
 
 // La photo est réservée aux forfaits payants : on montre le carton sans, puis avec elle, et le client décide.
 const offre = document.getElementById("offre");
@@ -182,6 +190,11 @@ form.addEventListener("submit", async (ev) => {
 			? recap && !("photo" in recap.dataset) && !("devis" in recap.dataset)
 			: photo.nouvelle;
 	if (!offre || !gratuit || !photo.posee() || ev.submitter?.name === "photo") {
+		if (visiteur) {
+			ev.preventDefault();
+			offre?.close();
+			await visiteur.voir(ev.submitter);
+		}
 		return;
 	}
 	ev.preventDefault();
@@ -321,3 +334,18 @@ document.getElementById("etapes").addEventListener("click", (ev) => {
 		ev.target.closest(".etape").remove();
 	}
 });
+
+// Un visiteur retrouve le carton qu'il avait commencé, même après avoir quitté la page.
+const reprise = await visiteur?.reprendre();
+if (reprise) {
+	for (const nom of SUIVENT) {
+		choisis.add(nom);
+	}
+	poserGalerie(reprise.adresses);
+	photo.reprendre(reprise.adresses, reprise.teintes);
+	for (const nom of SUIVENT) {
+		nommer(nom);
+	}
+	limiter();
+	rafraichir();
+}

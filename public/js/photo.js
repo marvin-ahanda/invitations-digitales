@@ -4,7 +4,8 @@ import { compresser, envoyer, preparer } from "./photos.js";
 import { monter } from "./portrait.js";
 
 /** quand est appelé à chaque changement, avec les couleurs de la photo quand une nouvelle vient d'arriver. */
-export function installerPhoto(form, quand) {
+/** visiteur : sans compte, la photo reste dans ce navigateur. Le serveur ne fait que la détourer. */
+export function installerPhoto(form, quand, visiteur) {
 	const zone = form.querySelector(".choix-photo");
 	if (!zone) {
 		// La première page est une image complète, importée par le Studio.
@@ -27,6 +28,18 @@ export function installerPhoto(form, quand) {
 			}
 			return html;
 		},
+		/** Remet en place une photo gardée par ce navigateur. */
+		reprendre(adresses, teintes) {
+			for (const [id, adresse] of adresses) {
+				locales.set(id, adresse);
+			}
+			if (photo.posee()) {
+				photo.nouvelle = true;
+				regler(JSON.parse(cadrage.value).d ?? [0, 0, 1]);
+				montrerEtat();
+				quand({ arrivee: true, teintes });
+			}
+		},
 	};
 	const dire = (texte, erreur = false) => {
 		etat.textContent = texte;
@@ -47,8 +60,14 @@ export function installerPhoto(form, quand) {
 		}
 	};
 	const garder = async (champs, image) => {
-		const r = await envoyer(zone.dataset.envoi, champs),
+		let r, id;
+		if (visiteur) {
+			r = champs.silhouette ? null : await envoyer(zone.dataset.envoi, { image: champs.image });
+			id = await visiteur.deposer(champs.silhouette ? "silhouette" : "portrait", champs);
+		} else {
+			r = await envoyer(zone.dataset.envoi, champs);
 			id = r.headers.get("X-Fichier");
+		}
 		locales.set(id, URL.createObjectURL(image));
 		return { r, id };
 	};

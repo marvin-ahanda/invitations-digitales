@@ -20,6 +20,8 @@ import type { Erreurs } from "../saisie.ts";
 import { AMBIANCES, LIBRES, lireStyle, titreRubrique } from "../style.ts";
 import { clePremiere } from "../themes.ts";
 import { Carte, styleTheme } from "./carte.tsx";
+import { Decouverte } from "./decouverte.tsx";
+import type { ADecouvrir } from "./decouverte.tsx";
 import { Album, PhotoSeule } from "./galerie.tsx";
 import { Html } from "./page.tsx";
 import { Plan } from "./plan.tsx";
@@ -70,6 +72,7 @@ export function Carton({
 	muet = false,
 	essai = false,
 	album = [],
+	decouverte,
 	erreurs = {},
 	valeurs = {},
 }: {
@@ -90,10 +93,13 @@ export function Carton({
 	essai?: boolean;
 	/** Adresses des photos de la galerie, quand les invités la voient. */
 	album?: Array<string>;
+	/** Son auteur le découvre, avant de se connecter ou de choisir un forfait. */
+	decouverte?: ADecouvrir;
 	erreurs?: Erreurs;
 	valeurs?: Record<string, string>;
 }) {
 	const etapes = programme(e),
+		fini = !!decouverte && "fini" in decouverte && decouverte.fini,
 		couleurs = couleursTheme(e),
 		quand = debut(e);
 	const hommage = ton(e) === "hommage",
@@ -106,7 +112,7 @@ export function Carton({
 		date: (
 			<section class="jour" data-rubrique="date">
 				<Quand e={e} />
-				{!demo && (
+				{!demo && !!e.code && (
 					<div class="boutons">
 						<a href={`/i/${e.code}/agenda.ics`}>Ajouter à mon agenda</a>
 						<button type="button" data-telecharger>
@@ -200,7 +206,7 @@ export function Carton({
 				essai={
 					demo
 						? "Sur un vrai carton, votre réponse arrive aussitôt chez les hôtes."
-						: muet
+						: muet || decouverte
 							? "Ceci est un aperçu : rien n'est envoyé."
 							: ""
 				}
@@ -259,6 +265,13 @@ export function Carton({
 						<style>{".ouverture{display:none}"}</style>
 					</noscript>
 					{!direct && <style>{raw(styleOuverture(e.ouverture))}</style>}
+					{decouverte && (
+						<>
+							<link rel="stylesheet" href="/decouverte.css" />
+							<script src="/js/decouverte.js" type="module" />
+							{!e.code && <script src="/js/compte.js" type="module" />}
+						</>
+					)}
 					<script src="/js/carton.js" type="module" />
 					{album.length > 0 && <script src="/js/visionneuse.js" type="module" />}
 					{s.apparition && s.apparition !== "aucune" && (
@@ -267,8 +280,8 @@ export function Carton({
 				</>
 			}
 		>
-			{!direct && <Ouverture e={e} invite={i} />}
-			{!e.publie && (
+			{!direct && !fini && <Ouverture e={e} invite={i} />}
+			{!e.publie && !decouverte && (
 				<p class="bandeau">
 					Brouillon : les invités ne voient pas encore cette page. <a href={retour}>Retour</a>
 				</p>
@@ -321,12 +334,14 @@ export function Carton({
 				</>
 			) : (
 				ouvert &&
+				!decouverte &&
 				(!i || i.reponse === "attente") && (
 					<a class="repondre" href="#reponse">
 						Répondre
 					</a>
 				)
 			)}
+			{decouverte && <Decouverte e={e} d={decouverte} />}
 		</Html>
 	);
 }

@@ -85,7 +85,7 @@ describe("forfait selon le nombre d'invités", () => {
 		expect(r.status).toBe(422);
 		expect(await r.text()).toContain("Indiquez combien de personnes vous invitez");
 	});
-	it("mène au forfait après la création, sauf si un forfait gratuit suffit", async () => {
+	it("montre le carton après la création, ou mène au forfait quand un gratuit est en vente", async () => {
 		const n = await organisateur();
 		const suite = async (nombre: string, dans: number) =>
 			(
@@ -94,7 +94,7 @@ describe("forfait selon le nombre d'invités", () => {
 					carton({ nombre, date: jour(dans), titre: `Essai ${dans}`, lieu: `Salle ${dans}` }),
 				)
 			).headers.get("Location")!;
-		expect(await suite("20", 20)).toMatch(/^\/evenements\/\w{10}\/forfait$/);
+		expect(await suite("20", 20)).toMatch(/^\/i\/\w{10}$/);
 		await avecGratuit(async () => {
 			expect(await suite("25", 25)).toMatch(/^\/evenements\/\w{10}$/);
 			expect(await suite("26", 30)).toMatch(/^\/evenements\/\w{10}\/forfait$/);
@@ -176,7 +176,7 @@ describe("page des tarifs", () => {
 			"Jusqu&#39;à 100\u00A0invités",
 			"Invités illimités",
 			"Paiement unique, sans abonnement",
-			"nouveau%3Finvites%3D101",
+			"/evenements/nouveau?invites=101",
 		]) {
 			expect(page).toContain(x);
 		}

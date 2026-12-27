@@ -177,9 +177,9 @@ describe("connexion", () => {
 		}
 	});
 	it("demande un compte pour les pages privées", async () => {
-		const r = await new Navigateur().aller("/evenements/nouveau");
+		const r = await new Navigateur().aller("/evenements");
 		expect(r.status).toBe(302);
-		expect(r.headers.get("Location")).toBe("/compte/connexion?suite=%2Fevenements%2Fnouveau");
+		expect(r.headers.get("Location")).toBe("/compte/connexion?suite=%2Fevenements");
 	});
 	it("bloque après 20 essais par minute, sans gêner les autres adresses", async () => {
 		const { email } = await organisateur(),
