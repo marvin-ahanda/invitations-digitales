@@ -2,8 +2,11 @@
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
-import { nomTransaction } from "./extras.ts";
-import { numero, PAIEMENTS, peut, PRODUCTION } from "./forfaits.ts";
+import { lireFiltres, listerCreations } from "./creations/liste.ts";
+import { ETAPES, OFFRES } from "./creations/offres.ts";
+import type { Etape } from "./creations/offres.ts";
+import { nomEvenement } from "./creations/base.ts";
+import { NATURES, numero, PAIEMENTS, peut, PRODUCTION } from "./forfaits.ts";
 import type { Nature, Paiement, Production } from "./forfaits.ts";
 import { cellule, csvInvites } from "./invites.ts";
 import type { Evenement, Invite } from "./modele.ts";
@@ -97,9 +100,50 @@ exportations.get("/commandes.csv", async (c) => {
 		),
 	);
 });
+/** Avec les mêmes filtres que la liste. */
+exportations.get("/creations.csv", async (c) => {
+	const { lignes } = await listerCreations(
+		lireFiltres((cle) => c.req.query(cle)),
+		{ parPage: 5000 },
+	);
+	return fichier(
+		c,
+		"creations",
+		tableau(
+			[
+				"Commande",
+				"Demandée le",
+				"Prestation",
+				"Événement",
+				"Noms",
+				"Client",
+				"Prix",
+				"Payé",
+				"Remboursé",
+				"Paiement",
+				"Statut",
+				"Livraison estimée",
+			],
+			lignes.map((x) => [
+				x.reference,
+				leJour(x.cree_le),
+				OFFRES[x.offre].nom,
+				nomEvenement(x),
+				x.noms,
+				x.client,
+				x.prix ?? "",
+				x.paye,
+				x.rembourse,
+				PAIEMENTS[x.paiement],
+				(x.etapes.split(",") as Array<Etape>).map((e) => ETAPES[e]).join(" / "),
+				x.livraison_le ?? "",
+			]),
+		),
+	);
+});
 exportations.get("/paiements.csv", async (c) => {
 	const { results } = await env.DB.prepare(
-		`SELECT t.id, commande_id, titre, nature, t.extras, montant, t.rembourse, statut, prestataire, t.cree_le, confirme_le
+		`SELECT t.id, commande_id, titre, nature, montant, t.rembourse, statut, prestataire, t.cree_le, confirme_le
 		FROM transactions t JOIN commandes c ON c.id = commande_id WHERE t.cree_le >= ? AND t.cree_le < ? ORDER BY t.id LIMIT 5000`,
 	)
 		.bind(...periode(c))
@@ -108,7 +152,6 @@ exportations.get("/paiements.csv", async (c) => {
 			commande_id: number;
 			titre: string;
 			nature: Nature;
-			extras: string | null;
 			montant: number;
 			rembourse: number;
 			statut: string;
@@ -136,7 +179,7 @@ exportations.get("/paiements.csv", async (c) => {
 				x.id,
 				numero({ id: x.commande_id }),
 				x.titre,
-				nomTransaction(x),
+				NATURES[x.nature],
 				x.montant,
 				x.rembourse,
 				x.statut,

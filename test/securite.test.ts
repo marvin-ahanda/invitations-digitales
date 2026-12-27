@@ -2,6 +2,7 @@
 import { env } from "cloudflare:workers";
 import { beforeAll, describe, expect, it } from "vitest";
 import app from "../src/index.tsx";
+import { commander, envoyerVersion, lu, payee, proposer } from "./creations.ts";
 import { jpeg } from "./images.ts";
 import {
 	creer,
@@ -48,7 +49,15 @@ async function empreinte(): Promise<string> {
 		"utilisateurs",
 		"mcp_connexions",
 		"mcp_demandes",
-		"extras",
+		"creations",
+		"creation_taches",
+		"creation_devis",
+		"creation_paiements",
+		"creation_versions",
+		"creation_corrections",
+		"creation_journal",
+		"creation_exemples",
+		"creation_styles",
 	];
 	const r = await env.DB.batch(tables.map((t) => env.DB.prepare(`SELECT * FROM ${t}`)));
 	return JSON.stringify(r.map((x) => x.results));
@@ -65,12 +74,13 @@ const routes = (debut: string) => [
 ];
 const adresse = (path: string) => {
 	const quoi =
-		["galerie", "bibliotheque", "commandes", "clients", "image/", "musique-video"].find((x) =>
+		["galerie", "bibliotheque", "commandes", "clients", "image/", "recu/"].find((x) =>
 			path.includes(x),
 		) ?? "id";
 	return path.replaceAll(
 		/:(\w+)(?:\{(?:[^{}]|\{[^}]*\})*\})?/g,
-		(_, nom: string) => valeurs[nom === "id" ? quoi : nom] ?? "1",
+		(_, nom: string) =>
+			valeurs[nom === "id" || quoi === "recu/" ? (nom === "reference" ? nom : quoi) : nom] ?? "1",
 	);
 };
 const appeler = (n: Navigateur, r: { method: string; path: string }, origine = ORIGINE) =>
@@ -89,10 +99,9 @@ beforeAll(async () => {
 		places: "1",
 	});
 	await photo(awa, `/evenements/${code}/galerie/photos`, jpeg());
-	await awa.envoyer(`/evenements/${code}/musique-video`, {
-		"genre[]": "video",
-		telephone: "677112233",
-	});
+	await proposer(await commander(awa, "musique", { carton: code }));
+	const reference = await payee(awa);
+	await envoyerVersion(reference);
 	await photo(admin, `/admin/studio/${code}/couverture`, jpeg(1080, 1920));
 	await admin.envoyer(`/admin/studio/${code}/envoyer`);
 	const [i] = await invites(code),
@@ -102,7 +111,7 @@ beforeAll(async () => {
 		couverture = await env.DB.prepare(
 			"SELECT id FROM fichiers WHERE origine = 'admin'",
 		).first<string>("id"),
-		{ commande, extras } = await dossier(code);
+		{ commande } = await dossier(code);
 	valeurs = {
 		code,
 		id: String(i.id),
@@ -115,7 +124,9 @@ beforeAll(async () => {
 		clients: String((await evenement(code)).utilisateur_id),
 		fichier: `${code}.csv`,
 		"image/": couverture ?? "",
-		"musique-video": String(extras[0].id),
+		reference,
+		"recu/": (await lu(reference)).paiements[0].reference,
+		genre: "musique",
 		image: `${i.id}.svg`,
 		numero: "1",
 		version: "1",
@@ -128,6 +139,7 @@ describe("Accès", () => {
 		for (const [n, debut] of [
 			[admin, "/admin"],
 			[awa, "/evenements/:code"],
+			[awa, "/mes-creations/:reference"],
 		] as const) {
 			for (const r of routes(debut).filter((x) => x.method === "GET")) {
 				if ((await appeler(n, r)).status >= 400) {
@@ -150,9 +162,9 @@ describe("Accès", () => {
 		}
 		expect(await empreinte()).toBe(avant);
 	});
-	it("ferme le carton d'Awa à un autre client et à un visiteur", async () => {
-		const toutes = routes("/evenements/:code");
-		expect(toutes.length).toBeGreaterThan(20);
+	it("ferme le carton et les créations d'Awa à un autre client et à un visiteur", async () => {
+		const toutes = [...routes("/evenements/:code"), ...routes("/mes-creations/:reference")];
+		expect(toutes.length).toBeGreaterThan(28);
 		const avant = await empreinte();
 		for (const r of toutes) {
 			const nom = `${r.method} ${r.path}`;

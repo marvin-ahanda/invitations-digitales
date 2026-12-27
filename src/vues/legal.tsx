@@ -45,6 +45,11 @@ export const PageConfidentialite = () => (
 					actions faites sur le carton.
 				</li>
 				<li>
+					<strong>Vos demandes de musique ou de vidéo :</strong> l'événement, vos coordonnées, votre
+					ville, ce que vous souhaitez, vos messages et vos avis. Les photos, vidéos et musiques
+					passent par WhatsApp, pas par le site.
+				</li>
+				<li>
 					<strong>Vos commandes :</strong> forfait, montants, dates et état du paiement. Le site ne
 					reçoit ni numéro de carte bancaire, ni code mobile money.
 				</li>
@@ -219,8 +224,37 @@ export const PageConditions = () => (
 					nombre d'invités prévu demande de payer la différence avec le forfait supérieur.
 				</li>
 				<li>
-					La musique et la vidéo personnalisées se commandent à part. Leur prix vous est indiqué
-					avant le paiement.
+					La musique et la vidéo personnalisées se commandent à part, sur devis :{" "}
+					<a href="#creations">voir les créations exclusives</a>.
+				</li>
+			</ul>
+
+			<h2 id="creations">Musique, vidéo et Pack Immersion</h2>
+			<ul>
+				<li>
+					Ces créations sont réalisées à la main, à votre demande. Vous pouvez les commander sans
+					avoir de carton.
+				</li>
+				<li>
+					Les prix affichés sont des prix de départ. Envoyer une demande ne vous engage à rien :
+					vous recevez un devis, que vous acceptez ou refusez.
+				</li>
+				<li>
+					La création commence après votre paiement. Un devis accepté ne change que si vous acceptez
+					sa révision.
+				</li>
+				<li>
+					Le devis indique le nombre de corrections comprises. Au-delà, ou pour une demande qui sort
+					du projet accepté, nous pouvons proposer un nouveau devis.
+				</li>
+				<li>
+					Les fichiers s'échangent sur WhatsApp : vous y envoyez vos photos et vidéos, et vous y
+					recevez l'aperçu, puis la version finale. Le site ne garde aucun de ces fichiers :
+					conservez les vôtres.
+				</li>
+				<li>
+					Vous confirmez avoir le droit d'utiliser les photos, vidéos, textes et musiques que vous
+					nous confiez.
 				</li>
 			</ul>
 

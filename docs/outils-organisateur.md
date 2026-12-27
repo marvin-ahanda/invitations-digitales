@@ -51,15 +51,7 @@ Bouton **Personnaliser le style**, ouvert à tous les forfaits. L'aperçu suit c
 
 ## Musique et vidéo
 
-Bouton **Musique et vidéo**, dès le forfait Essentiel. Le client commande une **musique personnalisée**, une **invitation en vidéo**, ou les deux : ce sont des créations à part, payées en plus du forfait. Il choisit un style, dit ce qu'il souhaite et confirme son numéro WhatsApp. La même page lui montre ensuite où en est sa commande.
-
-**Côté administrateur :**
-
-- Chaque commande arrive en haut de l'**Administration** et dans **Administration > Musique et vidéo**. Avec les notifications activées, elle arrive aussi sur votre téléphone.
-- La fiche dit quoi faire, une étape à la fois : fixer le prix s'il n'est pas réglé, confirmer le paiement, commencer la création, puis l'envoyer. **Ouvrir WhatsApp** prépare le message pour le client : joignez-y le fichier, puis touchez **Marquer comme envoyée**. Le site n'envoie pas le fichier lui-même.
-- **Les prix** se règlent tout en bas de **Administration > Tarifs**. Un prix vide s'affiche « Prix sur demande » : vous le fixez alors à chaque commande, et `0` l'offre. On peut aussi retirer l'une des deux de la vente.
-- Le prix d'une commande ne change plus dès qu'un paiement est annoncé ou reçu. Le client peut annuler tant qu'il n'a rien payé et que la création n'a pas commencé.
-- Un remboursement se fait d'abord chez vous ou chez SasPay, puis se note sur la fiche.
+La page d'un carton mène à **Nos créations exclusives** : musique personnalisée, invitation vidéo ou Pack Immersion. Elles se commandent aussi sans carton. Guide complet : [creations-exclusives.md](creations-exclusives.md).
 
 ## Cartons en double
 
@@ -71,17 +63,18 @@ Cette protection compare ce que le client écrit : quelqu'un qui change la date 
 
 ## Pour le développeur
 
-| Migration                  | Contenu                                                   |
-| -------------------------- | --------------------------------------------------------- |
-| `0012_doublons.sql`        | Essais refusés ou suspects                                |
-| `0013_alertes.sql`         | Appareils à prévenir et réponses lues                     |
-| `0014_tables.sql`          | Tables d'un carton                                        |
-| `0015_style.sql`           | Colonne `style` de `evenements`, en JSON, vide par défaut |
-| `0016_portrait.sql`        | Photo de la première page                                 |
-| `0017_reponse_libre.sql`   | Réponses venues du lien commun                            |
-| `0018_textes_forfaits.sql` | Textes des forfaits, sans montage à la main               |
-| `0019_extras.sql`          | Musiques et vidéos commandées à part                      |
-| `0020_google.sql`          | Connexion avec un compte Google                           |
-| `0021_offres.sql`          | Trois offres : Essentiel, Premium, Prestige               |
+| Migration                  | Contenu                                                       |
+| -------------------------- | ------------------------------------------------------------- |
+| `0012_doublons.sql`        | Essais refusés ou suspects                                    |
+| `0013_alertes.sql`         | Appareils à prévenir et réponses lues                         |
+| `0014_tables.sql`          | Tables d'un carton                                            |
+| `0015_style.sql`           | Colonne `style` de `evenements`, en JSON, vide par défaut     |
+| `0016_portrait.sql`        | Photo de la première page                                     |
+| `0017_reponse_libre.sql`   | Réponses venues du lien commun                                |
+| `0018_textes_forfaits.sql` | Textes des forfaits, sans montage à la main                   |
+| `0019_extras.sql`          | Ancienne table des musiques et vidéos, gardée mais inutilisée |
+| `0020_google.sql`          | Connexion avec un compte Google                               |
+| `0021_offres.sql`          | Trois offres : Essentiel, Premium, Prestige                   |
+| `0022_creations.sql`       | Musiques, vidéos et Packs Immersion                           |
 
 Pour ajouter une palette ou une animation, inscrivez-la dans `src/style.ts` ; une écriture, dans `src/ecritures.ts` : elle apparaît dans la page, dans le Studio et chez les assistants. Un test contrôle la lisibilité de chaque palette.

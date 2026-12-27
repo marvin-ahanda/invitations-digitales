@@ -131,7 +131,7 @@ Le site ne reçoit que le nom, l'adresse et l'identifiant Google, et ne garde au
 
 - **Nom du site :** `NOM_SITE` dans `cloudflare.config.ts`.
 - **Forfaits, prix et contenu :** dans **Administration > Tarifs**. Les commandes déjà payées gardent leur prix et leur contenu.
-- **Prix de la musique et de la vidéo :** tout en bas de **Administration > Tarifs**. Vides, ils s'affichent « Prix sur demande ».
+- **Prix de départ de la musique, de la vidéo et du Pack Immersion :** dans **Administration > Créations exclusives > Prix et exemples**.
 - **Part de l'acompte et moyen de paiement hors ligne :** dans **Administration > Réglages**.
 - **Nombre d'événements à venir sans forfait payé :** `FORMULES` dans `src/modele.ts`.
 
@@ -163,7 +163,6 @@ Une commande par événement, créée avec lui (`migrations/0008_forfaits.sql`) 
 | `commandes`    | Nombre d'invités, copie du forfait acheté, état du paiement et, à part, du montage  |
 | `transactions` | Chaque acompte, solde ou complément, en XAF                                         |
 | `historique`   | Paiements, changements de nombre ou de forfait, étapes du montage et notes internes |
-| `extras`       | Musiques et vidéos commandées à part : demande, prix, paiement et avancement        |
 
 - **Calcul :** `forfaitPour` (`src/forfaits.ts`) prend le forfait actif dont les bornes contiennent le nombre d'invités. Sans forfait pour ce nombre, c'est un devis. Le serveur recalcule tout montant ; celui du navigateur sert seulement à vérifier que le client a vu le bon.
 - **Avant le forfait :** un carton naît en « Aperçu » (`APERCU`, dans `src/forfaits.ts`). Son auteur est seul à le voir, avec le filigrane, et ne peut ni le publier ni y ajouter d'invités. Un remboursement complet l'y ramène.
@@ -172,7 +171,7 @@ Une commande par événement, créée avec lui (`migrations/0008_forfaits.sql`) 
 - **Droits :** `reserve(c, e, droit)` ferme une page au forfait qui ne la comprend pas. Le nombre de personnes est contrôlé dans la requête d'ajout elle-même.
 - **Complément :** prix du nouveau forfait moins ce qui est déjà versé. Rien n'est remboursé d'office quand le nombre baisse.
 - **Acompte :** il ouvre le forfait. Le filigrane part avec le solde.
-- **Musique et vidéo :** leurs paiements portent la colonne `extras` de `transactions`. Ils ne comptent jamais dans le forfait.
+- **Musique et vidéo :** elles ont leurs propres commandes et paiements, indépendants des cartons : voir [docs/creations-exclusives.md](docs/creations-exclusives.md). La table `extras` et la colonne `extras` de `transactions` viennent de l'ancien système et ne servent plus.
 
 ### Paiement en ligne SasPay
 
@@ -197,59 +196,60 @@ Sur la page de son carton, le créateur touche « Ajouter un auxiliaire », écr
 
 Toute page de gestion lit l'événement par `lireGere` ou `monCarton` (`src/acces.ts`), qui vérifient les droits. Une nouvelle page doit faire de même, et une nouvelle action se noter avec `noter`.
 
-## Notifications, contacts, plan de table, style, musique, vidéo et doublons
+## Notifications, contacts, plan de table, style et doublons
 
 Le guide est dans [docs/outils-organisateur.md](docs/outils-organisateur.md).
 
+## Créations exclusives
+
+Musique personnalisée, invitation vidéo et Pack Immersion : le guide est dans [docs/creations-exclusives.md](docs/creations-exclusives.md).
+
 ## Organisation du code
 
-| Fichier                          | Contenu                                                       |
-| -------------------------------- | ------------------------------------------------------------- |
-| `src/index.tsx`                  | Point d'entrée, en-têtes de sécurité, pages d'erreur          |
-| `src/comptes.tsx`                | Inscription, connexion, « Mon compte », mot de passe oublié   |
-| `src/evenements.tsx`             | Espace de l'organisateur : cartons, invités, envois, entrée   |
-| `src/acces.ts`                   | Qui gère un carton, et le suivi de ce que chacun a fait       |
-| `src/auxiliaires.tsx`            | Les auxiliaires d'un carton et leur lien personnel            |
-| `src/public.tsx`                 | Pages vues par les invités : carton, réponse, agenda          |
-| `src/admin.tsx`                  | Administration : événements, comptes et réglages              |
-| `src/studio.tsx`                 | Studio : productions, montages et envoi au client             |
-| `src/versions.ts`                | Versions d'un carton : brouillon, validation, publication     |
-| `src/validation.tsx`             | Réponse du client à une version                               |
-| `src/galerie.tsx`                | Galerie photos du client                                      |
-| `src/bibliotheque.tsx`           | Fichiers du propriétaire du site                              |
-| `src/images.ts`                  | Reconnaît une image à son contenu                             |
-| `src/alertes.tsx`, `src/push.ts` | Notifications à chaque réponse                                |
-| `src/tables.tsx`                 | Plan de table                                                 |
-| `src/style.ts`                   | Style d'un carton : tous les choix possibles                  |
-| `src/personnaliser.tsx`          | Page « Personnaliser » et son aperçu                          |
-| `src/doublons.ts`                | Refuse un second carton pour un même événement                |
-| `src/invites.ts`                 | Ajout, doublons, réponses et export des invités               |
-| `src/oauth.tsx`                  | Connexion des assistants                                      |
-| `src/mcp/`                       | Serveur MCP et ses outils                                     |
-| `src/assistants.tsx`             | Administration : assistants, accords et journal               |
-| `src/forfait.tsx`                | Forfait et paiement, côté client                              |
-| `src/forfaits.ts`                | Grille, droits et calcul du forfait                           |
-| `src/commandes.ts`               | Commandes, transactions, remboursements et historique         |
-| `src/saspay.ts`                  | Paiement en ligne et notifications SasPay                     |
-| `src/payer.ts`                   | Lance un paiement, en ligne ou sur WhatsApp                   |
-| `src/extras.ts`                  | Musique et vidéo : ce qui se vend, et leurs règles            |
-| `src/commandes-extras.ts`        | Leurs commandes : prix, paiement, avancement                  |
-| `src/musique-video.tsx`          | Leur page, côté client                                        |
-| `src/admin-extras.tsx`           | Leur suivi, dans l'administration                             |
-| `src/admin-commandes.tsx`        | Administration : commandes et tarifs                          |
-| `src/modele.ts`                  | Règles métier : formules, dates, fuseaux, numéros WhatsApp    |
-| `src/saisie.ts`                  | Lecture et contrôle des formulaires et des listes importées   |
-| `src/premiere/`                  | La première page : cinq mises en page, et une sans photo      |
-| `src/portrait.ts`                | La photo de la première page, et la personne détachée         |
-| `src/ecritures.ts`               | Les écritures au choix                                        |
-| `src/themes.ts`                  | Les premières pages, et les anciens décors avec leurs teintes |
-| `src/affiches/`                  | Le dessin des anciennes affiches, et la mesure des textes     |
-| `src/exemples.ts`                | Les quatre exemples de cartons de l'accueil                   |
-| `src/ouvertures/`                | Les 11 ouvertures : ce que l'invité touche                    |
-| `src/vues/legal.tsx`             | Règles de confidentialité et conditions d'utilisation         |
-| `src/vues/`                      | Écrans                                                        |
-| `public/`                        | Styles, polices, décors et scripts du navigateur              |
-| `migrations/`                    | Structure de la base                                          |
+| Fichier                          | Contenu                                                           |
+| -------------------------------- | ----------------------------------------------------------------- |
+| `src/index.tsx`                  | Point d'entrée, en-têtes de sécurité, pages d'erreur              |
+| `src/comptes.tsx`                | Inscription, connexion, « Mon compte », mot de passe oublié       |
+| `src/evenements.tsx`             | Espace de l'organisateur : cartons, invités, envois, entrée       |
+| `src/acces.ts`                   | Qui gère un carton, et le suivi de ce que chacun a fait           |
+| `src/auxiliaires.tsx`            | Les auxiliaires d'un carton et leur lien personnel                |
+| `src/public.tsx`                 | Pages vues par les invités : carton, réponse, agenda              |
+| `src/admin.tsx`                  | Administration : événements, comptes et réglages                  |
+| `src/studio.tsx`                 | Studio : productions, montages et envoi au client                 |
+| `src/versions.ts`                | Versions d'un carton : brouillon, validation, publication         |
+| `src/validation.tsx`             | Réponse du client à une version                                   |
+| `src/galerie.tsx`                | Galerie photos du client                                          |
+| `src/bibliotheque.tsx`           | Fichiers du propriétaire du site                                  |
+| `src/images.ts`                  | Reconnaît une image à son contenu                                 |
+| `src/alertes.tsx`, `src/push.ts` | Notifications à chaque réponse                                    |
+| `src/tables.tsx`                 | Plan de table                                                     |
+| `src/style.ts`                   | Style d'un carton : tous les choix possibles                      |
+| `src/personnaliser.tsx`          | Page « Personnaliser » et son aperçu                              |
+| `src/doublons.ts`                | Refuse un second carton pour un même événement                    |
+| `src/invites.ts`                 | Ajout, doublons, réponses et export des invités                   |
+| `src/oauth.tsx`                  | Connexion des assistants                                          |
+| `src/mcp/`                       | Serveur MCP et ses outils                                         |
+| `src/assistants.tsx`             | Administration : assistants, accords et journal                   |
+| `src/forfait.tsx`                | Forfait et paiement, côté client                                  |
+| `src/forfaits.ts`                | Grille, droits et calcul du forfait                               |
+| `src/commandes.ts`               | Commandes, transactions, remboursements et historique             |
+| `src/saspay.ts`                  | Paiement en ligne et notifications SasPay                         |
+| `src/payer.ts`                   | Lance un paiement, en ligne ou sur WhatsApp                       |
+| `src/creations/`                 | Musique, vidéo et Pack Immersion : règles, devis, paiement, pages |
+| `src/admin-commandes.tsx`        | Administration : commandes et tarifs                              |
+| `src/modele.ts`                  | Règles métier : formules, dates, fuseaux, numéros WhatsApp        |
+| `src/saisie.ts`                  | Lecture et contrôle des formulaires et des listes importées       |
+| `src/premiere/`                  | La première page : cinq mises en page, et une sans photo          |
+| `src/portrait.ts`                | La photo de la première page, et la personne détachée             |
+| `src/ecritures.ts`               | Les écritures au choix                                            |
+| `src/themes.ts`                  | Les premières pages, et les anciens décors avec leurs teintes     |
+| `src/affiches/`                  | Le dessin des anciennes affiches, et la mesure des textes         |
+| `src/exemples.ts`                | Les quatre exemples de cartons de l'accueil                       |
+| `src/ouvertures/`                | Les 11 ouvertures : ce que l'invité touche                        |
+| `src/vues/legal.tsx`             | Règles de confidentialité et conditions d'utilisation             |
+| `src/vues/`                      | Écrans                                                            |
+| `public/`                        | Styles, polices, décors et scripts du navigateur                  |
+| `migrations/`                    | Structure de la base                                              |
 
 ## Ouvertures
 

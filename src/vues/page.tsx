@@ -121,6 +121,9 @@ function Entete() {
 				<Marque />
 				<div class="actions">
 					<BoutonMode />
+					<a class="touche discrete ordinateur" href="/creations">
+						Musique et vidéo
+					</a>
 					<a class="touche discrete ordinateur" href="/tarifs">
 						Tarifs
 					</a>
@@ -142,7 +145,17 @@ function Entete() {
 			<a href="/evenements/nouveau" aria-current={ici("/evenements/nouveau")}>
 				Nouveau carton
 			</a>
-			<a href="/#exemples">Exemples de cartons</a>
+			{utilisateur && (
+				<a
+					href="/mes-creations"
+					aria-current={chemin.startsWith("/mes-creations") ? "page" : undefined}
+				>
+					Mes créations
+				</a>
+			)}
+			<a href="/creations" aria-current={chemin.startsWith("/creations") ? "page" : undefined}>
+				Musique et vidéo
+			</a>
 			<a href="/tarifs" aria-current={ici("/tarifs")}>
 				Tarifs
 			</a>

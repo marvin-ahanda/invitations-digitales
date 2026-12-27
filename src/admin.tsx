@@ -4,12 +4,12 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import type { Gere } from "./acces.ts";
 import { adminCommandes } from "./admin-commandes.tsx";
-import { adminExtras } from "./admin-extras.tsx";
 import { assistants } from "./assistants.tsx";
 import { bibliotheque } from "./bibliotheque.tsx";
-import { listerExtras } from "./commandes-extras.ts";
 import { lireDoublons, trancherDoublon } from "./doublons.ts";
 import { exigerAdmin, exigerCompte, noterClient, ouvrirAcces } from "./comptes.tsx";
+import { adminCreations } from "./creations/admin.tsx";
+import { aTraiter } from "./creations/liste.ts";
 import { exportations } from "./exportations.tsx";
 import { garderApercu, numeroPage, STATS } from "./evenements.tsx";
 import { FORMULES, sansAccents } from "./modele.ts";
@@ -37,7 +37,9 @@ type C = Context<Env>;
 export const admin = new Hono<Env>();
 admin.use(exigerCompte, exigerAdmin);
 admin.route("/", adminCommandes);
-admin.route("/musique-video", adminExtras);
+admin.route("/creations", adminCreations);
+/** L'ancienne page « Musique et vidéo ». */
+admin.get("/musique-video", (c) => c.redirect("/admin/creations", 301));
 admin.route("/bibliotheque", bibliotheque);
 admin.route("/studio", studio);
 admin.route("/assistants", assistants);
@@ -123,14 +125,14 @@ const recherche = (c: C) => {
 
 admin.get("/", async (c) => {
 	const q = recherche(c);
-	const [l, photos, extras] = await Promise.all([
+	const [l, photos, creations] = await Promise.all([
 		evenements(c, "instr(code || ' ' || e.cherche || ' ' || u.cherche, ?)", [sansAccents(q)]),
 		env.DB.prepare(
 			`SELECT COUNT(*) n FROM evenements e JOIN commandes c ON c.evenement_id = e.id WHERE ${CONDITION_A_FAIRE}`,
 		).first<number>("n"),
-		listerExtras("", { parPage: 10 }),
+		aTraiter(),
 	]);
-	return afficher(c, <ListeEvenements {...l} q={q} photos={photos ?? 0} extras={extras} />);
+	return afficher(c, <ListeEvenements {...l} q={q} photos={photos ?? 0} creations={creations} />);
 });
 
 /** L'ancienne page des photos est devenue le Studio. */

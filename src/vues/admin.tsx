@@ -2,7 +2,7 @@
 import { html } from "hono/html";
 import type { Child } from "hono/jsx";
 import type { Gere } from "../acces.ts";
-import type { LigneExtra } from "../commandes-extras.ts";
+import type { LigneAdmin } from "../creations/liste.ts";
 import type { LigneDoublon } from "../doublons.ts";
 import { A_FAIRE, PRODUCTION } from "../forfaits.ts";
 import type { Paiement, Production } from "../forfaits.ts";
@@ -29,7 +29,8 @@ import type { Erreurs } from "../saisie.ts";
 import { cleAffiche, nomModele } from "../themes.ts";
 import { Activer } from "./alertes.tsx";
 import { Carte } from "./carte.tsx";
-import { ExtrasEnCours } from "./extras-admin.tsx";
+import { CreationsEnCours } from "./creations-admin.tsx";
+import { StyleCreations } from "./creations.tsx";
 import { nomPaiement } from "./forfait.tsx";
 import { Pages, s, statut } from "./gestion.tsx";
 import { Champ, Page } from "./page.tsx";
@@ -82,7 +83,7 @@ const nombre = (n: number, nom: string) => `${n.toLocaleString("fr-FR")} ${nom}$
 const ONGLETS = {
 	evenements: ["/admin", "Événements"],
 	commandes: ["/admin/commandes", "Commandes"],
-	extras: ["/admin/musique-video", "Musique et vidéo"],
+	creations: ["/admin/creations", "Créations exclusives"],
 	studio: ["/admin/studio", "Studio"],
 	bibliotheque: ["/admin/bibliotheque", "Bibliothèque"],
 	clients: ["/admin/clients", "Clients"],
@@ -154,20 +155,20 @@ export const ListeEvenements = ({
 	trouves,
 	q,
 	photos,
-	extras,
+	creations,
 	...pages
 }: Liste<LigneEvenement> & {
 	q: string;
 	photos: number;
 	/** Musiques et vidéos à faire. */
-	extras: Pick<Liste<LigneExtra>, "lignes" | "trouves">;
+	creations: Pick<Liste<LigneAdmin>, "lignes" | "trouves">;
 }) => (
-	<Page titre="Événements des clients">
+	<Page titre="Événements des clients" tete={<StyleCreations />}>
 		<section class="contenu pile">
 			<Onglets actif="evenements" />
 			<h1>{nombre(trouves, "événement")}</h1>
 			<Activer compact pour="commandes" />
-			<ExtrasEnCours {...extras} />
+			<CreationsEnCours {...creations} />
 			{photos > 0 && (
 				<div class="etat brouillon">
 					<p>{photos === 1 ? "Un carton attend" : `${photos} cartons attendent`} votre travail.</p>

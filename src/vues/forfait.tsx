@@ -2,7 +2,6 @@
 import { env } from "cloudflare:workers";
 import type { Gere } from "../acces.ts";
 import type { Dossier, Entree } from "../commandes.ts";
-import { avecExtras, nomTransaction } from "../extras.ts";
 import {
 	bilan,
 	capaciteLisible,
@@ -10,6 +9,7 @@ import {
 	DROITS,
 	enApercu,
 	fcfa,
+	GRATUIT,
 	illimite,
 	NATURES,
 	nombreLisible,
@@ -406,7 +406,7 @@ export function PageForfait({
 	const { commande: c, grille, r } = d,
 		b = bilan(c, grille, r.acompte),
 		base = `/evenements/${e.code}`,
-		attente = d.transactions.filter((t) => t.statut === "pending" && !t.extras),
+		attente = d.transactions.filter((t) => t.statut === "pending"),
 		photo = premierAvec(grille, "photo"),
 		changements = d.historique.filter((h) => h.action !== "Note"),
 		reste = c.capacite - d.inscrits,
@@ -602,8 +602,8 @@ export function PageForfait({
 								Votre forfait couvre{" "}
 								{illimite(c.capacite) ? "un nombre illimité d'invités" : invites(c.nombre_invites)}.
 							</p>
-							{avecExtras(c) && Object.values(r.ventes).some((x) => x.actif) && (
-								<a class="bouton second" href={`${base}/musique-video`}>
+							{c.forfait_code !== GRATUIT && !apercu && !e.auxiliaire_id && (
+								<a class="bouton second" href={`/creations?carton=${e.code}`}>
 									Ajouter une musique ou une vidéo
 								</a>
 							)}
@@ -653,7 +653,7 @@ export function PageForfait({
 									{d.transactions.map((t) => (
 										<li>
 											<b>
-												{nomTransaction(t)}, {fcfa(t.montant)}
+												{NATURES[t.nature]}, {fcfa(t.montant)}
 											</b>
 											<span>{nomStatut(t)}</span>
 											<small>{quand(t.confirme_le ?? t.cree_le)}</small>

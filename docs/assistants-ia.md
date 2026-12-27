@@ -42,8 +42,8 @@ Si le site répond que l'adresse de retour n'est pas permise, l'assistant passe 
 - « Qui n'a pas encore de table au mariage CT-00012 ? »
 - « Y a-t-il des essais de cartons en double cette semaine ? »
 - « Quelles musiques et vidéos sont à faire, et que veulent les clients ? »
-- « La chanson d'Awa est envoyée, note-le. »
-- « Fixe le prix de la vidéo de CT-00012 à 10 000 FCFA. » Vous approuvez ensuite sur le site.
+- « J'ai envoyé la chanson d'Awa sur WhatsApp en MP3, note la livraison. »
+- « Prépare un devis de 10 000 FCFA pour la vidéo CR-7KM4QX, avec deux corrections. » Vous approuvez ensuite sur le site.
 - « Note que CT-00012 a payé 7 000 FCFA. » Vous approuvez ensuite sur le site.
 
 ### Donner une image à l'assistant
@@ -57,14 +57,14 @@ L'assistant prépare l'opération et vous donne un lien. Rien n'est fait tant qu
 - supprimer un invité ou un fichier ;
 - désactiver un compte client ;
 - noter un paiement ou un remboursement, offrir un forfait, proposer un devis ;
-- fixer le prix d'une musique ou d'une vidéo, l'annuler, noter son paiement ou son remboursement ;
+- pour une musique ou une vidéo : envoyer un devis, noter un aperçu ou une livraison, répondre à une correction, annuler, noter un paiement ou un remboursement ;
 - changer un tarif ou un réglage ;
 - permettre à un client de créer un carton refusé comme doublon ;
 - publier sur un carton déjà partagé, ou sans la réponse du client sur le site.
 
 Tout changement de carton va d'abord dans un brouillon. Les limites des forfaits s'appliquent aussi à l'assistant.
 
-## Les 69 outils
+## Les 73 outils
 
 L = lecture, M = modification directe, A = votre accord est demandé.
 
@@ -91,7 +91,11 @@ L = lecture, M = modification directe, A = votre accord est demandé.
 | `propose_quote`           | Proposer un devis                                   | A   |
 | `list_media_orders`       | Musiques et vidéos commandées                       | L   |
 | `get_media_order`         | Consulter une musique ou une vidéo                  | L   |
+| `send_media_quote`        | Envoyer un devis de musique ou de vidéo             | A   |
 | `update_media_order`      | Faire avancer une musique ou une vidéo              | A   |
+| `record_media_delivery`   | Noter un aperçu ou une livraison                    | A   |
+| `answer_media_correction` | Répondre à une demande de correction                | A   |
+| `add_media_note`          | Note interne sur une musique ou une vidéo           | M   |
 | `record_media_payment`    | Noter le paiement d'une musique ou d'une vidéo      | A   |
 | `refund_media_payment`    | Noter le remboursement d'une musique ou d'une vidéo | A   |
 | `get_sales_report`        | Rapport des ventes et statistiques                  | L   |
@@ -157,9 +161,9 @@ L = lecture, M = modification directe, A = votre accord est demandé.
 | `get_confirmation`   | Suivre une demande d'accord | L   |
 | `list_assistant_log` | Journal des assistants      | L   |
 
-`publish_version`, `set_client_access`, `resolve_duplicate` et `update_media_order` ne demandent votre accord que dans les cas cités plus haut.
+`publish_version`, `set_client_access`, `resolve_duplicate`, `send_media_quote` et `update_media_order` ne demandent votre accord que dans les cas cités plus haut.
 
-**Ce qui n'existe pas :** codes promotionnels, suppression d'un compte client, envoi automatique de messages WhatsApp, remboursement chez SasPay (il se fait chez SasPay, puis se note ici). Les rôles d'administrateur ne se changent jamais par un assistant.
+**Ce qui n'existe pas :** codes promotionnels, suppression d'un compte client, envoi automatique de messages WhatsApp, envoi d'une musique ou d'une vidéo (l'administrateur l'envoie lui-même), remboursement chez SasPay (il se fait chez SasPay, puis se note ici). Les rôles d'administrateur ne se changent jamais par un assistant.
 
 ## Sécurité
 

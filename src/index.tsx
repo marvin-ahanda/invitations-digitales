@@ -8,6 +8,9 @@ import type { Gere } from "./acces.ts";
 import { admin } from "./admin.tsx";
 import { lienAuxiliaire } from "./auxiliaires.tsx";
 import { chargerUtilisateur, comptes } from "./comptes.tsx";
+import { lireVente, vente } from "./creations/offres.ts";
+import { mesCreations } from "./creations/client.tsx";
+import { creations } from "./creations/public.tsx";
 import { entree, evenements } from "./evenements.tsx";
 import { EXEMPLES, lireExemple } from "./exemples.ts";
 import { lireGrille, TOUS_DROITS } from "./forfaits.ts";
@@ -41,7 +44,7 @@ app.use(async (c, next) => {
 	if (h.get("Content-Type")?.startsWith("text/html")) {
 		h.set(
 			"Content-Security-Policy",
-			"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' https://www.google.com https://maps.google.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+			"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src 'self' https://www.youtube-nocookie.com https://www.google.com https://maps.google.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
 		);
 	}
 });
@@ -60,16 +63,22 @@ let accueil = { cle: "", html: "" };
 app.get("/", async (c) => {
 	const { origin } = new URL(c.req.url);
 	// Sans les prix, l'accueil s'affiche quand même.
-	const grille = await lireGrille().catch((error: unknown) => {
-		console.error(error);
-		return [];
-	});
+	const [grille, creees] = await Promise.all([
+		lireGrille().catch((error: unknown) => {
+			console.error(error);
+			return [];
+		}),
+		lireVente().catch((error: unknown) => {
+			console.error(error);
+			return vente(null);
+		}),
+	]);
 	if (c.var.utilisateur || c.var.appareil || getCookie(c, "message")) {
-		return afficher(c, <Accueil origine={origin} grille={grille} />);
+		return afficher(c, <Accueil origine={origin} grille={grille} vente={creees} />);
 	}
-	const cle = `${origin} ${jour()} ${JSON.stringify(grille)}`;
+	const cle = `${origin} ${jour()} ${JSON.stringify([grille, creees])}`;
 	if (accueil.cle !== cle) {
-		accueil = { cle, html: String(<Accueil origine={origin} grille={grille} />) };
+		accueil = { cle, html: String(<Accueil origine={origin} grille={grille} vente={creees} />) };
 	}
 	return c.html(accueil.html);
 });
@@ -109,6 +118,8 @@ app.route("/compte/google", google);
 app.route("/compte", comptes);
 app.route("/evenements", evenements);
 app.route("/entree", entree);
+app.route("/creations", creations);
+app.route("/mes-creations", mesCreations);
 app.route("/auxiliaire", lienAuxiliaire);
 app.route("/i", invitations);
 app.route("/admin", admin);
@@ -177,7 +188,7 @@ for (let n = 0; n < 5 * exemples.length; n++) {
 		<PageEvenement {...liste} filtre="" origine="" reste={1} apercuPerime={false} />,
 		<Porte {...liste} />,
 		<Editeur e={essai} grille={[]} />,
-		<Accueil origine="" grille={[]} />,
+		<Accueil origine="" grille={[]} vente={vente(null)} />,
 	]) {
 		ecran.toString();
 	}

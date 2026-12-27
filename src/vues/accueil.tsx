@@ -4,8 +4,10 @@ import { EXEMPLES } from "../exemples.ts";
 import type { Forfait } from "../forfaits.ts";
 import { Ouverture } from "../ouvertures/index.tsx";
 import { ContexteInfos } from "../rendu.tsx";
+import type { Vente } from "../creations/offres.ts";
 import { styleTheme } from "./carte.tsx";
 import { Carrousel, Extrait, Extraits } from "./carrousel.tsx";
+import { CreationsAccueil } from "./creations.tsx";
 import { ImageExemple } from "./exemple.tsx";
 import { Film } from "./film.tsx";
 import { TarifsAccueil } from "./forfait.tsx";
@@ -133,6 +135,10 @@ const QUESTIONS = [
 		"Oui. Changez l'heure, le lieu ou la photo quand vous voulez : les liens déjà envoyés montrent aussitôt la nouvelle version.",
 	],
 	[
+		"Puis-je commander une chanson ou une vidéo sans carton ?",
+		"Oui. La musique personnalisée et l'invitation vidéo se commandent seules, ou ensemble avec le Pack Immersion. Vous décrivez votre projet, vous recevez un devis, et vous payez seulement s'il vous convient. Votre création arrive sur votre WhatsApp.",
+	],
+	[
 		"Et pour un hommage ou des obsèques ?",
 		"Le carton devient sobre : pas de confettis, pas de compte à rebours, et des mots choisis pour ces moments-là.",
 	],
@@ -148,7 +154,15 @@ const Fleche = () => (
 	</svg>
 );
 
-export function Accueil({ origine, grille }: { origine: string; grille: Array<Forfait> }) {
+export function Accueil({
+	origine,
+	grille,
+	vente,
+}: {
+	origine: string;
+	grille: Array<Forfait>;
+	vente: Vente;
+}) {
 	const { utilisateur, auxiliaire } = useContext(ContexteInfos),
 		connecte = !!utilisateur || auxiliaire,
 		tarifs = grille.length ? "#tarifs" : "/tarifs";
@@ -169,6 +183,8 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 					<meta property="og:type" content="website" />
 					<Charte />
 					<link rel="stylesheet" href="/ouvertures.css" />
+					<link rel="stylesheet" href="/film.css" />
+					<link rel="stylesheet" href="/creations.css" />
 					<link rel="stylesheet" href="/accueil.css" />
 					<script src="/js/accueil.js" type="module" />
 				</>
@@ -178,7 +194,7 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 				<Marque />
 				<nav class="rubriques" aria-label="Rubriques">
 					<a href="#exemples">Exemples</a>
-					<a href="#video">Vidéo</a>
+					<a href="#creations">Musique et vidéo</a>
 					<a href="#temoignages">Témoignages</a>
 					<a href={tarifs}>Tarifs</a>
 					<a href="#questions">Questions</a>
@@ -204,11 +220,12 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 						<BoutonMenu />
 						<div>
 							<a href="#exemples">Exemples de cartons</a>
-							<a href="#video">Exemple en vidéo</a>
+							<a href="#creations">Musique et vidéo personnalisées</a>
 							<a href="#temoignages">Témoignages</a>
 							<a href={tarifs}>Tarifs</a>
 							<a href="#questions">Questions fréquentes</a>
 							{!!utilisateur?.admin && <a href="/admin">Administration</a>}
+							{utilisateur && <a href="/mes-creations">Mes créations</a>}
 							{connecte ? (
 								<form method="post" action="/compte/deconnexion">
 									<button>Se déconnecter</button>
@@ -322,6 +339,8 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 					</div>
 				</section>
 
+				<CreationsAccueil vente={vente} />
+
 				<section class="rayon" id="temoignages">
 					<h2>Témoignages</h2>
 					<p>
@@ -397,7 +416,10 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 								<a href="#exemples">Exemples</a>
 							</li>
 							<li>
-								<a href="#video">Vidéo</a>
+								<a href="/creations/musique">Musique personnalisée</a>
+							</li>
+							<li>
+								<a href="/creations/video">Invitation vidéo</a>
 							</li>
 							<li>
 								<a href="#temoignages">Témoignages</a>

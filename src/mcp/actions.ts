@@ -8,6 +8,7 @@ import { jeton } from "../modele.ts";
 import type { Connexion } from "../oauth.tsx";
 import { OUTILS_CARTONS } from "./cartons.ts";
 import { OUTILS_CLIENTS } from "./clients.ts";
+import { OUTILS_CREATIONS } from "./creations.ts";
 import { outil } from "./commun.ts";
 import type { Contexte, Outil, Resultat } from "./commun.ts";
 import { OUTILS_INVITES } from "./invites.ts";
@@ -76,6 +77,7 @@ const OUTILS_SUIVI = [
 
 export const OUTILS: Array<Outil> = [
 	...OUTILS_CLIENTS,
+	...OUTILS_CREATIONS,
 	...OUTILS_CARTONS,
 	...OUTILS_INVITES,
 	...OUTILS_SUIVI,

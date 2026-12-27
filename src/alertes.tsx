@@ -101,6 +101,28 @@ export async function prevenirProprietaire(avis: Avis, origine: string): Promise
 	]);
 }
 
+/** Prévient un client : sur les appareils où il l'a permis, et par e-mail s'il ne l'a pas coupé. */
+export async function prevenirClient(
+	id: number | null,
+	avis: Avis,
+	sujet: string,
+	origine: string,
+): Promise<void> {
+	const [appareils, compte] = await env.DB.batch([
+		env.DB.prepare(
+			`SELECT endpoint, p256dh, auth FROM abonnements WHERE session IN
+			(SELECT empreinte FROM sessions WHERE utilisateur_id = ? AND expire_le > ?) ORDER BY cree_le DESC LIMIT ${MAX_APPAREILS}`,
+		).bind(id, Date.now()),
+		env.DB.prepare("SELECT email FROM utilisateurs WHERE id = ? AND alertes_courriel = 1").bind(id),
+	]);
+	const email = (compte.results[0] as { email: string } | undefined)?.email;
+	await Promise.all([
+		pousser(appareils.results as unknown as Array<Abonnement>, avis, origine),
+		email &&
+			envoyerCourriel(email, sujet, `${avis.titre}\n\n${avis.texte}\n\n${origine}${avis.url}`),
+	]);
+}
+
 type C = Context<Env>;
 export const alertes = new Hono<Env>();
 alertes.use(exigerAcces);

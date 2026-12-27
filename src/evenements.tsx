@@ -20,13 +20,12 @@ import {
 } from "./acces.ts";
 import type { Gere } from "./acces.ts";
 import { auxiliaires } from "./auxiliaires.tsx";
-import { lireOptions } from "./commandes-extras.ts";
+import { creationsDuCarton } from "./creations/base.ts";
 import { changerNombre, lireDossier, recopierDroits, requeteCommande } from "./commandes.ts";
 import { exigerAcces, exigerCompte } from "./comptes.tsx";
 import { commencer, reprendre } from "./exemples.ts";
 import { servir, taille } from "./fichiers.ts";
 import { forfait } from "./forfait.tsx";
-import { enCours } from "./extras.ts";
 import {
 	effacerInutiles,
 	galerie,
@@ -37,7 +36,6 @@ import {
 	poserGalerie,
 } from "./galerie.tsx";
 import type { Saisie } from "./galerie.tsx";
-import { musiqueVideo } from "./musique-video.tsx";
 import {
 	bilan,
 	DROITS,
@@ -199,7 +197,11 @@ evenements.use(exigerAcces);
 evenements.route("/:code/auxiliaires", auxiliaires);
 evenements.route("/:code/forfait", forfait);
 evenements.route("/:code/galerie", galerie);
-evenements.route("/:code/musique-video", musiqueVideo);
+/** L'ancienne page « Musique et vidéo » d'un carton. */
+evenements.get("/:code/musique-video", async (c) => {
+	const e = await monEvenement(c);
+	return e ? c.redirect(`/creations?carton=${e.code}`) : c.notFound();
+});
 evenements.route("/:code/style", personnaliser);
 evenements.route("/:code/validation", validation);
 
@@ -534,9 +536,9 @@ const FILTRES = new Map([
 evenements.get("/:code", async (c) => {
 	const q = recherche(c),
 		filtre = c.req.query("filtre") ?? "";
-	const [l, options] = await Promise.all([
+	const [l, creations] = await Promise.all([
 		pageInvites(c, q, FILTRES.get(filtre) ?? "1"),
-		lireOptions(c.req.param("code")),
+		creationsDuCarton(c.req.param("code")),
 	]);
 	// Les prix ne sont lus que pour proposer de montrer aux invités une photo qu'ils ne voient pas encore.
 	const offre =
@@ -547,7 +549,7 @@ evenements.get("/:code", async (c) => {
 				<PageEvenement
 					{...l}
 					offre={offre}
-					options={options}
+					creations={creations}
 					q={q}
 					filtre={filtre}
 					origine={new URL(c.req.url).origin}
@@ -602,14 +604,17 @@ evenements.get("/:code/supprimer", async (c) => {
 	if (!e) {
 		return c.notFound();
 	}
-	const { commande, extras } = await lireDossier(e.id);
+	const [{ commande }, creations] = await Promise.all([
+		lireDossier(e.id),
+		creationsDuCarton(e.code),
+	]);
 	return afficher(
 		c,
 		<Confirmer
 			e={e}
 			invites={await nombreInvites(e.id)}
 			paye={commande.paye > 0}
-			extras={extras.some(enCours)}
+			creations={creations.some((x) => !x.finie)}
 		/>,
 	);
 });

@@ -1,7 +1,5 @@
 /** Administration des commandes et des tarifs. */
 import type { Dossier } from "../commandes.ts";
-import { achatsDe, nomTransaction } from "../extras.ts";
-import type { Ventes } from "../extras.ts";
 import {
 	bilan,
 	capaciteLisible,
@@ -23,7 +21,6 @@ import type { Commande, Forfait, Transaction } from "../forfaits.ts";
 import type { Erreurs } from "../saisie.ts";
 import { Onglets } from "./admin.tsx";
 import type { Liste } from "./admin.tsx";
-import { ExtrasCommande, FormulaireVentes } from "./extras-admin.tsx";
 import { classePaiement, Historique, nomPaiement, nomStatut, surCapacite } from "./forfait.tsx";
 import { Pages } from "./gestion.tsx";
 import { Champ, Page } from "./page.tsx";
@@ -111,7 +108,7 @@ const LignePaiement = ({ t, base }: { t: Transaction; base: string }) => {
 	return (
 		<li>
 			<b>
-				{nomTransaction(t)}, {fcfa(t.montant)}
+				{NATURES[t.nature]}, {fcfa(t.montant)}
 			</b>
 			<span>{nomStatut(t)}</span>
 			<small>
@@ -138,12 +135,7 @@ const LignePaiement = ({ t, base }: { t: Transaction; base: string }) => {
 					</button>
 				</form>
 			)}
-			{t.extras && (
-				<small>
-					<a href={`/admin/musique-video/${achatsDe(t)[0].id}`}>Ouvrir cette commande à part</a>
-				</small>
-			)}
-			{!t.extras && reste > 0 && (t.statut === "paid" || t.statut === "partially_refunded") && (
+			{reste > 0 && (t.statut === "paid" || t.statut === "partially_refunded") && (
 				<details>
 					<summary>Noter un remboursement</summary>
 					<form method="post" action={`${base}/remboursement`} class="pile">
@@ -301,7 +293,6 @@ export function FicheCommande({
 							</details>
 						)}
 					</div>
-					<ExtrasCommande extras={d.extras} />
 					{e && (
 						<details class="panneau" open={b.surDevis}>
 							<summary>Faire un devis</summary>
@@ -343,14 +334,9 @@ export function FicheCommande({
 /** Un formulaire par forfait. Ce qui est déjà vendu ne change pas. */
 export const PageGrille = ({
 	grille,
-	ventes,
-	erreurs: fautes = {},
 	faute,
 }: {
 	grille: Array<Forfait>;
-	/** Musique et vidéo, à part. */
-	ventes: Ventes;
-	erreurs?: Erreurs;
 	/** Le forfait refusé, tel qu'il a été saisi. */
 	faute?: { f: Forfait; erreurs: Erreurs };
 }) => (
@@ -478,7 +464,10 @@ export const PageGrille = ({
 					</details>
 				);
 			})}
-			<FormulaireVentes ventes={ventes} erreurs={fautes} />
+			<p>
+				Les prix de la musique, de la vidéo et du Pack Immersion se règlent dans{" "}
+				<a href="/admin/creations/reglages">Créations exclusives</a>.
+			</p>
 		</section>
 	</Page>
 );

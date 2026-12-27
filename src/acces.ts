@@ -126,7 +126,6 @@ export type Action =
 	| "version"
 	| "tables"
 	| "style"
-	| "extras"
 	| "ajout"
 	| "modif"
 	| "retrait"

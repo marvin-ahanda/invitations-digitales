@@ -4,7 +4,6 @@ import type { Context } from "hono";
 import type { Gere } from "./acces.ts";
 import { echouer, lireDossier, ouvrirTransaction } from "./commandes.ts";
 import type { Dossier } from "./commandes.ts";
-import type { Achat } from "./extras.ts";
 import { numero } from "./forfaits.ts";
 import type { Nature, Offre } from "./forfaits.ts";
 import { lienWhatsapp, messageCommande } from "./modele.ts";
@@ -25,12 +24,11 @@ export async function dossierAJour(c: C, id: number): Promise<Dossier> {
 	return suites.some((x) => x === "paid" || x === "failed") ? lireDossier(id) : d;
 }
 
-/** Ce que le client a accepté de régler : une part de son forfait, ou des extras. */
+/** Ce que le client a accepté de régler : une part de son forfait. */
 export interface Reglement {
 	nature: Nature;
 	montant: number;
 	offre?: Offre | null;
-	achats?: Array<Achat>;
 	/** Sur la page de paiement : « acompte, forfait Essentiel ». */
 	objet: string;
 	/** Dans le message WhatsApp, après « je règle » : « le forfait Essentiel (acompte : 3 500 FCFA) ». */
@@ -42,22 +40,20 @@ export interface Reglement {
 const REPRISE = 30 * 60_000;
 /** Un paiement déjà ouvert pour la même chose : on le reprend, plutôt que d'en laisser deux. */
 function reprendre(d: Dossier, r: Reglement, prestataire: string) {
-	const forfait = r.offre ? JSON.stringify(r.offre) : null,
-		extras = r.achats ? JSON.stringify(r.achats) : null;
+	const forfait = r.offre ? JSON.stringify(r.offre) : null;
 	return d.transactions.find(
 		(t) =>
 			t.statut === "pending" &&
 			t.prestataire === prestataire &&
 			t.nature === r.nature &&
 			t.montant === r.montant &&
-			t.forfait === forfait &&
-			t.extras === extras,
+			t.forfait === forfait,
 	);
 }
 
 export async function allerPayer(c: C, e: Gere, d: Dossier, r: Reglement): Promise<Response> {
 	const ouvrir = (prestataire: "saspay" | "manuel") =>
-		ouvrirTransaction(d.commande, r.nature, r.montant, r.offre ?? null, prestataire, r.achats);
+		ouvrirTransaction(d.commande, r.nature, r.montant, r.offre ?? null, prestataire);
 	if (!enLigne()) {
 		// La demande est notée, puis WhatsApp s'ouvre. Le propriétaire du site confirme.
 		if (!reprendre(d, r, "manuel")) {

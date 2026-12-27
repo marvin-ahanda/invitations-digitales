@@ -4,9 +4,10 @@
  */
 import { env, waitUntil } from "cloudflare:workers";
 import { Hono } from "hono";
-import { prevenirProprietaire } from "./alertes.tsx";
 import { echouer, encaisser } from "./commandes.ts";
-import { nomTransaction } from "./extras.ts";
+import { alerterStudio, annoncer } from "./creations/avis.ts";
+import { echouerCreation, encaisserCreation } from "./creations/base.ts";
+import type { Creation, PaiementCreation } from "./creations/base.ts";
 import { fcfa } from "./forfaits.ts";
 import type { Transaction } from "./forfaits.ts";
 
@@ -25,6 +26,24 @@ export const etatPaiement = () => ({
 	cleRefusee: !!cleApi() && !enLigne(),
 	webhook: !!secrets().SASPAY_WEBHOOK_SECRET,
 });
+
+/** Ce que SasPay encaisse : le forfait d'un carton, ou une création exclusive. Chacun a sa table, et ses conséquences. */
+export type APayer = Transaction | PaiementCreation;
+const deCreation = (t: APayer): t is PaiementCreation => "creation_id" in t;
+const echec = (t: APayer, detail: string) =>
+	deCreation(t) ? echouerCreation(t, "SasPay", detail) : echouer(t, "SasPay", detail);
+/** Une création payée peut commencer : le client et le propriétaire du site l'apprennent aussitôt. */
+async function creationPayee(p: PaiementCreation, origine: string) {
+	const c = await env.DB.prepare("SELECT * FROM creations WHERE id = ?")
+		.bind(p.creation_id)
+		.first<Creation>();
+	if (c) {
+		await Promise.all([
+			annoncer(c, "paiement", origine),
+			alerterStudio(c, "Paiement reçu", `${fcfa(p.montant)}. La création peut commencer.`, origine),
+		]);
+	}
+}
 
 type Reponse = Record<string, unknown>;
 async function appeler(chemin: string, corps?: object): Promise<Reponse> {
@@ -51,7 +70,7 @@ const texteDe = (x: unknown) => (typeof x === "string" || typeof x === "number" 
 const VALIDITE = 24 * 3_600_000;
 /** Ouvre la page de paiement. Son adresse est gardée : un client qui revient reprend la même. */
 export async function ouvrirSession(
-	t: Transaction,
+	t: APayer,
 	client: { email: string; prenom: string },
 	description: string,
 	retour: string,
@@ -73,7 +92,9 @@ export async function ouvrirSession(
 	if (!id || !adresse.startsWith("https://")) {
 		throw new Error("SasPay : page de paiement absente");
 	}
-	await env.DB.prepare("UPDATE transactions SET session = ?, adresse = ? WHERE id = ?")
+	await env.DB.prepare(
+		`UPDATE ${deCreation(t) ? "creation_paiements" : "transactions"} SET session = ?, adresse = ? WHERE id = ?`,
+	)
 		.bind(id, adresse, t.id)
 		.run();
 	return adresse;
@@ -86,7 +107,7 @@ const ECHECS = new Map([
 	["FAILED", "refusé"],
 ]);
 /** Demande à SasPay où en est un paiement, et en tire les conséquences. */
-async function controler(t: Transaction, origine?: string): Promise<"paid" | "failed" | "pending"> {
+async function controler(t: APayer, origine?: string): Promise<"paid" | "failed" | "pending"> {
 	const chemin = `/checkout-sessions/${encodeURIComponent(t.session)}/`;
 	const etat = await appeler(`${chemin}status/`),
 		statut = majuscules(etat["status"]);
@@ -94,42 +115,30 @@ async function controler(t: Transaction, origine?: string): Promise<"paid" | "fa
 		const s = await appeler(chemin);
 		if (Number(s["amount"]) !== t.montant || majuscules(s["currency"]) !== t.devise) {
 			console.error("SasPay : montant ou devise inattendus", t.reference);
-			await echouer(t, "SasPay", "montant ou devise inattendus");
+			await echec(t, "montant ou devise inattendus");
 			return "failed";
 		}
-		const fait = await encaisser(
-			t,
-			texteDe(etat["transaction_reference"]) || texteDe(etat["transaction_id"]),
-			"SasPay",
-		);
-		if (fait && t.extras && origine) {
-			waitUntil(
-				prevenirProprietaire(
-					{
-						titre: `Payé : ${nomTransaction(t).toLowerCase()}`,
-						texte: `${fcfa(t.montant)} reçus. La création peut commencer.`,
-						url: "/admin/musique-video",
-						sujet: t.reference,
-					},
-					origine,
-				),
-			);
+		const externe = texteDe(etat["transaction_reference"]) || texteDe(etat["transaction_id"]);
+		if (!deCreation(t)) {
+			await encaisser(t, externe, "SasPay");
+		} else if ((await encaisserCreation(t, externe, "SasPay")) && origine) {
+			waitUntil(creationPayee(t, origine));
 		}
 		return "paid";
 	}
-	const echec = ECHECS.get(statut);
-	if (echec) {
-		await echouer(t, "SasPay", echec);
+	const raison = ECHECS.get(statut);
+	if (raison) {
+		await echec(t, raison);
 		return "failed";
 	}
 	return "pending";
 }
 /**
  * Contrôle plusieurs paiements. SasPay injoignable : ils restent en attente, et seront revus. Avec l'adresse du site,
- * son propriétaire est prévenu qu'une musique ou une vidéo vient d'être payée.
+ * son propriétaire et le client sont prévenus qu'une création vient d'être payée.
  */
 export async function controlerTous(
-	liste: Array<Transaction>,
+	liste: Array<APayer>,
 	origine?: string,
 ): Promise<Array<string>> {
 	return Promise.all(
@@ -188,18 +197,24 @@ notifications.post("/saspay", async (c) => {
 		return c.json({ recu: false }, 503);
 	}
 	// SasPay ne cite pas la page de paiement dans ses notifications : les derniers paiements en attente sont revus.
-	const { results: cites } = await env.DB.prepare(
-		`SELECT * FROM transactions WHERE prestataire = 'saspay' AND statut IN ('pending', 'failed')
-		AND cree_le > ?2 AND session <> '' AND (instr(?1, session) OR instr(?1, reference)) LIMIT 5`,
-	)
-		.bind(corps, Date.now() - 30 * 86_400_000)
-		.all<Transaction>();
-	const { results } = cites.length
-		? { results: cites }
-		: await env.DB.prepare(
-				"SELECT * FROM transactions WHERE prestataire = 'saspay' AND statut = 'pending' AND session <> '' ORDER BY id DESC LIMIT 10",
-			).all<Transaction>();
-	const suites = await controlerTous(results, new URL(c.req.url).origin);
+	const lire = async (condition: string, ordre: string, ...valeurs: Array<string | number>) =>
+		(
+			await env.DB.batch<APayer>(
+				["transactions", "creation_paiements"].map((table) =>
+					env.DB.prepare(
+						`SELECT * FROM ${table} WHERE prestataire = 'saspay' AND session <> '' AND ${condition} ${ordre}`,
+					).bind(...valeurs),
+				),
+			)
+		).flatMap((x) => x.results);
+	const cites = await lire(
+			"statut IN ('pending', 'failed') AND cree_le > ?2 AND (instr(?1, session) OR instr(?1, reference))",
+			"LIMIT 5",
+			corps,
+			Date.now() - 30 * 86_400_000,
+		),
+		aRevoir = cites.length ? cites : await lire("statut = 'pending'", "ORDER BY id DESC LIMIT 8");
+	const suites = await controlerTous(aRevoir, new URL(c.req.url).origin);
 	// Une erreur demande à SasPay de renvoyer sa notification plus tard.
 	return suites.includes("erreur") ? c.json({ recu: false }, 503) : c.json({ recu: true });
 });
