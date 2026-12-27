@@ -3,6 +3,8 @@ import * as entrypoint from "./src/index.tsx" with { type: "cf-worker" };
 
 // Base du poste de développement : un identifiant fixe, sans rapport avec la production.
 const BASE_LOCALE = "00000000-0000-4000-8000-000000000001";
+/** La base « invitations-digitales » en production. */
+const BASE = "3200828a-91af-4fba-ac0f-7a090683562e";
 
 export default defineConfig((ctx) => {
 	const enLocal = ctx.mode !== "production";
@@ -16,11 +18,8 @@ export default defineConfig((ctx) => {
 			workersDev: true,
 			previewUrls: false,
 			env: {
-				// Sans identifiant, `cf deploy` retrouve la base par son nom.
-				DB: bindings.d1({
-					name: "invitations-digitales",
-					...(enLocal ? { id: BASE_LOCALE } : null),
-				}),
+				// Par son identifiant, comme sur Cloudflare : sinon la mise en ligne depuis GitHub s'arrête sur cet écart.
+				DB: bindings.d1({ id: enLocal ? BASE_LOCALE : BASE }),
 				// Détache la personne du fond de sa photo : 5 000 photos par mois dans l'offre gratuite.
 				IMAGES: bindings.images(),
 				// Essais de connexion, inscriptions et réponses : par adresse IP et par minute.

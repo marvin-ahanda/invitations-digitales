@@ -64,13 +64,15 @@ La base locale est créée au premier lancement et le site s'ouvre sur <http://l
    echo "WHATSAPP=237600000000" > .env.secrets
    ```
 
-5. Déployer. La base est retrouvée par son nom :
+5. Écrire cet identifiant dans `BASE` (`cloudflare.config.ts`), puis déployer :
 
    ```bash
    npm run deploy -- --secrets-file .env.secrets
    ```
 
 Juste après le tout premier déploiement, certaines visites peuvent afficher « error code: 1042 » pendant une à deux minutes, le temps que le site se propage chez Cloudflare.
+
+Le dépôt est aussi relié à Cloudflare (**Settings > Builds**) : un envoi sur sa branche principale met le site en ligne.
 
 Ensuite, `npm run deploy` suffit : Cloudflare garde le numéro. Pour en changer, refaites les étapes 4 et 5. Si un fichier a été ajouté dans `migrations/`, refaites l'étape 3 avant de déployer.
 
