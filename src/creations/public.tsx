@@ -44,15 +44,13 @@ creations.get("/image/:id{[a-z0-9]{16}}", async (c) =>
 );
 creations.get("/:genre{musique|video}", async (c) => {
 	const genre = c.req.param("genre") as "musique" | "video";
-	const [v, e, s] = await env.DB.batch([requeteVente(), requeteExemples(), requeteStyles()]);
+	const [v, e] = await env.DB.batch([requeteVente(), requeteExemples()]);
 	return afficher(
 		c,
 		<PageCreation
 			genre={genre}
 			vente={vente((v.results[0] as { valeur: string } | undefined)?.valeur)}
 			exemples={(e.results as Array<Exemple>).filter((x) => x.genre === genre)}
-			images={imagesStyles(s.results)}
-			origine={new URL(c.req.url).origin}
 			suite={suite(c)}
 		/>,
 	);

@@ -32,6 +32,9 @@ describe("la présentation", () => {
 		expect(musique).toContain("Votre histoire mérite sa propre mélodie.");
 		expect(musique).toContain("Composition musicale originale");
 		expect(video).toContain("Votre événement mérite une entrée en scène exceptionnelle.");
+		expect(video).toContain('class="couverture-film"');
+		expect(video).toContain('src="/films/save-the-date.mp4"');
+		expect(video).not.toMatch(/huit styles|styles-video/i);
 		expect((await n.aller("/creations/pack")).status).toBe(404);
 	});
 	it("ne montre une réalisation qu'une fois ajoutée, et masque celles qui sont inactives", async () => {

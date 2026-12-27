@@ -13,6 +13,7 @@ import { mesCreations } from "./creations/client.tsx";
 import { creations } from "./creations/public.tsx";
 import { entree, evenements } from "./evenements.tsx";
 import { EXEMPLES, lireExemple } from "./exemples.ts";
+import { films } from "./films.ts";
 import { lireGrille, TOUS_DROITS } from "./forfaits.ts";
 import { google } from "./google.tsx";
 import { exemple, jour } from "./modele.ts";
@@ -53,6 +54,7 @@ app.route("/paiements", notifications);
 // Les assistants n'ont pas de cookie : un jeton, ou un code à usage unique, prouve chaque demande.
 app.route("/", oauth);
 app.route("/mcp", mcp);
+app.route("/films", films);
 app.use(csrf());
 app.use(bodyLimit({ maxSize: 1_000_000, onError: (c) => c.text("Envoi trop volumineux.", 413) }));
 app.use(chargerUtilisateur);

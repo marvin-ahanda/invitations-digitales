@@ -1,147 +1,57 @@
-import { raw } from "hono/html";
-import { EXEMPLES } from "../exemples.ts";
-import { heureLongue } from "../modele.ts";
-import { ImageExemple } from "./exemple.tsx";
-import { qrCode } from "./reponse.tsx";
+/** Le vrai film montré en exemple : le « save the date » de Mathieu et Julie, servi par src/films.ts. */
+const DUREE = 45;
+const FILM = "/films/save-the-date";
+const COUVERTURE = "/images/save-the-date";
 
-/** Les chapitres du film. Chacun dure six secondes (public/accueil.css, « Le film »). */
+/** Les quatre temps du film, avec la seconde où chacun commence. */
 const CHAPITRES = [
-	["L'enveloppe s'ouvre", "Onze ouvertures au choix, chacune au nom de l'invité."],
-	["Vos noms apparaissent", "Votre photo, vos mots, vos couleurs."],
-	["La date et le lieu", "Un toucher ouvre l'agenda, le plan et l'itinéraire."],
-	["Chacun répond", "Vous voyez qui vient, et son QR code sert d'entrée."],
+	[0, "Leur histoire", "Deux alliances, un jardin, et elle a dit oui."],
+	[13.4, "Les noms, puis la date", "Mathieu et Julie se marient le samedi 6 février 2027."],
+	[24.7, "Le programme", "La mairie, l'église et la soirée, avec l'heure et le lieu."],
+	[33.2, "Le thème et l'invitation", "Beige, chocolat et or, puis un mot du couple à ses proches."],
 ] as const;
 
-/** Le carton que montre le film, dans src/exemples.ts. */
-const EXEMPLE = "esther-et-ludovic";
-const Carton = () => (
-	<div class="carte">
-		<ImageExemple cle={EXEMPLE} />
+/** La couverture du film, qui s'approche lentement sous un reflet doré. */
+export const Couverture = () => (
+	<div class="couverture-film">
+		<img
+			src={`${COUVERTURE}-1280.webp`}
+			srcset={`${COUVERTURE}-720.webp 720w, ${COUVERTURE}-1280.webp 1280w`}
+			sizes="(max-width: 900px) 100vw, 620px"
+			width="1280"
+			height="720"
+			alt="Save the date de Mathieu et Julie, samedi 6 février 2027 à Yaoundé"
+		/>
 	</div>
 );
 
-const Petales = () => (
-	<>
-		{Array.from({ length: 12 }, (_, n) => (
-			<i class="f-petale" style={`--n:${n};--x:${(n * 37 + 5) % 100}`} />
-		))}
-	</>
-);
-
-/** Ils partent du téléphone dans toutes les directions, puis retombent un peu. */
-const Confettis = () => (
-	<>
-		{Array.from({ length: 28 }, (_, n) => {
-			const loin = 18 + (n % 5) * 6,
-				x = Math.cos(n * 2.4) * loin,
-				y = Math.sin(n * 2.4) * loin * 0.6 + 6;
-			return (
-				<i
-					class="f-confetti"
-					style={`--x:${x.toFixed(1)}cqw;--y:${y.toFixed(1)}cqw;--t:${n * 90}deg`}
-				/>
-			);
-		})}
-	</>
-);
-
-/**
- * Un exemple d'invitation en vidéo, dessiné par le navigateur : net à toutes les tailles et presque sans poids.
- * public/js/film.js le joue comme une vidéo. Pour montrer un vrai film à la place, remplacez .scene par une balise <video>.
- */
-export function Film({ origine }: { origine: string }) {
-	const { e } = EXEMPLES[EXEMPLE],
-		[elle, lui] = e.titre.split(" & "),
-		[annee, , jour] = e.date.split("-"),
-		nomMois = new Date(`${e.date}T12:00Z`).toLocaleDateString("fr", {
-			month: "long",
-			timeZone: "UTC",
-		});
+/** Le lecteur. public/js/film.js le commande ; rien du film ne se télécharge avant qu'on le lance. */
+export function Film() {
 	return (
 		<>
 			<div class="film">
-				<div class="scene" aria-hidden="true">
-					<div class="f-plan f-plan-1">
-						<div class="f-lumiere" />
-						<div class="f-pli">
-							<div class="f-dos" />
-							<div class="f-fente">
-								<div class="f-glisse">
-									<Carton />
-								</div>
-							</div>
-							<div class="f-poche" />
-							<div class="f-rabat" />
-							<div class="f-cachet">
-								{elle.slice(0, 1)}&amp;{lui.slice(0, 1)}
-							</div>
-						</div>
-						<p class="f-adresse">
-							<small>Une invitation pour</small>
-							<span>Tante Rose</span>
-						</p>
-					</div>
-					<div class="f-plan f-plan-2">
-						<div class="f-bouquet f-haut" />
-						<div class="f-bouquet f-bas" />
-						<Petales />
-						<p class="f-qui">Avec leurs parents,</p>
-						<p class="f-noms">
-							<span>{elle}</span> <span>&amp;</span> <span>{lui}</span>
-						</p>
-						<p class="f-souhait">ont la joie de vous convier à leur mariage</p>
-					</div>
-					<div class="f-plan f-plan-3">
-						<div class="f-lueurs" />
-						<p class="f-retenez">Retenez la date</p>
-						<div class="f-date">
-							<b>{Number(jour)}</b>
-							<b>{nomMois}</b>
-							<b>{annee}</b>
-						</div>
-						<p class="f-endroit">
-							{e.lieu}, {heureLongue(e.heure)}
-						</p>
-						<p class="f-gestes">
-							<span>Ajouter à l'agenda</span>
-							<span>Voir l'itinéraire</span>
-						</p>
-					</div>
-					<div class="f-plan f-plan-4">
-						<div class="f-lumiere" />
-						<div class="f-telephone">
-							<div class="f-ecran">
-								<Carton />
-								<div class="f-reponse">
-									<b>Serez-vous des nôtres ?</b>
-									<span class="f-oui">Oui, je viens</span>
-									<span class="f-non">Je ne peux pas</span>
-								</div>
-								<div class="f-merci">
-									<b>
-										Merci, Tante{"\u00a0"}Rose{"\u00a0"}!
-									</b>
-									<div class="f-code">{raw(qrCode(origine || "/"))}</div>
-									<small>Votre entrée</small>
-								</div>
-								<i class="f-doigt" />
-							</div>
-						</div>
-						<Confettis />
-						<p class="f-fin">
-							<span>{e.titre}</span>
-							<small>vous attendent</small>
-						</p>
-					</div>
-				</div>
+				<video
+					preload="none"
+					playsinline
+					width="1280"
+					height="720"
+					data-couverture={`${COUVERTURE}-1280.webp`}
+					aria-label="Save the date de Mathieu et Julie"
+				>
+					<source src={`${FILM}-av1.mp4`} type='video/mp4; codecs="av01.0.05M.10, mp4a.40.2"' />
+					<source src={`${FILM}.mp4`} type="video/mp4" />
+				</video>
 				<div class="voile" />
-				<button type="button" class="lecture" aria-label="Lire l'exemple de vidéo d'invitation">
+				<button type="button" class="lecture" aria-label="Lire le film de Mathieu et Julie">
 					<svg viewBox="0 0 24 24" aria-hidden="true">
 						<path d="M7 4.5v15L20 12z" />
 					</svg>
 				</button>
+				<p class="panne" role="alert" hidden>
+					Le film ne se charge pas. Vérifiez votre connexion, puis touchez à nouveau l'image.
+				</p>
 				<div class="commandes">
-					<button type="button" data-film="pause" aria-label="Mettre en pause">
+					<button type="button" data-film="pause" aria-label="Lire">
 						<svg viewBox="0 0 24 24" aria-hidden="true">
 							<path class="p-pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
 							<path class="p-lire" d="M8 5v14l11-7z" />
@@ -150,12 +60,33 @@ export function Film({ origine }: { origine: string }) {
 					<input
 						type="range"
 						min="0"
-						max="24000"
-						step="100"
+						max={DUREE}
+						step="0.1"
 						value="0"
-						aria-label="Avancer dans la vidéo"
+						aria-label="Avancer dans le film"
 					/>
-					<output>0:00 / 0:24</output>
+					<output>0:00 / 0:{DUREE}</output>
+					<button type="button" data-film="son" aria-label="Couper le son">
+						<svg viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M4 9v6h4l5 4.5v-15L8 9z" />
+							<path
+								class="p-son"
+								d="M15.5 8.2a5 5 0 0 1 0 7.6M18 5.5a9 9 0 0 1 0 13"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+							/>
+							<path
+								class="p-muet"
+								d="m16 9.5 5 5m0-5-5 5"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+							/>
+						</svg>
+					</button>
 					<button type="button" data-film="plein" aria-label="Plein écran">
 						<svg viewBox="0 0 24 24" aria-hidden="true">
 							<path d="M4 9V4h5v2H6v3zM15 4h5v5h-2V6h-3zM18 15h2v5h-5v-2h3zM6 15v3h3v2H4v-5z" />
@@ -164,9 +95,9 @@ export function Film({ origine }: { origine: string }) {
 				</div>
 			</div>
 			<ol class="chapitres">
-				{CHAPITRES.map(([titre, texte], n) => (
-					<li style={`--n:${n}`}>
-						<button type="button" data-chapitre={n}>
+				{CHAPITRES.map(([debut, titre, texte], n) => (
+					<li>
+						<button type="button" data-debut={debut}>
 							<i aria-hidden="true" />
 							<span class="numero">{n + 1}</span>
 							<span>

@@ -474,6 +474,15 @@ h1 span + span {
 	margin-inline: auto;
 	text-align: center;
 }
+.video > .suite-film {
+	margin-top: 26px;
+}
+.suite-film a {
+	color: var(--craie);
+	text-underline-offset: 4px;
+	white-space: nowrap;
+}
+
 /* Témoignages */
 .avis {
 	display: grid;

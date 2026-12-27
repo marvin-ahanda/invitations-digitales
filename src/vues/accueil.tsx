@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { useContext } from "hono/jsx";
 import { EXEMPLES } from "../exemples.ts";
+import { fcfa } from "../forfaits.ts";
 import type { Forfait } from "../forfaits.ts";
 import { Ouverture } from "../ouvertures/index.tsx";
 import { ContexteInfos } from "../rendu.tsx";
@@ -334,8 +335,15 @@ export function Accueil({
 					</div>
 					<div class="video" id="video">
 						<h2>L’invitation en vidéo</h2>
-						<p>Ce que vivent vos invités, en 24 secondes</p>
-						<Film origine={origine} />
+						<p>
+							Le «&nbsp;save the date&nbsp;» de Mathieu et Julie, en 45 secondes. Votre vidéo et vos
+							photos deviennent un film, avec vos noms, la date et le programme en musique.
+						</p>
+						<Film />
+						<p class="suite-film">
+							Prénoms, date et lieux d'exemple. Le vôtre est créé à la main, à partir de{" "}
+							{fcfa(vente.video.prix)}. <a href="/creations/video">Découvrir la prestation</a>
+						</p>
 					</div>
 				</section>
 

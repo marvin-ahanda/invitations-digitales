@@ -273,7 +273,7 @@ Tout le site partage le même habit sombre et menthe. `public/charte.css` contie
 ## Page d'accueil
 
 - **Exemples de cartons :** quatre cartons entiers, dans `src/exemples.ts`, à l'adresse `/exemples/CLÉ`. Ils se regardent, ils ne se recopient pas : le bouton mène à la création d'un carton, avec sa propre photo. Les noms, les dates et les lieux sont imaginaires, et l'accueil le dit.
-- **Exemple de vidéo :** c'est une animation dessinée par le navigateur (`src/vues/film.tsx`, `public/js/film.js`). Pour montrer un vrai film, remplacez `.scene` par une balise `<video>`.
+- **Exemple de vidéo :** le « save the date » de Mathieu et Julie (`public/films/`, couverture dans `public/images/`), sur l'accueil et sur `/creations/video`. Il ne se télécharge que si l'on touche « Lire » : en AV1 si le téléphone sait le lire, sinon en H.264. `src/films.ts` le sert par morceaux, ce que l'hébergement des fichiers ne fait pas et qu'un iPhone exige. Les textes et l'instant de chaque chapitre sont dans `src/vues/film.tsx`.
 - **Témoignages :** ce sont des textes d'exemple, signalés comme tels sur la page. Remplacez-les dans `TEMOIGNAGES` (`src/vues/accueil.tsx`) par de vrais avis, avec l'accord de leurs auteurs, puis retirez la mention « Exemple ».
 
 ## Première page

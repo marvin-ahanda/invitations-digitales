@@ -5,7 +5,7 @@ import type { CreationLiee } from "../creations/base.ts";
 import type { Exemple } from "../creations/catalogue.ts";
 import type { Genre, Offre, Vente } from "../creations/offres.ts";
 import type { Evenement } from "../modele.ts";
-import { Film } from "./film.tsx";
+import { Couverture, Film } from "./film.tsx";
 import { Page } from "./page.tsx";
 
 export const StyleCreations = () => <link rel="stylesheet" href="/creations.css" />;
@@ -224,20 +224,14 @@ export const PageCreation = ({
 	genre: g,
 	vente,
 	exemples,
-	images,
-	origine,
 	suite,
 }: {
 	genre: Genre;
 	vente: Vente;
 	exemples: Array<Exemple>;
-	images: Record<string, string>;
-	origine: string;
 	suite: string;
 }) => {
 	const o = OFFRES[g],
-		Scene = SCENES[g],
-		styles = Object.entries(questionsDe("video")["style"].choix!).filter(([x]) => x !== "autre"),
 		univers = Object.entries(questionsDe("musique")["univers"].choix!).filter(
 			([x]) => x !== "autre",
 		);
@@ -267,46 +261,38 @@ export const PageCreation = ({
 						<Commander genre={g} vente={vente} suite={suite} />
 						<small>Demande gratuite. Vous payez seulement si le devis vous convient.</small>
 					</div>
-					<Scene />
+					{g === "video" ? <Couverture /> : <Pochette />}
 				</div>
 				<Exemples exemples={exemples} genre={g} />
 				{g === "video" && (
 					<section class="demo-film">
 						<h2>Un aperçu du mouvement</h2>
-						<p>Un exemple de 24 secondes, animé par le site. La vôtre sera créée pour vous.</p>
-						<Film origine={origine} />
+						<p>
+							Le «&nbsp;save the date&nbsp;» de Mathieu et Julie, en 45 secondes. Prénoms, date et
+							lieux d'exemple&nbsp;: le vôtre racontera votre histoire.
+						</p>
+						<Film />
 					</section>
 				)}
-				<section class="compris">
+				<section class={`compris ${g}`}>
 					<div>
 						<h2>Ce que vous recevez</h2>
 						<Points offre={g} />
 					</div>
-					<div>
-						<h2>{g === "video" ? "Huit styles pour commencer" : "Votre univers musical"}</h2>
-						{g === "video" ? (
-							<ul class="styles-video">
-								{styles.map(([cle, c]) => (
-									<li>
-										<VueStyle cle={cle} images={images} />
-										{c.nom}
-									</li>
+					{g === "musique" && (
+						<div>
+							<h2>Votre univers musical</h2>
+							<ul class="univers">
+								{univers.map(([, c]) => (
+									<li>{c.nom}</li>
 								))}
 							</ul>
-						) : (
-							<>
-								<ul class="univers">
-									{univers.map(([, c]) => (
-										<li>{c.nom}</li>
-									))}
-								</ul>
-								<p>
-									Vous aimez un autre style&nbsp;? Dites-le dans votre demande, ou envoyez-nous une
-									musique qui vous inspire.
-								</p>
-							</>
-						)}
-					</div>
+							<p>
+								Vous aimez un autre style&nbsp;? Dites-le dans votre demande, ou envoyez-nous une
+								musique qui vous inspire.
+							</p>
+						</div>
+					)}
 				</section>
 				<Deroule />
 				{ouverte(vente, "pack") && (

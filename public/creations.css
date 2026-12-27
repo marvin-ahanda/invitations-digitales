@@ -409,7 +409,7 @@
 	font-size: 17px;
 	line-height: 1.5;
 }
-.presentation :is(.scene-musique, .scene-video) {
+.presentation .scene-musique {
 	height: 440px;
 	border-radius: 28px;
 }
@@ -417,11 +417,47 @@
 	top: 78px;
 	scale: 1.2;
 }
-.presentation .scene-video > div {
-	top: 48px;
-	width: 226px;
-	height: 408px;
-	left: calc(50% - 113px);
+/* La couverture du film d'exemple : elle s'approche lentement, un reflet doré la traverse. */
+.couverture-film {
+	position: relative;
+	aspect-ratio: 16/9;
+	border-radius: 28px;
+	box-shadow: 0 34px 80px -30px rgb(var(--ombre) / 0.8);
+	overflow: hidden;
+	isolation: isolate;
+}
+.couverture-film img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.couverture-film::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(105deg, #0000 42%, rgb(255 226 170 / 0.3) 50%, #0000 58%);
+	mix-blend-mode: screen;
+	translate: -100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.couverture-film img {
+		animation: couverture-proche 9s ease-in-out infinite alternate;
+	}
+	.couverture-film::after {
+		animation: couverture-reflet 6s ease-in-out 1s infinite;
+	}
+}
+@keyframes couverture-proche {
+	to {
+		transform: scale(1.045);
+	}
+}
+@keyframes couverture-reflet {
+	45%,
+	to {
+		translate: 100%;
+	}
 }
 .creations-exclusives > section {
 	margin-top: 76px;
@@ -438,6 +474,14 @@
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
 	gap: 40px clamp(30px, 5vw, 80px);
+}
+/* Seule sur la page de la vidéo, la liste prend toute la largeur. */
+.compris.video {
+	grid-template-columns: minmax(0, 1fr);
+}
+.compris.video .coches {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+	column-gap: 40px;
 }
 .compris p {
 	margin-top: 18px;
@@ -881,9 +925,12 @@ fieldset:not(.par-etapes *) .recapitulatif:empty {
 		display: grid;
 		padding: 22px 20px;
 	}
-	.presentation :is(.scene-musique, .scene-video) {
+	.presentation .scene-musique {
 		height: 360px;
 		border-radius: 22px;
+	}
+	.couverture-film {
+		border-radius: 18px;
 	}
 	.presentation .scene-musique > :is(.disque, .pochette) {
 		top: 60px;

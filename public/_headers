@@ -8,3 +8,5 @@
   Cache-Control: public, max-age=86400
 /affiches/*
   Cache-Control: public, max-age=86400
+/images/*
+  Cache-Control: public, max-age=86400

@@ -13,6 +13,8 @@ export default defineConfig((ctx) => {
 			name: "invitations-digitales",
 			compatibilityDate: "2026-12-17",
 			entrypoint,
+			// Un film passe par src/films.ts, qui le sert par morceaux. Les autres fichiers partent sans réveiller le serveur.
+			assets: { runWorkerFirst: ["/films/*"] },
 			observability: { enabled: true, logs: { enabled: true } },
 			// Sans adresse publique pour les anciennes versions : elles liraient la vraie base.
 			workersDev: true,
@@ -20,6 +22,7 @@ export default defineConfig((ctx) => {
 			env: {
 				// Par son identifiant, comme sur Cloudflare : sinon la mise en ligne depuis GitHub s'arrête sur cet écart.
 				DB: bindings.d1({ id: enLocal ? BASE_LOCALE : BASE }),
+				ASSETS: bindings.assets(),
 				// Détache la personne du fond de sa photo : 5 000 photos par mois dans l'offre gratuite.
 				IMAGES: bindings.images(),
 				// Essais de connexion, inscriptions et réponses : par adresse IP et par minute.

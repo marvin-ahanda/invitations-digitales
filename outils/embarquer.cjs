@@ -42,7 +42,7 @@ const imports = [];
 const entrees = [];
 const fichiers = fs
 	.readdirSync(public_, { recursive: true, withFileTypes: true })
-	.filter((f) => f.isFile() && f.name !== "_headers")
+	.filter((f) => f.isFile() && f.name !== "_headers" && !f.name.endsWith(".mp4")) // trop lourds pour le programme
 	.map((f) => path.join(f.parentPath, f.name))
 	.sort();
 fichiers.forEach((fichier, n) => {
@@ -101,7 +101,11 @@ const apres = avant.replace('"./src/index.tsx"', '"./src/embarque.ts"');
 if (apres === avant) {
 	throw new Error("Point d'entrée introuvable dans cloudflare.config.ts.");
 }
-fs.writeFileSync(config, apres);
+// Sans fichiers à part, pas de film : le lecteur montre sa couverture et un message.
+fs.writeFileSync(
+	config,
+	apres.replace(/^\s*(ASSETS: bindings\.assets\(\)|assets: \{.*\}),\n/gm, ""),
+);
 fs.rmSync(public_, { recursive: true });
 console.log(
 	`${fichiers.length} fichiers embarqués. Pour publier : cd dist/embarque && npx cf deploy`,
