@@ -104,8 +104,7 @@
 }
 
 /* La musique : une pochette, son disque qui tourne, une onde qui danse. Aucun son : ce n'est pas un lecteur. */
-.scene-musique,
-.scene-video {
+.scene-musique {
 	position: relative;
 	height: 320px;
 	overflow: hidden;
@@ -157,7 +156,7 @@
 	border-radius: 6px;
 	background:
 		linear-gradient(transparent 35%, rgb(20 4 10 / 0.72)),
-		url(/decors/roses-grenat-mini.webp) center / cover;
+		url(/images/aicha-et-samuel.webp) center / cover;
 	box-shadow: 0 16px 44px rgb(0 0 0 / 0.55);
 	color: #fff3ec;
 }
@@ -203,71 +202,6 @@
 @keyframes onde-sonore {
 	to {
 		transform: scaleY(0.3);
-	}
-}
-
-/* La vidéo : un téléphone où les styles se succèdent. */
-.scene-video {
-	background: radial-gradient(90% 120% at 70% 10%, #1d3c4a, #0b151b 72%);
-}
-.scene-video > div {
-	position: absolute;
-	top: 34px;
-	left: calc(50% - 98px);
-	width: 196px;
-	height: 350px;
-	border: 6px solid #050607;
-	border-radius: 28px;
-	background: #000;
-	box-shadow: 0 24px 60px rgb(0 0 0 / 0.6);
-	overflow: hidden;
-}
-.scene-video > div > span {
-	position: absolute;
-	inset: 0;
-}
-.scene-video .vue-style {
-	width: 100%;
-	height: 100%;
-	border-radius: 0;
-	font-size: 184px;
-}
-.scene-video > div > span + span {
-	opacity: 0;
-}
-.scene-video > i {
-	position: absolute;
-	inset: auto 0 0;
-	height: 90px;
-	background: linear-gradient(transparent, rgb(11 21 27 / 0.85));
-}
-@media (prefers-reduced-motion: no-preference) {
-	.scene-video > div > span {
-		animation: style-suivant 12s calc(var(--n) * 4s - 0.6s) infinite both;
-	}
-	.scene-video .vue-style > span {
-		animation: approcher 12s linear infinite;
-	}
-}
-@keyframes style-suivant {
-	0% {
-		opacity: 0;
-	}
-	5%,
-	34% {
-		opacity: 1;
-	}
-	39%,
-	to {
-		opacity: 0;
-	}
-}
-@keyframes approcher {
-	from {
-		transform: scale(0.94);
-	}
-	to {
-		transform: scale(1.08);
 	}
 }
 
@@ -417,6 +351,17 @@
 	top: 78px;
 	scale: 1.2;
 }
+/* Dans sa carte, elle a la hauteur de la pochette voisine. */
+.cartes-creations .couverture-film {
+	height: 320px;
+	aspect-ratio: auto;
+	border-radius: 0;
+	box-shadow: none;
+}
+.cartes-creations .couverture-film img {
+	object-position: 0;
+}
+
 /* La couverture du film d'exemple : elle s'approche lentement, un reflet doré la traverse. */
 .couverture-film {
 	position: relative;
@@ -914,9 +859,12 @@ fieldset:not(.par-etapes *) .recapitulatif:empty {
 	.savoir {
 		justify-self: center;
 	}
-	.scene-musique,
-	.scene-video {
+	.scene-musique {
 		height: 280px;
+	}
+	.cartes-creations .couverture-film {
+		height: auto;
+		aspect-ratio: 16/9;
 	}
 	.scene-musique > :is(.disque, .pochette) {
 		top: 26px;

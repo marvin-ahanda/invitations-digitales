@@ -30,11 +30,12 @@ export const VueStyle = ({
 		)}
 	</span>
 );
-const Pochette = () => (
+/** La pochette d'exemple, son disque et son onde. */
+const Pochette = ({ titre = "Leur chanson" }: { titre?: string }) => (
 	<div class="scene-musique" aria-hidden="true">
 		<i class="disque" />
 		<div class="pochette">
-			<small>Leur chanson</small>
+			<small>{titre}</small>
 			<b>Aïcha &amp; Samuel</b>
 		</div>
 		<p>
@@ -44,19 +45,7 @@ const Pochette = () => (
 		</p>
 	</div>
 );
-const Ecran = () => (
-	<div class="scene-video" aria-hidden="true">
-		<div>
-			{["cinematique", "afrochic", "romantique"].map((cle, n) => (
-				<span style={`--n:${n}`}>
-					<VueStyle cle={cle} />
-				</span>
-			))}
-		</div>
-		<i />
-	</div>
-);
-const SCENES = { musique: Pochette, video: Ecran };
+const SCENES = { musique: Pochette, video: Couverture };
 const Points = ({ offre }: { offre: Offre }) => (
 	<ul class="coches">
 		{OFFRES[offre].points.map((x) => (
@@ -261,7 +250,7 @@ export const PageCreation = ({
 						<Commander genre={g} vente={vente} suite={suite} />
 						<small>Demande gratuite. Vous payez seulement si le devis vous convient.</small>
 					</div>
-					{g === "video" ? <Couverture /> : <Pochette />}
+					{g === "video" ? <Couverture /> : <Pochette titre="Leur musique" />}
 				</div>
 				<Exemples exemples={exemples} genre={g} />
 				{g === "video" && (
