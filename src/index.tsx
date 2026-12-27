@@ -27,6 +27,7 @@ import { Carton } from "./vues/carton.tsx";
 import { Editeur } from "./vues/editeur.tsx";
 import { PageComparer, PageTarifs } from "./vues/forfait.tsx";
 import { PageEvenement, Porte } from "./vues/gestion.tsx";
+import { PageConditions, PageConfidentialite } from "./vues/legal.tsx";
 import { Simple } from "./vues/page.tsx";
 
 const app = new Hono<Env>();
@@ -84,6 +85,8 @@ app.get("/tarifs", async (c) =>
 app.get("/tarifs/comparer", async (c) =>
 	afficher(c, <PageComparer grille={await lireGrille()} connecte={!!c.var.utilisateur} />),
 );
+app.get("/confidentialite", (c) => afficher(c, <PageConfidentialite />));
+app.get("/conditions", (c) => afficher(c, <PageConditions />));
 /** Un exemple de l'accueil, ouvert comme par un invité. */
 app.get("/exemples/:cle", (c) => {
 	const x = lireExemple(c.req.param("cle"));

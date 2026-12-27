@@ -5,6 +5,7 @@ import type { Utilisateur } from "../modele.ts";
 import { ContexteInfos } from "../rendu.tsx";
 import type { Erreurs } from "../saisie.ts";
 import { Carrousel } from "./carrousel.tsx";
+import { AccordLegal } from "./legal.tsx";
 import { Champ, Page } from "./page.tsx";
 
 const TITRES = {
@@ -252,6 +253,7 @@ export function PageCompte({
 							<button class="bouton">{bouton}</button>
 						</form>
 					)}
+					{page === "inscription" && <AccordLegal />}
 					{page === "inscription" && (
 						<p>
 							Vous avez déjà un compte ? <a href={`/compte/connexion${versSuite}`}>Se connecter</a>

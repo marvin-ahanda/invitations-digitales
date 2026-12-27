@@ -244,6 +244,7 @@ Le guide est dans [docs/outils-organisateur.md](docs/outils-organisateur.md).
 | `src/affiches/`                  | Le dessin des anciennes affiches, et la mesure des textes     |
 | `src/exemples.ts`                | Les quatre exemples de cartons de l'accueil                   |
 | `src/ouvertures/`                | Les 11 ouvertures : ce que l'invité touche                    |
+| `src/vues/legal.tsx`             | Règles de confidentialité et conditions d'utilisation         |
 | `src/vues/`                      | Écrans                                                        |
 | `public/`                        | Styles, polices, décors et scripts du navigateur              |
 | `migrations/`                    | Structure de la base                                          |

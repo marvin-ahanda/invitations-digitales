@@ -434,6 +434,10 @@ export function Accueil({ origine, grille }: { origine: string; grille: Array<Fo
 					<span>
 						© {new Date().getUTCFullYear()} {env.NOM_SITE}
 					</span>
+					<span>
+						<a href="/confidentialite">Confidentialité</a> ·{" "}
+						<a href="/conditions">Conditions d'utilisation</a>
+					</span>
 					<span>Les noms et les lieux des exemples sont imaginaires.</span>
 				</p>
 				<div class="geant" aria-hidden="true">

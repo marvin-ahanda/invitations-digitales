@@ -154,6 +154,22 @@ main > .message + .seuil {
 .etroit h1 {
 	font-size: clamp(32px, 3.2vw, 38px);
 }
+.texte-legal {
+	width: min(760px, 100% - 32px);
+	line-height: 1.6;
+}
+.texte-legal h2 {
+	margin-top: 14px;
+}
+.texte-legal ul {
+	display: grid;
+	gap: 8px;
+	padding-left: 20px;
+	list-style: disc;
+}
+.texte-legal a {
+	overflow-wrap: anywhere;
+}
 [hidden] {
 	display: none !important;
 }

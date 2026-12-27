@@ -1,6 +1,7 @@
 import type { Erreurs } from "../saisie.ts";
 import { Carrousel } from "./carrousel.tsx";
 import { ChampWhatsapp } from "./compte.tsx";
+import { AccordLegal } from "./legal.tsx";
 import { Champ, Page } from "./page.tsx";
 
 /** Après Google : il manque le numéro WhatsApp, ou la preuve que le compte existant est bien à la même personne. */
@@ -83,6 +84,7 @@ export const PageSuiteGoogle = ({
 							/>
 							<ChampWhatsapp valeur={telephone} erreur={erreurs["telephone"]} />
 							<button class="bouton">Créer mon compte</button>
+							<AccordLegal />
 						</form>
 					</>
 				)}
