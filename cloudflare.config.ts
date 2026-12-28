@@ -29,7 +29,7 @@ export default defineConfig((ctx) => {
 				LIMITE: bindings.rateLimit({ namespace: "7301", simple: { limit: 20, period: 60 } }),
 				// Appels d'un assistant relié : par connexion et par minute.
 				LIMITE_MCP: bindings.rateLimit({ namespace: "7302", simple: { limit: 120, period: 60 } }),
-				NOM_SITE: bindings.text("Carton"),
+				NOM_SITE: bindings.text("Carton237"),
 				// Numéro qui reçoit les fichiers des clients (international, sans +) : posé sur Cloudflare,
 				// hors du dépôt. Fictif en local.
 				WHATSAPP: enLocal ? bindings.text("237600000000") : bindings.secret(),

@@ -176,6 +176,7 @@ export function Accueil({
 			tete={
 				<>
 					<meta name="description" content={RESUME} />
+					<meta property="og:site_name" content={env.NOM_SITE} />
 					<meta property="og:title" content={TITRE} />
 					<meta property="og:description" content={RESUME} />
 					<meta property="og:image" content={`${origine}/partage.jpg`} />

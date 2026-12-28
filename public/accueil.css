@@ -771,9 +771,9 @@ h1 span + span {
 /* Le nom du site, en très grand, coupé par le bas de la page. */
 .geant {
 	margin-top: 26px;
-	height: 17vw;
+	height: 13.8vw;
 	font:
-		800 23.5vw/0.9 titre,
+		800 19vw/0.9 titre,
 		sans-serif;
 	letter-spacing: -0.05em;
 	background: var(--geant);

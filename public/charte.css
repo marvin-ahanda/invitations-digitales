@@ -196,6 +196,7 @@ svg {
 	text-decoration: none;
 }
 .marque svg {
+	flex: none;
 	width: 22px;
 	fill: var(--enveloppe);
 }
@@ -376,9 +377,34 @@ svg {
 		padding: 0 12px;
 	}
 }
-@media (max-width: 350px) {
+@media (max-width: 370px) {
+	.marque {
+		gap: 5px;
+		font-size: 17px;
+	}
+	.marque svg {
+		width: 19px;
+	}
 	.actions {
 		gap: 4px;
+	}
+	.actions .touche {
+		padding: 0 10px;
+	}
+}
+@media (max-width: 340px) {
+	.marque {
+		font-size: 15px;
+	}
+	.actions :is(.mode, .cloche) {
+		width: 32px;
+	}
+	.actions .touche {
+		padding: 0 8px;
+		font-size: 13px;
+	}
+	.menu summary {
+		width: 36px;
 	}
 }
 

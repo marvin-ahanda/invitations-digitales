@@ -115,7 +115,7 @@ Mesuré sur Cloudflare, une page demande en général de 1 à 5 ms de calcul. Le
 Tant qu'ils ne sont pas réglés, la page indique que l'envoi n'est pas activé. Pour les activer :
 
 - vérifier un domaine chez [Resend](https://resend.com) et y créer une clé ;
-- indiquer l'expéditeur dans `EXPEDITEUR` (`cloudflare.config.ts`), par exemple `Carton <bonjour@exemple.fr>`, puis redéployer ;
+- indiquer l'expéditeur dans `EXPEDITEUR` (`cloudflare.config.ts`), par exemple `Carton237 <bonjour@carton237.com>`, puis redéployer ;
 - dans le tableau de bord Cloudflare, ouvrir l'application, puis **Settings > Variables and Secrets > Add**, et ajouter la clé avec le type **Secret** et le nom `RESEND_CLE`. Elle est conservée d'un déploiement à l'autre.
 
 ### Connexion avec Google

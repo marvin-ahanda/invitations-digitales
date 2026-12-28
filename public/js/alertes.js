@@ -112,7 +112,7 @@ function proposer() {
 	if (!possible) {
 		montrer(
 			iphone
-				? "Pour être prévenu sur iPhone : touchez Partager, puis « Sur l'écran d'accueil ». Ouvrez ensuite Carton depuis cette icône et activez les notifications."
+				? "Pour être prévenu sur iPhone : touchez Partager, puis « Sur l'écran d'accueil ». Ouvrez ensuite Carton237 depuis cette icône et activez les notifications."
 				: "Ce navigateur ne reçoit pas de notifications. Ouvrez le site avec Chrome.",
 		);
 	} else if (Notification.permission === "denied") {
