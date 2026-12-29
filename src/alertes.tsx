@@ -17,6 +17,11 @@ import type { LigneAlerte } from "./vues/alertes.tsx";
 
 /** Au-delà, le calcul permis pour une réponse d'invité ne suffirait plus. */
 const MAX_APPAREILS = 12;
+/**
+ * E-mails de réponses d'invités en 24 heures, tout le site compris. L'offre gratuite en permet 100 par jour : le reste
+ * est gardé pour les mots de passe oubliés et les messages aux clients.
+ */
+const COURRIELS_REPONSES = 50;
 
 /** « Awa Ndiaye viendra, 2 personnes » */
 export const phraseReponse = (nom: string, reponse: string, presents: number) =>
@@ -54,9 +59,10 @@ export async function alerter(
 			OR appareil IN (SELECT empreinte FROM appareils JOIN auxiliaires x ON x.id = auxiliaire_id WHERE evenement_id = ?2 AND expire_le > ?3)
 			ORDER BY cree_le DESC LIMIT ${MAX_APPAREILS}`,
 		).bind(e.utilisateur_id, e.id, le),
-		env.DB.prepare("SELECT email FROM utilisateurs WHERE id = ? AND alertes_courriel = 1").bind(
-			e.utilisateur_id,
-		),
+		env.DB.prepare(
+			`SELECT email FROM utilisateurs WHERE id = ? AND alertes_courriel = 1
+			AND COALESCE((SELECT le FROM alertes ORDER BY id DESC LIMIT 1 OFFSET ${COURRIELS_REPONSES}), 0) < ?`,
+		).bind(e.utilisateur_id, le - 86_400_000),
 	]);
 	const phrase = phraseReponse(avant.nom, r.reponse, r.presents),
 		mot = r.message ? `« ${r.message} »` : "",

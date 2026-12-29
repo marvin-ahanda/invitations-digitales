@@ -112,10 +112,12 @@ Mesuré sur Cloudflare, une page demande en général de 1 à 5 ms de calcul. Le
 
 ### E-mails de « Mot de passe oublié »
 
-Tant qu'ils ne sont pas réglés, la page indique que l'envoi n'est pas activé. Pour les activer :
+Ils partent de `ne-pas-repondre@carton237.com` par [Resend](https://resend.com), dont l'offre gratuite permet 100 e-mails par jour et 3 000 par mois, pour tous les domaines du compte. Les réponses d'invités n'en prennent que 50 par jour au plus (`COURRIELS_REPONSES` dans `src/alertes.tsx`) : le reste attend sur le site et par notification, et un mot de passe oublié trouve toujours de la place.
+
+Sans clé ou sans expéditeur, la page indique que l'envoi n'est pas activé. Pour les régler de nouveau :
 
 - vérifier un domaine chez [Resend](https://resend.com) et y créer une clé ;
-- indiquer l'expéditeur dans `EXPEDITEUR` (`cloudflare.config.ts`), par exemple `Carton237 <bonjour@carton237.com>`, puis redéployer ;
+- indiquer l'expéditeur dans `EXPEDITEUR` (`cloudflare.config.ts`), par exemple `Carton237 <ne-pas-repondre@carton237.com>`, puis redéployer ;
 - dans le tableau de bord Cloudflare, ouvrir l'application, puis **Settings > Variables and Secrets > Add**, et ajouter la clé avec le type **Secret** et le nom `RESEND_CLE`. Elle est conservée d'un déploiement à l'autre.
 
 ### Connexion avec Google

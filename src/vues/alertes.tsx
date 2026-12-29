@@ -58,7 +58,7 @@ export const PageAlertes = ({
 				<form method="post" action="/notifications/courriel" class="etat">
 					<p>
 						{courriel
-							? "Vous recevez aussi un e-mail à chaque réponse."
+							? "Vous recevez aussi les réponses par e-mail. Les jours de forte affluence, les dernières ne sont que sur cette page."
 							: "Vous ne recevez pas d'e-mail."}
 					</p>
 					<button class="lien" name="oui" value={courriel ? "0" : "1"}>

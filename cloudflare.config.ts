@@ -36,7 +36,7 @@ export default defineConfig((ctx) => {
 				// hors du dépôt. Fictif en local.
 				WHATSAPP: enLocal ? bindings.text("237600000000") : bindings.secret(),
 				// Expéditeur des e-mails (domaine vérifié chez Resend). La clé est le secret RESEND_CLE.
-				EXPEDITEUR: bindings.text(""),
+				EXPEDITEUR: bindings.text("Carton237 <ne-pas-repondre@carton237.com>"),
 			},
 		},
 	};

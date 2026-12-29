@@ -115,8 +115,7 @@ export const PageConfidentialite = () => (
 					alors votre prénom, votre adresse e-mail et le montant.
 				</li>
 				<li>
-					<strong>Resend</strong> envoie les e-mails du site, comme « Mot de passe oublié », lorsque
-					cet envoi est activé.
+					<strong>Resend</strong> envoie les e-mails du site, comme « Mot de passe oublié ».
 				</li>
 				<li>
 					<strong>Votre navigateur</strong> transmet les notifications, seulement si vous les
