@@ -2,6 +2,8 @@
 const DUREE = 45;
 const FILM = "/films/save-the-date";
 const COUVERTURE = "/images/save-the-date";
+/** À augmenter dès que le film ou sa couverture change : un navigateur garde l'ancien jusqu'à sept jours. */
+const VERSION = "?v=2";
 
 /** Les quatre temps du film, avec la seconde où chacun commence. */
 const CHAPITRES = [
@@ -15,8 +17,8 @@ const CHAPITRES = [
 export const Couverture = () => (
 	<div class="couverture-film">
 		<img
-			src={`${COUVERTURE}-1280.webp`}
-			srcset={`${COUVERTURE}-720.webp 720w, ${COUVERTURE}-1280.webp 1280w`}
+			src={`${COUVERTURE}-1280.webp${VERSION}`}
+			srcset={`${COUVERTURE}-720.webp${VERSION} 720w, ${COUVERTURE}-1280.webp${VERSION} 1280w`}
 			sizes="(max-width: 900px) 100vw, 620px"
 			width="1280"
 			height="720"
@@ -35,11 +37,14 @@ export function Film() {
 					playsinline
 					width="1280"
 					height="720"
-					data-couverture={`${COUVERTURE}-1280.webp`}
+					data-couverture={`${COUVERTURE}-1280.webp${VERSION}`}
 					aria-label="Save the date de Mathieu et Julie"
 				>
-					<source src={`${FILM}-av1.mp4`} type='video/mp4; codecs="av01.0.05M.10, mp4a.40.2"' />
-					<source src={`${FILM}.mp4`} type="video/mp4" />
+					<source
+						src={`${FILM}-av1.mp4${VERSION}`}
+						type='video/mp4; codecs="av01.0.05M.10, mp4a.40.2"'
+					/>
+					<source src={`${FILM}.mp4${VERSION}`} type="video/mp4" />
 				</video>
 				<div class="voile" />
 				<button type="button" class="lecture" aria-label="Lire le film de Mathieu et Julie">

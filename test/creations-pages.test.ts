@@ -33,7 +33,7 @@ describe("la présentation", () => {
 		expect(musique).toContain("Composition musicale originale");
 		expect(video).toContain("Votre événement mérite une entrée en scène exceptionnelle.");
 		expect(video).toContain('class="couverture-film"');
-		expect(video).toContain('src="/films/save-the-date.mp4"');
+		expect(video).toMatch(/src="\/films\/save-the-date\.mp4\?v=\d+"/);
 		expect(video).not.toMatch(/huit styles|styles-video/i);
 		expect((await n.aller("/creations/pack")).status).toBe(404);
 	});
