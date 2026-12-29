@@ -23,6 +23,7 @@ import {
 import { adresseGoogle, googleActif, lireIdentite } from "./identite-google.ts";
 import type { Identite } from "./identite-google.ts";
 import { lireWhatsapp } from "./modele.ts";
+import { FORMULE_DU_COMPTE } from "./offerts.tsx";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { texte } from "./saisie.ts";
@@ -225,7 +226,7 @@ google.post("/suite", async (c) => {
 		);
 	}
 	const r = await env.DB.prepare(
-		"INSERT INTO utilisateurs (email, prenom, mot_de_passe, cree_le, telephone, cherche, google_id) VALUES (?, ?, '', ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id",
+		`INSERT INTO utilisateurs (email, prenom, mot_de_passe, cree_le, telephone, cherche, google_id, formule) VALUES (?, ?, '', ?, ?, ?, ?, ${FORMULE_DU_COMPTE}) ON CONFLICT DO NOTHING RETURNING id`,
 	)
 		.bind(
 			a.email,

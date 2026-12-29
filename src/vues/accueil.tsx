@@ -234,7 +234,7 @@ export function Accueil({
 							<a href="#questions">Questions fréquentes</a>
 							{!!utilisateur?.admin && <a href="/admin">Administration</a>}
 							{utilisateur && <a href="/mes-creations">Mes créations</a>}
-							{!!utilisateur?.a_forfait && <a href="/code-promo">Code promo</a>}
+							{utilisateur && <a href="/code-promo">Code promo</a>}
 							{connecte ? (
 								<form method="post" action="/compte/deconnexion">
 									<button>Se déconnecter</button>

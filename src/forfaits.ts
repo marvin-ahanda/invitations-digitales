@@ -235,9 +235,12 @@ export interface Transaction {
 export const numero = (c: Pick<Commande, "id">) => `CT-${String(c.id).padStart(5, "0")}`;
 export const contenuDe = (c: Pick<Commande, "contenu">) => JSON.parse(c.contenu) as Contenu;
 
-/** Ce client (u.id) a payé un forfait. Un forfait offert, ou entièrement remboursé, ne compte pas. */
-export const A_UN_FORFAIT =
-	"EXISTS (SELECT 1 FROM commandes WHERE utilisateur_id = u.id AND capacite > 0 AND paye > 0)";
+/**
+ * Ce compte (u) peut avoir un code promo : il a payé un forfait, son accès est offert, ou il était ouvert avant les codes.
+ * Un forfait offert à un seul carton, ou entièrement remboursé, ne compte pas.
+ */
+export const PEUT_PARTAGER =
+	"(u.promo_permis OR u.formule = 'pro' OR EXISTS (SELECT 1 FROM commandes WHERE utilisateur_id = u.id AND capacite > 0 AND paye > 0))";
 /** Un code promo se saisit avant le premier paiement. Il vaut ensuite pour toute la commande, compléments compris. */
 export const promoPossible = (c: Pick<Commande, "paye" | "prix">) => c.paye === 0 && c.prix === 0;
 /** Le forfait au prix de cette commande : moins cher si elle a un code promo. */

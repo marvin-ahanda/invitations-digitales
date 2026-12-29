@@ -90,6 +90,7 @@ const ONGLETS = {
 	doublons: ["/admin/doublons", "Doublons"],
 	tarifs: ["/admin/tarifs", "Tarifs"],
 	promos: ["/admin/promos", "Codes promo"],
+	offerts: ["/admin/offerts", "Accès offerts"],
 	assistants: ["/admin/assistants", "Assistants IA"],
 	reglages: ["/admin/reglages", "Réglages"],
 };
@@ -296,7 +297,7 @@ export const ListeClients = ({
 
 const contenu = (formule: string) =>
 	formule === "pro"
-		? "le forfait le plus complet est offert à chacun de ses nouveaux événements"
+		? "accès offert. Le forfait le plus complet est donné à tous ses cartons, sans limite, et il peut créer son code promo"
 		: `il choisit un forfait par événement, ${limites(formule).evenements} événements à venir sans paiement au maximum`;
 
 export const FicheClient = ({

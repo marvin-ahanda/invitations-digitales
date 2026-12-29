@@ -12,8 +12,6 @@ export interface Utilisateur {
 	admin: number;
 	/** Réponses d'invités qu'il n'a pas encore lues. */
 	nouvelles: number;
-	/** 1 s'il a pris un forfait : il peut alors créer un code promo. */
-	a_forfait: number;
 }
 
 export interface Etape {
@@ -155,11 +153,11 @@ export interface Stats {
 
 /**
  * Événements à venir permis à un compte, sans compter ceux qui sont payés. Un compte Pro, accordé par le
- * propriétaire du site, reçoit d'office le forfait le plus complet pour chacun de ses événements.
+ * propriétaire du site, reçoit d'office le forfait le plus complet pour chacun de ses événements, sans limite de nombre.
  */
 export const FORMULES: Record<string, { nom: string; evenements: number }> = {
 	decouverte: { nom: "Standard", evenements: 10 },
-	pro: { nom: "Pro", evenements: 100 },
+	pro: { nom: "Pro", evenements: 100_000 },
 };
 export const limites = (formule: string) => FORMULES[formule] ?? FORMULES["decouverte"];
 

@@ -5,7 +5,7 @@ import type { Context } from "hono";
 import { prevenirClient } from "./alertes.tsx";
 import { noterCommande } from "./commandes.ts";
 import { exigerCompte, TROP, tropDEnvois } from "./comptes.tsx";
-import { A_UN_FORFAIT, fcfa, promoPossible } from "./forfaits.ts";
+import { PEUT_PARTAGER, fcfa, promoPossible } from "./forfaits.ts";
 import type { Commande, Transaction } from "./forfaits.ts";
 import { sansAccents } from "./modele.ts";
 import { lireReglages } from "./reglages.ts";
@@ -40,7 +40,7 @@ async function enregistrer(utilisateur: number, saisie: string): Promise<string 
 	try {
 		const r = await db()
 			.prepare(
-				`INSERT INTO promos (utilisateur_id, code, cree_le) SELECT u.id, ?2, ?3 FROM utilisateurs u WHERE u.id = ?1 AND ${A_UN_FORFAIT}
+				`INSERT INTO promos (utilisateur_id, code, cree_le) SELECT u.id, ?2, ?3 FROM utilisateurs u WHERE u.id = ?1 AND ${PEUT_PARTAGER}
 				ON CONFLICT (utilisateur_id) DO UPDATE SET code = excluded.code
 				WHERE NOT EXISTS (SELECT 1 FROM commandes WHERE promo_id = promos.id)
 				AND NOT EXISTS (SELECT 1 FROM transactions WHERE promo_id = promos.id)`,
@@ -77,7 +77,7 @@ export async function appliquer(
 			.prepare(
 				`SELECT p.id, u.id = ?2 OR (u.telephone <> '' AND u.telephone = (SELECT telephone FROM utilisateurs WHERE id = ?2)) sien
 				FROM promos p JOIN utilisateurs u ON u.id = p.utilisateur_id
-				WHERE code = ?1 AND actif AND desactive_le IS NULL AND ${A_UN_FORFAIT}`,
+				WHERE code = ?1 AND actif AND desactive_le IS NULL AND ${PEUT_PARTAGER}`,
 			)
 			.bind(code, c.utilisateur_id)
 			.first<{ id: number; sien: number }>(),
@@ -145,7 +145,7 @@ async function monCode(c: C, faute?: { saisi: string; erreur: string }) {
 	const { id } = c.var.utilisateur!,
 		LE_MIEN = "promo_id = (SELECT id FROM promos WHERE utilisateur_id = ?)";
 	const [droit, p, u, v] = await db().batch([
-			db().prepare(`SELECT ${A_UN_FORFAIT} oui FROM utilisateurs u WHERE id = ?`).bind(id),
+			db().prepare(`SELECT ${PEUT_PARTAGER} oui FROM utilisateurs u WHERE id = ?`).bind(id),
 			db().prepare(`SELECT p.*, ${TOTAUX} FROM promos p WHERE utilisateur_id = ?`).bind(id),
 			db()
 				.prepare(

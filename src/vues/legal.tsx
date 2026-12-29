@@ -230,11 +230,12 @@ export const PageConditions = () => (
 					nombre d'invités prévu demande de payer la différence avec le forfait supérieur.
 				</li>
 				<li>
-					<strong>Codes promo :</strong> un client qui a pris un forfait peut créer un code et le
-					partager. Qui l'utilise avant son premier paiement obtient la réduction affichée ; son
-					propriétaire reçoit une part de ce qui est payé, affichée sur sa page « Code promo ». On
-					ne peut pas utiliser son propre code. Un paiement remboursé n'ouvre droit à aucune part,
-					et un code utilisé de façon trompeuse peut être suspendu.
+					<strong>Codes promo :</strong> un client qui a pris un forfait, ou à qui nous offrons
+					l'accès, peut créer un code et le partager. Qui l'utilise avant son premier paiement
+					obtient la réduction affichée ; son propriétaire reçoit une part de ce qui est payé,
+					affichée sur sa page « Code promo ». On ne peut pas utiliser son propre code. Un paiement
+					remboursé n'ouvre droit à aucune part, et un code utilisé de façon trompeuse peut être
+					suspendu.
 				</li>
 				<li>
 					La musique et la vidéo personnalisées se commandent à part, sur devis :{" "}

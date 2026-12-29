@@ -15,6 +15,7 @@ import { garderApercu, numeroPage, STATS } from "./evenements.tsx";
 import { FORMULES, sansAccents } from "./modele.ts";
 import type { Evenement, Stats } from "./modele.ts";
 import { ecrireReglages, lireReglages, PHOTO_MAX, PROMO } from "./reglages.ts";
+import { accorder, adminOfferts, reprendre } from "./offerts.tsx";
 import { adminPromos } from "./promos.tsx";
 import type { Reglages } from "./reglages.ts";
 import { afficher, message } from "./rendu.tsx";
@@ -44,6 +45,7 @@ admin.get("/musique-video", (c) => c.redirect("/admin/creations", 301));
 admin.route("/bibliotheque", bibliotheque);
 admin.route("/studio", studio);
 admin.route("/promos", adminPromos);
+admin.route("/offerts", adminOfferts);
 admin.route("/assistants", assistants);
 admin.route("/export", exportations);
 
@@ -209,13 +211,14 @@ admin.post("/clients/:id{[0-9]+}", async (c) => {
 		return c.redirect(c.req.path, 303);
 	}
 	const u = Object.hasOwn(FORMULES, formule)
-		? await env.DB.prepare("UPDATE utilisateurs SET formule = ? WHERE id = ? RETURNING prenom")
-				.bind(formule, Number(c.req.param("id")))
-				.first<{ prenom: string }>()
+		? await env.DB.prepare("SELECT prenom, email FROM utilisateurs WHERE id = ?")
+				.bind(Number(c.req.param("id")))
+				.first<{ prenom: string; email: string }>()
 		: null;
 	if (!u) {
 		return c.notFound();
 	}
+	await (formule === "pro" ? accorder(u.email, c.var.utilisateur!.prenom) : reprendre(u.email));
 	message(c, `${u.prenom} : formule ${FORMULES[formule].nom}.`);
 	return c.redirect(c.req.path, 303);
 });

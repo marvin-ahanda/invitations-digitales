@@ -156,7 +156,7 @@ Le lien « Administration » apparaît alors en haut du site. Avec `admin = 0`, 
 
 **Le numéro WhatsApp de chaque client** est obligatoire à l'inscription. Le site le garde au format international et le montre dans **Administration > Clients**, avec un bouton pour écrire au client. Un compte ouvert avant cette règle le donne sur « Mes cartons ». Chacun change le sien dans « Mon compte » (`/compte`).
 
-Un compte passé en Pro le reste jusqu'à ce que vous le changiez : le forfait le plus complet est offert à ses nouveaux événements.
+**Accès offerts** (`src/offerts.tsx`) donne le compte Pro à des adresses e-mail, déjà inscrites ou non : le forfait le plus complet est offert à tous leurs cartons, sans limite, avec leur code promo. Le compte le reste jusqu'à ce que vous retiriez l'accès ; les cartons déjà offerts sont gardés.
 
 ## Forfaits et paiement
 
@@ -180,13 +180,13 @@ Une commande par événement, créée avec lui (`migrations/0008_forfaits.sql`) 
 
 ### Codes promo
 
-Un client qui a payé un forfait crée son code sur `/code-promo` (`src/promos.tsx`, `migrations/0024_promos.sql`).
+Un client crée son code sur `/code-promo` (`src/promos.tsx`, `migrations/0024_promos.sql`) s'il a payé un forfait, si son accès est offert, ou si son compte existait avant `migrations/0025_offerts.sql`. Les autres voient la page, qui leur dit de prendre un forfait.
 
 - **Qui l'utilise** le saisit sur la page de son forfait, avant son premier paiement. `bilan()` calcule alors tous les montants avec la réduction, compléments compris.
 - **Qui l'a partagé** gagne une part de chaque paiement reçu. La vue `promo_gains` la calcule sur la somme réellement gardée : un remboursement la réduit ou l'annule.
 - **Les taux** (15 % et 15 % au départ) sont dans **Administration > Réglages**. Ils sont copiés sur la commande, puis sur chaque paiement : les changer ne touche pas ce qui est commencé.
 - **Les versements** se font hors du site, puis se notent dans **Administration > Codes promo**, jamais au-delà de ce qui est dû.
-- **Refusés :** son propre code, celui d'un compte au même numéro WhatsApp, un code suspendu, et celui d'un client qui n'a pas payé de forfait.
+- **Refusés :** son propre code, celui d'un compte au même numéro WhatsApp, un code suspendu, et celui d'un compte qui n'y a plus droit.
 
 ### Paiement en ligne SasPay
 

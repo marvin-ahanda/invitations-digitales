@@ -309,9 +309,9 @@ describe("clients et formules", () => {
 		expect(r.status).toBe(303);
 		expect(r.headers.get("Location")).toBe(`/admin/clients/${id}`);
 		expect(await p.lire(`/admin/clients/${id}`)).toContain("Test : formule Pro.");
-		// Le forfait le plus complet est offert à ses nouveaux événements, pas aux anciens.
+		// Le forfait le plus complet est offert à tous ses événements, ceux qui attendaient compris.
 		const deux = await creer(a, { titre: "Deux" }, true, "apercu");
-		expect((await evenement(un)).capacite).toBe(0);
+		expect((await evenement(un)).capacite).toBe(100_000);
 		expect((await evenement(deux)).capacite).toBe(100_000);
 		expect((await dossier(deux)).commande).toMatchObject({
 			forfait_code: "ultra",

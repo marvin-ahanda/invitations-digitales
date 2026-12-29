@@ -160,7 +160,7 @@ function Entete() {
 			<a href="/tarifs" aria-current={ici("/tarifs")}>
 				Tarifs
 			</a>
-			{!!utilisateur?.a_forfait && (
+			{utilisateur && (
 				<a href="/code-promo" aria-current={ici("/code-promo")}>
 					Code promo
 				</a>

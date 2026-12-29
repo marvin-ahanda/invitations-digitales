@@ -52,21 +52,20 @@ describe("créer son code promo", () => {
 	it("est réservé aux clients qui ont payé un forfait", async () => {
 		const n = await client();
 		const code = await carton(n);
-		expect(await n.lire("/evenements")).not.toContain('href="/code-promo"');
+		// Le lien se voit toujours : la page dit ce qu'il faut.
+		expect(await n.lire("/evenements")).toContain('href="/code-promo"');
 		expect(await n.lire("/code-promo")).toContain("d&#39;abord un forfait");
 		await n.envoyer("/code-promo", { code: "TROPTOT" });
 		expect(await env.DB.prepare("SELECT 1 FROM promos WHERE code = 'TROPTOT'").first()).toBeNull();
 		await payer(n, code, 7000);
-		expect(await n.lire("/evenements")).toContain('href="/code-promo"');
 		expect((await n.envoyer("/code-promo", { code: "enfin 1" })).status).toBe(303);
 		const p = await n.lire("/code-promo");
 		expect(p).toContain("ENFIN1");
 		expect(p).toContain("https://wa.me/?text=");
 	});
-	it("ne suffit pas avec un forfait offert", async () => {
+	it("ne suffit pas avec un forfait offert à un seul carton", async () => {
 		const n = await client();
 		await creer(n, {}, false, "ultra");
-		expect(await n.lire("/evenements")).not.toContain('href="/code-promo"');
 		expect((await n.envoyer("/code-promo", { code: "OFFERT" })).status).toBe(422);
 	});
 	it("demande un compte", async () => {
