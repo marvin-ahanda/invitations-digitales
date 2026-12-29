@@ -134,6 +134,7 @@ Le site ne reçoit que le nom, l'adresse et l'identifiant Google, et ne garde au
 - **Nom du site :** `NOM_SITE` dans `cloudflare.config.ts`.
 - **Adresse du site :** `ADRESSE` dans `src/adresse.ts`. « www » et l'ancienne adresse en workers.dev y mènent ; les invitations déjà envoyées s'ouvrent toujours à l'ancienne. Le domaine se rattache dans Cloudflare, onglet **Domains** de l'application.
 - **Référencement :** `src/referencement.tsx` tient la liste des pages à retenir, avec leur titre et leur résumé, `/robots.txt`, `/sitemap.xml`, la fiche schema.org de l'accueil et `/llms.txt` pour les assistants IA. Toute autre page demande à ne pas être indexée, les invitations des clients d'abord.
+- **Pages par événement :** `src/fetes.ts` contient les textes de `/invitations/mariage`, `/invitations/dot`, etc. Ajouter une entrée crée la page et l'inscrit au plan du site. Leurs cartons d'exemple viennent de `outils/rendre.mjs` et `outils/exemples.mjs`.
 - **Forfaits, prix et contenu :** dans **Administration > Tarifs**. Les commandes déjà payées gardent leur prix et leur contenu.
 - **Prix de départ de la musique, de la vidéo et du Pack Immersion :** dans **Administration > Créations exclusives > Prix et exemples**.
 - **Part de l'acompte et moyen de paiement hors ligne :** dans **Administration > Réglages**.

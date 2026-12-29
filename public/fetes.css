@@ -1,0 +1,259 @@
+/* Les pages /invitations, et les rubriques « Comment ça marche » et « Pourquoi nous choisir » de l'accueil.
+   Les couleurs viennent de charte.css. */
+.etapes-carton,
+.raisons,
+.fete-conseils,
+.fetes-liens {
+	display: grid;
+	margin: 36px 0 0;
+	padding: 0;
+	list-style: none;
+}
+:is(.etapes-carton, .raisons, .fete-conseils) h3 {
+	color: var(--fort);
+	font-size: 19px;
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+}
+:is(.etapes-carton, .raisons, .fete-conseils) p {
+	margin-top: 8px;
+	color: var(--gris);
+	font-size: 16px;
+	line-height: 1.5;
+	text-wrap: pretty;
+}
+.etapes-carton {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 24px;
+	counter-reset: etape;
+}
+.etapes-carton li {
+	padding-top: 20px;
+	border-top: 2px solid var(--trait);
+	counter-increment: etape;
+}
+.etapes-carton li::before {
+	content: counter(etape);
+	display: block;
+	margin-bottom: 14px;
+	color: var(--vert);
+	font:
+		900 44px/1 titre,
+		sans-serif;
+	letter-spacing: -0.04em;
+}
+.raisons {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 16px;
+}
+.raisons li {
+	padding: 26px 26px 28px;
+	border: 1px solid var(--bord-panneau);
+	border-radius: 24px;
+	background: var(--panneau);
+}
+.raisons svg {
+	width: 30px;
+	height: 30px;
+	margin-bottom: 16px;
+	fill: none;
+	stroke: var(--vert);
+	stroke-width: 1.7;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* Une page d'événement */
+.fete > section {
+	margin-top: 76px;
+}
+.fete > section > h2 + p {
+	margin-top: 8px;
+	color: var(--gris);
+}
+.fete .bouton {
+	text-decoration: none;
+}
+.fete-tete {
+	max-width: 640px;
+}
+.fete-tete p,
+.fete-presentation > div > p:not(.retour) {
+	margin-top: 16px;
+	color: var(--gris);
+	font-size: 18px;
+	line-height: 1.5;
+	text-wrap: pretty;
+}
+.fete-presentation {
+	display: grid;
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+	align-items: center;
+	gap: 36px clamp(30px, 6vw, 96px);
+}
+.fete-presentation h1 {
+	margin-top: 14px;
+}
+.fete-presentation .bouton {
+	margin: 28px 0 14px;
+}
+.fete-presentation small {
+	display: block;
+}
+.fete-presentation figure {
+	justify-self: center;
+	width: min(100%, 290px);
+	margin: 0;
+}
+.fete-presentation img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 9 / 16;
+	border-radius: 20px;
+	box-shadow: 0 24px 60px rgb(var(--ombre) / 0.45);
+}
+.fete-presentation figcaption {
+	margin-top: 14px;
+	color: var(--gris);
+	font-size: 14px;
+	text-align: center;
+}
+.fete-conseils {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 30px clamp(28px, 5vw, 72px);
+}
+.fete-textes {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px;
+	margin-top: 28px;
+}
+.fete-textes figure {
+	margin: 0;
+	padding: 26px 28px 30px;
+	border: 1px solid var(--bord-panneau);
+	border-radius: 24px;
+	background: var(--panneau);
+}
+.fete-textes figcaption {
+	color: var(--gris);
+	font-size: 15px;
+}
+.fete-textes blockquote {
+	margin: 12px 0 0;
+	color: var(--craie);
+	font-size: 20px;
+	line-height: 1.45;
+	text-wrap: pretty;
+}
+.fete-questions {
+	max-width: 780px;
+	margin: 20px 0 34px;
+}
+.fete-questions > div {
+	padding: 22px 0;
+	border-bottom: 1px solid var(--filet);
+}
+.fete-questions dt {
+	color: var(--fort);
+	font-size: 18px;
+	font-weight: 500;
+	line-height: 1.35;
+}
+.fete-questions dd {
+	margin: 8px 0 0;
+	color: var(--gris);
+	line-height: 1.5;
+	text-wrap: pretty;
+}
+.fetes-liens {
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 24px 16px;
+}
+.fetes-liens a {
+	display: grid;
+	gap: 12px;
+	color: var(--craie);
+	font-size: 16px;
+	font-weight: 500;
+	line-height: 1.25;
+	text-decoration: none;
+}
+.fetes-liens img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 9 / 16;
+	border-radius: 14px;
+	object-fit: cover;
+	transition: transform 0.25s;
+}
+.fetes-liens a:hover {
+	color: var(--fort);
+}
+.fetes-liens a:hover img {
+	transform: translateY(-4px);
+}
+@media (max-width: 960px) {
+	.fetes-liens {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+	.etapes-carton,
+	.raisons {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+@media (max-width: 700px) {
+	.fete-presentation,
+	.fete-conseils,
+	.fete-textes,
+	.etapes-carton,
+	.raisons {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.fete > section {
+		margin-top: 56px;
+	}
+	.fete .bouton {
+		width: 100%;
+	}
+	.fete-presentation figure {
+		width: 230px;
+	}
+	.raisons {
+		gap: 12px;
+	}
+	.raisons li {
+		display: grid;
+		grid-template-columns: 30px minmax(0, 1fr);
+		column-gap: 16px;
+		padding: 20px;
+	}
+	.raisons svg {
+		grid-row: 1 / 3;
+		margin: 0;
+	}
+	/* Le chiffre et son titre sur une même ligne : quatre étapes tiennent dans un écran. */
+	.etapes-carton {
+		gap: 18px;
+	}
+	.etapes-carton li {
+		display: grid;
+		grid-template-columns: 30px minmax(0, 1fr);
+		column-gap: 16px;
+	}
+	.etapes-carton li::before {
+		grid-row: 1 / 3;
+		margin: 0;
+		font-size: 36px;
+	}
+	.fetes-liens {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.fetes-liens img {
+		transition: none;
+	}
+}

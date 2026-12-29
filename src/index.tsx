@@ -28,6 +28,8 @@ import { afficher } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { enTexte, PLAN, ROBOTS } from "./referencement.tsx";
 import { Accueil, QUESTIONS } from "./vues/accueil.tsx";
+import { lireFete } from "./fetes.ts";
+import { PageFete, PageFetes } from "./vues/fetes.tsx";
 import { Carte } from "./vues/carte.tsx";
 import { Carton } from "./vues/carton.tsx";
 import { Editeur } from "./vues/editeur.tsx";
@@ -103,6 +105,12 @@ app.get("/ouvertures.css", (c) =>
 );
 app.get("/tarifs", async (c) => afficher(c, <PageTarifs grille={await lireGrille()} />));
 app.get("/tarifs/comparer", async (c) => afficher(c, <PageComparer grille={await lireGrille()} />));
+app.get("/invitations", (c) => afficher(c, <PageFetes />));
+app.get("/invitations/:cle", async (c) => {
+	const cle = c.req.param("cle"),
+		f = lireFete(cle);
+	return f ? afficher(c, <PageFete cle={cle} f={f} grille={await lireGrille()} />) : c.notFound();
+});
 app.get("/confidentialite", (c) => afficher(c, <PageConfidentialite />));
 app.get("/conditions", (c) => afficher(c, <PageConditions />));
 /** Un exemple de l'accueil, ouvert comme par un invité. */

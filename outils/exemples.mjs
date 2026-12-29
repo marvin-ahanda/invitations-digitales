@@ -10,6 +10,8 @@ import { rendre } from "./rendre.mjs";
 /** L'accueil montre un exemple sur 300 px de large au plus, et un carton sans photo sur 58 px : le double suffit. */
 const GRANDE = { avif: [600, 52], webp: [320, 58] },
 	PETITE = { avif: [150, 50], webp: [120, 50] },
+	/** Sur la page de sa fête. */
+	FETE = { avif: [560, 52], webp: [300, 56] },
 	/** La photo d'origine d'un exemple, montrée à côté de son carton. */
 	PHOTO = { cle: "esther-et-ludovic", avif: [440, 50], webp: [300, 54] };
 const ENCODER = `
@@ -28,12 +30,13 @@ with ThreadPoolExecutor(4) as equipe:
 
 const source = fs.mkdtempSync(path.join(os.tmpdir(), "exemples-")),
 	sortie = path.join(import.meta.dirname, "../public/exemples");
-const { exemples, autres } = await rendre(source);
+const { exemples, autres, fetes } = await rendre(source);
 fs.rmSync(sortie, { recursive: true, force: true });
 fs.mkdirSync(sortie);
 const taches = [
 	...exemples.flatMap((x) => Object.entries(GRANDE).map(([genre, r]) => [x, genre, r])),
 	...autres.flatMap((x) => Object.entries(PETITE).map(([genre, r]) => [x, genre, r])),
+	...fetes.flatMap((x) => Object.entries(FETE).map(([genre, r]) => [x, genre, r])),
 	["photo", "avif", PHOTO.avif],
 	["photo", "webp", PHOTO.webp],
 ];

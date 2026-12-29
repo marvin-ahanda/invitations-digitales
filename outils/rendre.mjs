@@ -33,6 +33,75 @@ const SANS_PHOTO = {
 	},
 };
 
+/** Un carton sans photo par type d'événement, pour les pages /invitations (src/fetes.ts). Noms imaginaires. */
+const FETES = {
+	"fete-dot": {
+		type: "dot",
+		modele: "photo-noces",
+		style: '{"palette":"chocolat","ecriture":"affirmee"}',
+		titre: "Aïcha & Samuel",
+		surtitre: "Les familles Mballa et Diop",
+		phrase: "vous invitent à la dot de leurs enfants",
+		date: "2027-04-10",
+	},
+	"fete-fiancailles": {
+		type: "autre",
+		nom_type: "Fiançailles",
+		modele: "photo-noces",
+		style: '{"palette":"rose","ecriture":"fine"}',
+		titre: "Naomi & Patrick",
+		surtitre: "Ils se sont dit oui",
+		phrase: "et vous invitent à fêter leurs fiançailles",
+		date: "2027-05-08",
+	},
+	"fete-bapteme": {
+		type: "bapteme",
+		modele: "photo-nom",
+		style: '{"palette":"ciel","ecriture":"ronde"}',
+		titre: "Nathan",
+		surtitre: "Ses parents, son parrain et sa marraine",
+		phrase: "vous invitent à son baptême",
+		date: "2027-04-04",
+	},
+	"fete-naissance": {
+		type: "naissance",
+		modele: "photo-nom",
+		style: '{"palette":"lavande","ecriture":"ronde"}',
+		titre: "Maéva",
+		surtitre: "Elle est arrivée !",
+		phrase: "Venez fêter avec nous l'arrivée de notre fille",
+		date: "2027-03-06",
+	},
+	"fete-diplome": {
+		type: "diplome",
+		modele: "photo-paraphe",
+		style: '{"palette":"nuit","ecriture":"elegante"}',
+		titre: "Grâce",
+		surtitre: "Master en finance",
+		phrase: "vous invite à célébrer la remise de son diplôme",
+		date: "2027-07-17",
+	},
+	"fete-soiree": {
+		type: "soiree",
+		modele: "photo-nom",
+		style: '{"palette":"noir","ecriture":"artdeco"}',
+		titre: "Nuit blanche",
+		surtitre: "Soirée de gala",
+		phrase: "Une nuit, une seule, à vivre ensemble",
+		date: "2027-12-18",
+	},
+	"fete-conference": {
+		type: "professionnel",
+		modele: "photo-paraphe",
+		style: '{"palette":"blanc","ecriture":"moderne"}',
+		titre: "Rencontres du numérique",
+		surtitre: "Conférence annuelle, Douala",
+		phrase: "Nous avons le plaisir de vous convier à cette journée",
+		date: "2027-10-14",
+	},
+	"fete-hommage": SANS_PHOTO.hommage,
+};
+
 /** Écrit <dossier>/<clé>.png, en 1080 × 1920, pour chaque exemple puis pour chaque page sans photo. */
 export async function rendre(dossier) {
 	const paquet = path.join(dossier, "premieres.mjs");
@@ -66,7 +135,9 @@ export async function rendre(dossier) {
 	const m = await import(pathToFileURL(paquet).href);
 	const cartons = {
 		...Object.fromEntries(Object.entries(m.EXEMPLES).map(([cle, x]) => [cle, x.e])),
-		...Object.fromEntries(Object.entries(SANS_PHOTO).map(([cle, x]) => [cle, m.exemple(x)])),
+		...Object.fromEntries(
+			Object.entries({ ...SANS_PHOTO, ...FETES }).map(([cle, x]) => [cle, m.exemple(x)]),
+		),
 	};
 	let page = "";
 	const serveur = http.createServer((q, r) => {
@@ -108,5 +179,9 @@ export async function rendre(dossier) {
 	}
 	await nav.close();
 	serveur.close();
-	return { exemples: Object.keys(m.EXEMPLES), autres: Object.keys(SANS_PHOTO) };
+	return {
+		exemples: Object.keys(m.EXEMPLES),
+		autres: Object.keys(SANS_PHOTO),
+		fetes: Object.keys(FETES),
+	};
 }

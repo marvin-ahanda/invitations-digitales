@@ -4,6 +4,8 @@ import { raw } from "hono/html";
 import { ADRESSE } from "./adresse.ts";
 import { OFFRES, ouverte, TOUTES_OFFRES } from "./creations/offres.ts";
 import type { Vente } from "./creations/offres.ts";
+import { FETES } from "./fetes.ts";
+import type { Fete } from "./fetes.ts";
 import { capaciteLisible, fcfa } from "./forfaits.ts";
 import type { Forfait } from "./forfaits.ts";
 
@@ -30,6 +32,17 @@ export const PUBLIQUES: Record<string, { titre?: string; resume?: string }> = {
 	},
 	"/creations/musique": { titre: "Musique personnalisée pour mariage et anniversaire" },
 	"/creations/video": { titre: "Invitation vidéo personnalisée, save the date" },
+	"/invitations": {
+		titre: "Invitations digitales par événement : textes et conseils",
+		resume:
+			"Mariage, dot, baptême, anniversaire, diplôme, gala, conférence, hommage : quoi écrire sur votre invitation digitale, avec des exemples de textes.",
+	},
+	...Object.fromEntries(
+		Object.entries(FETES).map(([cle, { titre, resume }]) => [
+			`/invitations/${cle}`,
+			{ titre, resume },
+		]),
+	),
 	"/confidentialite": {
 		resume: "Quelles données Carton237 garde, pourquoi, et comment les faire supprimer.",
 	},
@@ -82,6 +95,44 @@ const DESCRIPTION =
 	"Service camerounais d'invitations digitales : le client crée son carton avec sa photo, l'envoie à chaque invité sur WhatsApp et suit les réponses. Pour mariages, dots, fiançailles, baptêmes, naissances, anniversaires, diplômes, soirées, conférences, hommages et obsèques.";
 const enVente = (grille: Array<Forfait>) => grille.filter((f) => f.prix);
 
+const Donnees = ({ x }: { x: object }) => (
+	<script type="application/ld+json">
+		{raw(JSON.stringify(x).replaceAll("<", String.raw`\u003c`))}
+	</script>
+);
+const foire = (questions: Questions) => ({
+	"@type": "FAQPage",
+	mainEntity: questions.map(([name, text]) => ({
+		"@type": "Question",
+		name,
+		acceptedAnswer: { "@type": "Answer", text },
+	})),
+});
+/** Les questions d'une page d'événement, et sa place dans le site. */
+export const FicheFete = ({ cle, f }: { cle: string; f: Fete }) => (
+	<Donnees
+		x={{
+			"@context": "https://schema.org",
+			"@graph": [
+				foire(f.questions),
+				{
+					"@type": "BreadcrumbList",
+					itemListElement: [
+						["Accueil", "/"],
+						["Invitations", "/invitations"],
+						[f.nom, `/invitations/${cle}`],
+					].map(([name, chemin], n) => ({
+						"@type": "ListItem",
+						position: n + 1,
+						name,
+						item: ADRESSE + chemin,
+					})),
+				},
+			],
+		}}
+	/>
+);
+
 /** La fiche du service, au format schema.org. Aucun avis ni note : ceux de l'accueil sont des exemples. */
 export const Fiche = ({ grille, questions }: { grille: Array<Forfait>; questions: Questions }) => {
 	const editeur = { "@id": `${ADRESSE}/#editeur` },
@@ -122,21 +173,10 @@ export const Fiche = ({ grille, questions }: { grille: Array<Forfait>; questions
 					})),
 				}),
 			},
-			{
-				"@type": "FAQPage",
-				mainEntity: questions.map(([name, text]) => ({
-					"@type": "Question",
-					name,
-					acceptedAnswer: { "@type": "Answer", text },
-				})),
-			},
+			foire(questions),
 		],
 	};
-	return (
-		<script type="application/ld+json">
-			{raw(JSON.stringify(fiche).replaceAll("<", String.raw`\u003c`))}
-		</script>
-	);
+	return <Donnees x={fiche} />;
 };
 
 /** Le service en texte simple, pour les assistants IA qui le cherchent à cette adresse. */
@@ -174,7 +214,7 @@ ${questions.map(([q, r]) => `### ${q}\n\n${r}`).join("\n\n")}
 
 ## Pages
 
-${Object.keys(PUBLIQUES)
-	.map((x) => `- ${ADRESSE}${x}`)
+${Object.entries(PUBLIQUES)
+	.map(([x, p]) => `- ${ADRESSE}${x}${p.titre ? ` : ${p.titre}` : ""}`)
 	.join("\n")}
 `.replaceAll("\u00a0", " ");

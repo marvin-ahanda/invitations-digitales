@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
+import { FETES } from "../src/fetes.ts";
+import { TYPES } from "../src/modele.ts";
 import { PUBLIQUES } from "../src/referencement.tsx";
 import { creer, Navigateur, organisateur } from "./outils.ts";
 
@@ -25,6 +27,25 @@ describe("référencement", () => {
 			titres.add(/<title>(.*?)<\/title>/.exec(html)![1]);
 		}
 		expect(titres.size).toBe(pages.length);
+	});
+	it("ouvre une page par type d'événement, reliée au formulaire et à l'accueil", async () => {
+		const n = new Navigateur(),
+			accueil = await n.lire("/"),
+			liste = await n.lire("/invitations");
+		for (const [cle, f] of Object.entries(FETES)) {
+			expect(Object.hasOwn(TYPES, f.type)).toBe(true);
+			expect(liste).toContain(`href="/invitations/${cle}"`);
+			const page = await n.lire(`/invitations/${cle}`);
+			expect(page).toContain(`href="/evenements/nouveau?type=${f.type}"`);
+			expect(page).toContain("Comment ça marche");
+			expect(page).toContain("7\u00a0000\u00a0FCFA");
+			expect(page.includes("Pourquoi nous choisir")).toBe(!f.sobre);
+			expect(f.resume.length).toBeLessThan(165);
+		}
+		for (const x of ["Comment ça marche", "Pourquoi nous choisir", 'href="/invitations/dot"']) {
+			expect(accueil).toContain(x);
+		}
+		expect((await n.aller("/invitations/constructor")).status).toBe(404);
 	});
 	it("garde les pages privées et les invitations hors des moteurs", async () => {
 		const o = await organisateur(),

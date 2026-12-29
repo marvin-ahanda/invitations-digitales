@@ -11,6 +11,7 @@ import type { Vente } from "../creations/offres.ts";
 import { styleTheme } from "./carte.tsx";
 import { Carrousel, Extrait, Extraits } from "./carrousel.tsx";
 import { CreationsAccueil } from "./creations.tsx";
+import { CommentCaMarche, PourquoiNous } from "./fetes.tsx";
 import { ImageExemple } from "./exemple.tsx";
 import { Film } from "./film.tsx";
 import { TarifsAccueil } from "./forfait.tsx";
@@ -189,6 +190,7 @@ export function Accueil({
 					<link rel="stylesheet" href="/ouvertures.css" />
 					<link rel="stylesheet" href="/film.css" />
 					<link rel="stylesheet" href="/creations.css" />
+					<link rel="stylesheet" href="/fetes.css" />
 					<link rel="stylesheet" href="/accueil.css" />
 					<script src="/js/accueil.js" type="module" />
 				</>
@@ -224,7 +226,9 @@ export function Accueil({
 						<BoutonMenu />
 						<div>
 							<a href="#exemples">Exemples de cartons</a>
+							<a href="#etapes">Comment ça marche</a>
 							<a href="#creations">Musique et vidéo personnalisées</a>
+							<a href="#pourquoi">Pourquoi nous choisir</a>
 							<a href="#temoignages">Témoignages</a>
 							<a href={tarifs}>Tarifs</a>
 							<a href="#questions">Questions fréquentes</a>
@@ -350,7 +354,19 @@ export function Accueil({
 					</div>
 				</section>
 
+				<section class="rayon" id="etapes">
+					<h2>Comment ça marche</h2>
+					<p>Quatre étapes, sur votre téléphone. Vous payez seulement à la dernière.</p>
+					<CommentCaMarche />
+				</section>
+
 				<CreationsAccueil vente={vente} />
+
+				<section class="rayon" id="pourquoi">
+					<h2>Pourquoi nous choisir</h2>
+					<p>Ce que vous trouverez ici, et que vos invités remarqueront.</p>
+					<PourquoiNous />
+				</section>
 
 				<section class="rayon" id="temoignages">
 					<h2>Témoignages</h2>
@@ -414,7 +430,7 @@ export function Accueil({
 							<ul>
 								{FETES.slice(n * 4, n * 4 + 4).map(([type, nom]) => (
 									<li>
-										<a href={pour(type)}>{nom}</a>
+										<a href={`/invitations/${type}`}>{nom}</a>
 									</li>
 								))}
 							</ul>
@@ -424,7 +440,16 @@ export function Accueil({
 						<h2 id="pied-decouvrir">Découvrir</h2>
 						<ul>
 							<li>
+								<a href="/invitations">Toutes les invitations</a>
+							</li>
+							<li>
 								<a href="#exemples">Exemples</a>
+							</li>
+							<li>
+								<a href="#etapes">Comment ça marche</a>
+							</li>
+							<li>
+								<a href="#pourquoi">Pourquoi nous choisir</a>
 							</li>
 							<li>
 								<a href="/creations/musique">Musique personnalisée</a>
