@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { raw } from "hono/html";
 import { useContext } from "hono/jsx";
 import type { Child } from "hono/jsx";
+import { PUBLIQUES, Reperes } from "../referencement.tsx";
 import { ContexteInfos } from "../rendu.tsx";
 
 export function Html({
@@ -223,13 +224,15 @@ export function Page({
 	tete?: Child;
 	children?: Child;
 }) {
-	const { utilisateur, auxiliaire } = useContext(ContexteInfos);
+	const { utilisateur, auxiliaire, chemin } = useContext(ContexteInfos),
+		complet = `${(Object.hasOwn(PUBLIQUES, chemin) && PUBLIQUES[chemin].titre) || titre} | ${env.NOM_SITE}`;
 	return (
 		<Html
-			titre={`${titre} | ${env.NOM_SITE}`}
+			titre={complet}
 			corps={{ class: classe }}
 			tete={
 				<>
+					<Reperes chemin={chemin} titre={complet} />
 					<Charte />
 					<link rel="stylesheet" href="/app.css" />
 					{(utilisateur || auxiliaire ? ["menu", "alertes", ...scripts] : scripts).map((s) => (

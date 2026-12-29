@@ -26,7 +26,8 @@ import { invitations } from "./public.tsx";
 import { notifications } from "./saspay.ts";
 import { afficher } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
-import { Accueil } from "./vues/accueil.tsx";
+import { enTexte, PLAN, ROBOTS } from "./referencement.tsx";
+import { Accueil, QUESTIONS } from "./vues/accueil.tsx";
 import { Carte } from "./vues/carte.tsx";
 import { Carton } from "./vues/carton.tsx";
 import { Editeur } from "./vues/editeur.tsx";
@@ -85,6 +86,14 @@ app.get("/", async (c) => {
 		accueil = { cle, html: String(<Accueil origine={origin} grille={grille} vente={creees} />) };
 	}
 	return c.html(accueil.html);
+});
+app.get("/robots.txt", (c) => c.text(ROBOTS));
+app.get("/sitemap.xml", (c) =>
+	c.body(PLAN, 200, { "Content-Type": "application/xml; charset=utf-8" }),
+);
+app.get("/llms.txt", async (c) => {
+	const [grille, creees] = await Promise.all([lireGrille(), lireVente()]);
+	return c.text(enTexte(grille, creees, QUESTIONS));
 });
 app.get("/ouvertures.css", (c) =>
 	c.body(STYLES, 200, {

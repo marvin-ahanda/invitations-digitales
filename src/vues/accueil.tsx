@@ -1,4 +1,5 @@
 import { ADRESSE } from "../adresse.ts";
+import { Fiche, PUBLIQUES } from "../referencement.tsx";
 import { env } from "cloudflare:workers";
 import { useContext } from "hono/jsx";
 import { EXEMPLES } from "../exemples.ts";
@@ -95,7 +96,7 @@ const TEMOIGNAGES = [
 	],
 ] as const;
 
-const QUESTIONS = [
+export const QUESTIONS = [
 	[
 		`C'est quoi, ${env.NOM_SITE} ?`,
 		`${env.NOM_SITE} crée des invitations digitales qui s'ouvrent comme de vraies : une enveloppe, une double porte, un cadeau à déballer. Vous choisissez votre photo, vous écrivez vos mots, vous envoyez sur WhatsApp, et vous suivez les réponses de vos invités au même endroit.`,
@@ -173,16 +174,17 @@ export function Accueil({
 		pour = (type: string) => `${creer}?type=${type}`;
 	return (
 		<Html
-			titre={`Invitations digitales | ${env.NOM_SITE}`}
+			titre={`${PUBLIQUES["/"].titre} | ${env.NOM_SITE}`}
 			tete={
 				<>
-					<meta name="description" content={RESUME} />
+					<meta name="description" content={PUBLIQUES["/"].resume} />
 					<link rel="canonical" href={`${ADRESSE}/`} />
 					<meta property="og:site_name" content={env.NOM_SITE} />
 					<meta property="og:title" content={TITRE} />
 					<meta property="og:description" content={RESUME} />
 					<meta property="og:image" content={`${origine}/partage.jpg`} />
 					<meta property="og:type" content="website" />
+					<Fiche grille={grille} questions={QUESTIONS} />
 					<Charte />
 					<link rel="stylesheet" href="/ouvertures.css" />
 					<link rel="stylesheet" href="/film.css" />
