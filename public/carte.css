@@ -1,4 +1,153 @@
 @font-face {
+	font-family: elsie;
+	font-weight: 900;
+	src: url(/polices/elsie-900.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: six-caps;
+	src: url(/polices/six-caps.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: cormorant-garamond;
+	font-weight: 500;
+	src: url(/polices/cormorant-garamond-500.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: federo;
+	src: url(/polices/federo.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: antonio;
+	font-weight: 700;
+	src: url(/polices/antonio-700.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: unbounded;
+	font-weight: 800;
+	src: url(/polices/unbounded-800.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: archivo-black;
+	src: url(/polices/archivo-black.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: michroma;
+	src: url(/polices/michroma.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: gruppo;
+	src: url(/polices/gruppo.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: audiowide;
+	src: url(/polices/audiowide.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: titan-one;
+	src: url(/polices/titan-one.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: chango;
+	src: url(/polices/chango.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: cinzel-decorative;
+	src: url(/polices/cinzel-decorative.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: rozha-one;
+	src: url(/polices/rozha-one.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: gloock;
+	src: url(/polices/gloock.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: oooh-baby;
+	src: url(/polices/oooh-baby.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: whisper;
+	src: url(/polices/whisper.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: leckerli-one;
+	src: url(/polices/leckerli-one.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: water-brush;
+	src: url(/polices/water-brush.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: style-script;
+	src: url(/polices/style-script.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: square-peg;
+	src: url(/polices/square-peg.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: la-belle-aurore;
+	src: url(/polices/la-belle-aurore.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: damion;
+	src: url(/polices/damion.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: mr-dafoe;
+	src: url(/polices/mr-dafoe.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: windsong;
+	src: url(/polices/windsong.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: sacramento;
+	src: url(/polices/sacramento.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: alex-brush;
+	src: url(/polices/alex-brush.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: mr-de-haviland;
+	src: url(/polices/mr-de-haviland.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: mrs-saint-delafield;
+	src: url(/polices/mrs-saint-delafield.woff2);
+	font-display: swap;
+}
+@font-face {
 	font-family: caveat-brush;
 	src: url(/polices/caveat-brush.woff2);
 	font-display: swap;

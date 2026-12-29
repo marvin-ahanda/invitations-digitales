@@ -298,7 +298,7 @@ describe("textes, versions et avis du client", () => {
 		const { p, n, code } = await preparer({ contact: "Tante Rose" });
 		await p.envoyer(
 			`${fiche(code)}/modifier`,
-			carton({ contact: "Tante Rose", titre: "Aïcha & Samuel Mballa", modele: "photo-nom" }),
+			carton({ contact: "Tante Rose", titre: "Aïcha & Samuel Mballa", modele: "photo-colonnade" }),
 		);
 		const page = await p.lire(fiche(code));
 		expect(page).toMatch(/<del>Aïcha &amp; Samuel<\/del>\s*<ins>Aïcha &amp; Samuel Mballa<\/ins>/);
@@ -309,7 +309,7 @@ describe("textes, versions et avis du client", () => {
 		await publier(n, code);
 		expect(await evenement(code)).toMatchObject({
 			titre: "Aïcha & Samuel Mballa",
-			modele: "photo-nom",
+			modele: "photo-colonnade",
 			contact: "Tante Rose",
 		});
 		expect(await p.lire("/admin/studio?q=mballa")).toContain(fiche(code));

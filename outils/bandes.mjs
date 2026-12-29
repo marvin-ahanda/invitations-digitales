@@ -18,20 +18,17 @@ const TAILLES = {
 };
 const ECART = 0.061; // entre deux cartons, en part de la hauteur
 
-/** Une ligne par thème, dans l'ordre d'affichage. « + » désigne un exemple, les autres noms une affiche. */
+/** Une ligne de huit cartons par thème, dans l'ordre d'affichage. « + » désigne un exemple, les autres noms une affiche. */
 const BANDES = {
 	mariages: [
 		"mariage-titilayo",
 		"mariage-nancy",
-		"+esther-et-ludovic",
+		"+clarisse-et-boris",
 		"mariage-thabo",
 		"mariage-edwin",
-		"mariage-chisom",
 		"mariage-andrew",
-		"mariage-ogochukwu",
 		"mariage-josephine",
 		"mariage-linus",
-		"mariage-lawrence",
 	],
 	anniversaires: [
 		"anniversaire-tosa",
@@ -40,19 +37,16 @@ const BANDES = {
 		"anniversaire-25",
 		"+eden",
 		"anniversaire-celine",
-		"anniversaire-mabel",
-		"+ryan",
-		"anniversaire-juin",
-		"anniversaire-oluwatobiloba",
+		"+vanessa",
 		"anniversaire-emeka",
 	],
 	vignettes: [
-		"+esther-et-ludovic",
+		"+clarisse-et-boris",
 		"mariage-titilayo",
 		"+dot",
 		"mariage-chisom",
 		"+ornella",
-		"+ryan",
+		"+vanessa",
 		"+eden",
 		"naissance-stephen",
 		"naissance-comfort",

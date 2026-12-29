@@ -17,20 +17,23 @@ import {
 	TYPES,
 } from "../modele.ts";
 import type { Etape, Evenement } from "../modele.ts";
+import { figurant } from "../exemples.ts";
 import { CLES, lireOuverture, Ouverture } from "../ouvertures/index.tsx";
 import type { Forfait } from "../forfaits.ts";
 import { peut } from "../forfaits.ts";
 import type { Erreurs } from "../saisie.ts";
 import { allure, corriger, lireStyle, PALETTES } from "../style.ts";
 import type { Style } from "../style.ts";
-import { clePremiere, CONSEILS, MODELES, PREMIERES } from "../themes.ts";
+import { CATALOGUE } from "../premiere/modeles/catalogue.ts";
+import { INTITULES } from "../premiere/modeles/mots.ts";
+import { clePremiere, CONSEILS, MODELES } from "../themes.ts";
 import { Carte } from "./carte.tsx";
 import { FINIR } from "./compte.tsx";
 import { ChoixGalerie } from "./galerie.tsx";
 import type { AlbumSaisi } from "./galerie.tsx";
 import { Ecritures, MesCouleurs, Palettes } from "./habits.tsx";
 import { Champ, Page } from "./page.tsx";
-import { BoutonPhoto, ChoixPhoto, FenetrePhoto, PhotoGardee } from "./photo.tsx";
+import { BoutonPhoto, ChoixPhoto, ChoixSeconde, FenetrePhoto, PhotoGardee } from "./photo.tsx";
 
 /** Suggestions sous le champ qui nomme un événement « Autre ». */
 const NOMS_TYPES = [
@@ -111,7 +114,8 @@ const LISTES = {
 const PHRASES = JSON.stringify(
 		Object.fromEntries(Object.entries(TYPES).map(([c, t]) => [c, t.phrase])),
 	),
-	CONSEILLES = JSON.stringify(CONSEILS);
+	CONSEILLES = JSON.stringify(CONSEILS),
+	TITRES = JSON.stringify(INTITULES);
 /** Une de ces listes, avec les choix du client marqués. */
 const liste = (nom: keyof typeof LISTES, marque: "checked" | "selected", ...choix: Array<string>) =>
 	raw(choix.reduce((html, x) => html.replace(`value="${x}"`, `$& ${marque}=""`), LISTES[nom]));
@@ -186,10 +190,13 @@ export function Apercu({ e }: { e: Evenement }) {
 	if (e.type === "autre" && !e.nom_type) {
 		x.nom_type = "Votre événement";
 	}
+	// Tant que le client n'a pas mis sa photo, une personne d'exemple montre où elle ira.
+	const vide = !e.portrait_id && !aCouverture(e) && !!clePremiere(e.modele),
+		exemplaire = vide && MODELES.includes(e.modele);
 	return (
 		<>
-			<Carte e={x} essai />
-			{!e.portrait_id && !aCouverture(e) && clePremiere(e.modele) && <BoutonPhoto />}
+			<Carte e={exemplaire ? { ...x, ...figurant(e.type) } : x} essai />
+			{vide && <BoutonPhoto exemple={exemplaire} />}
 			<template>
 				<Ouverture e={x} invite={{ nom: "Nom de l'invité", jeton: "" }} />
 			</template>
@@ -197,52 +204,103 @@ export function Apercu({ e }: { e: Evenement }) {
 	);
 }
 
-/** Les cinq premières pages, avec la photo et les mots du client. */
-export const Pages = ({ e }: { e: Evenement }) => (
+/** Des premières pages, avec la photo et les mots du client. Le formulaire les demande par trois, quand elles sont à l'écran. */
+export const PAR_LOT = 4;
+export const Pages = ({ e, cles }: { e: Evenement; cles: Array<string> }) => (
 	<>
-		{MODELES.map((modele) => (
-			<Carte e={{ ...e, modele }} mini essai />
-		))}
+		{cles
+			.filter((cle) => Object.hasOwn(CATALOGUE, cle))
+			.slice(0, PAR_LOT)
+			.map((cle) => (
+				<Carte
+					e={{ ...e, modele: `photo-${cle}` }}
+					mini
+					essai
+					repere={`v${MODELES.indexOf(`photo-${cle}`)}-`}
+				/>
+			))}
 	</>
 );
 
-/** La place de ces pages dans le formulaire : public/js/editeur.js les y dessine. */
-const ChoixPage = ({ e }: { e: Evenement }) => (
-	<fieldset
-		class="choix-page"
-		hidden={!e.portrait_id}
-		data-entiere={e.portrait_id && !e.silhouette_id ? "" : undefined}
-	>
-		<legend>La première page</legend>
-		<p>Votre photo, présentée de cinq façons. Touchez celle que vous préférez.</p>
-		<div class="pages-photo">
-			{Object.entries(PREMIERES).map(([cle, p]) => (
-				<label>
-					<input
-						type="radio"
-						name="modele"
-						value={`photo-${cle}`}
-						checked={e.modele === `photo-${cle}`}
-					/>
-					<span class="vignette" />
-					<b>{p.nom}</b>
-					<small>{p.aide}</small>
-				</label>
-			))}
-			{!clePremiere(e.modele) && (
-				<label data-actuelle>
-					<input type="radio" name="modele" value={e.modele} checked />
-					<span class="vignette">
-						{/* Sans son dessin : ses dégradés, cachés ici, manqueraient à l'aperçu qui porte les mêmes repères. */}
-						<Carte e={{ ...e, portrait_id: null }} mini leger />
-					</span>
-					<b>Page actuelle</b>
-					<small>Garder la première page que vos invités connaissent</small>
-				</label>
-			)}
-		</div>
-	</fieldset>
-);
+const seProposeA = (cle: string, type: string) => CATALOGUE[cle].types.includes(type);
+const nombreDe = (type: string) =>
+	Object.keys(CATALOGUE).filter((cle) => seProposeA(cle, type)).length;
+/** La première page : les modèles de la fête choisie. public/js/editeur.js y met la photo du client. */
+const ChoixPage = ({ e }: { e: Evenement }) => {
+	const { langue } = lireStyle(e),
+		titres = INTITULES[e.type];
+	return (
+		<fieldset class="choix-page" data-titres={TITRES}>
+			<legend>Le modèle</legend>
+			<p>
+				<b data-nombre>{nombreDe(e.type)}</b> modèles pour cette fête. Touchez-les : votre photo et
+				vos mots y prennent place.
+			</p>
+			<div class="pages-photo">
+				{!MODELES.includes(e.modele) && (
+					<label data-actuelle>
+						<input type="radio" name="modele" value={e.modele} checked />
+						<span class="vignette">
+							{/* Sa version légère, sans dessin : ses dégradés porteraient les mêmes repères que ceux de l'aperçu. */}
+							<Carte e={e} mini leger essai />
+						</span>
+						<b>Page actuelle</b>
+						<small>Garder la première page que vos invités connaissent</small>
+					</label>
+				)}
+				{Object.entries(CATALOGUE).map(([cle, f]) => (
+					<label
+						data-cle={cle}
+						data-types={f.types.join(" ")}
+						data-deux={f.deux ? "" : undefined}
+						hidden={!seProposeA(cle, e.type)}
+					>
+						<input
+							type="radio"
+							name="modele"
+							value={`photo-${cle}`}
+							checked={e.modele === `photo-${cle}`}
+						/>
+						<span class="vignette">
+							<img
+								src={`/modeles/apercus/${cle}.webp`}
+								width={270}
+								height={480}
+								alt=""
+								loading="lazy"
+							/>
+						</span>
+						<b>{f.nom}</b>
+						<small>{f.aide}</small>
+						{f.deux && <i>1 ou 2 photos</i>}
+					</label>
+				))}
+			</div>
+			<ChoixSeconde e={e} cle={clePremiere(e.modele)} />
+			<div
+				class="langue-titre"
+				role="radiogroup"
+				aria-label="Langue du grand titre"
+				hidden={!titres}
+			>
+				<p class="etiquette">Le grand titre</p>
+				{(["en", "fr"] as const).map((l) => (
+					<label>
+						<input
+							type="radio"
+							name="langue"
+							value={l}
+							checked={(langue || titres?.origine) === l}
+						/>
+						<span>
+							<b data-titre={l}>{titres?.[l]}</b> {l === "en" ? "en anglais" : "en français"}
+						</span>
+					</label>
+				))}
+			</div>
+		</fieldset>
+	);
+};
 
 /** Un événement n'a qu'un carton : où est l'autre, et quoi faire. */
 const DejaUnCarton = ({ e, d }: { e: Evenement; d: Semblable & { ouvrir: boolean } }) => (
@@ -418,6 +476,26 @@ export function Editeur({
 						</p>
 					)}
 
+					<fieldset class="grille votre-fete">
+						<legend>Votre fête</legend>
+						<Champ nom="type" label="Type d'événement" erreur={erreurs["type"]}>
+							<select id="type" name="type">
+								{liste("types", "selected", e.type)}
+							</select>
+						</Champ>
+						<Champ
+							nom="nom_type"
+							label="Nom de votre événement"
+							value={e.nom_type}
+							maxlength={40}
+							erreur={erreurs["nom_type"]}
+							required
+							list="noms-types"
+							placeholder="Départ à la retraite"
+						/>
+						<datalist id="noms-types">{raw(LISTES.nomsTypes)}</datalist>
+					</fieldset>
+
 					{!aCouverture(e) && (
 						<>
 							<ChoixPhoto
@@ -448,22 +526,6 @@ export function Editeur({
 
 					<fieldset class="grille">
 						<legend>Le texte du carton</legend>
-						<Champ nom="type" label="Type d'événement" erreur={erreurs["type"]}>
-							<select id="type" name="type">
-								{liste("types", "selected", e.type)}
-							</select>
-						</Champ>
-						<Champ
-							nom="nom_type"
-							label="Nom de votre événement"
-							value={e.nom_type}
-							maxlength={40}
-							erreur={erreurs["nom_type"]}
-							required
-							list="noms-types"
-							placeholder="Départ à la retraite"
-						/>
-						<datalist id="noms-types">{raw(LISTES.nomsTypes)}</datalist>
 						<Champ
 							nom="age"
 							label="Âge ou nombre d'années"
@@ -493,7 +555,13 @@ export function Editeur({
 							required
 							placeholder="Aïcha & Samuel"
 						/>
-						{zone("phrase", "Phrase d'invitation", 2, 160)}
+						{zone(
+							"phrase",
+							"Phrase d'invitation",
+							2,
+							160,
+							"Vos invités la lisent juste sous la première page, avec « Qui invite ».",
+						)}
 						<Champ
 							nom="date"
 							label="Date"

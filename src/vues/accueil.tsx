@@ -41,8 +41,8 @@ const ENSEIGNES = [
 
 /** Les fêtes proposées d'emblée : type d'événement, nom, et les deux vignettes qui l'illustrent. */
 const FETES = [
-	["mariage", "Mariage", "esther-et-ludovic", "mariage-titilayo"],
-	["anniversaire", "Anniversaire", "ornella", "ryan"],
+	["mariage", "Mariage", "clarisse-et-boris", "mariage-titilayo"],
+	["anniversaire", "Anniversaire", "ornella", "vanessa"],
 	["dot", "Dot", "dot", "mariage-chisom"],
 	["bapteme", "Baptême", "naissance-stephen", "eden"],
 	["naissance", "Naissance", "naissance-comfort", "naissance-mashud"],
@@ -57,7 +57,7 @@ const TEMOIGNAGES = [
 		"Sandrine",
 		"Douala",
 		"Mariage",
-		"esther-et-ludovic",
+		"clarisse-et-boris",
 		"Ma belle-mère a touché la porte et a poussé un cri en nous voyant apparaître. Elle l'a ensuite montrée à tout le quartier.",
 	],
 	[
@@ -78,7 +78,7 @@ const TEMOIGNAGES = [
 		"Arnaud",
 		"Kribi",
 		"Anniversaire",
-		"ryan",
+		"vanessa",
 		"Je savais qui venait et combien de personnes prévoir. Pour le traiteur, ça change tout.",
 	],
 	[
@@ -254,7 +254,6 @@ export function Accueil({
 						<span>Une invitation</span> <span>qu’on a envie d’ouvrir</span>
 					</h1>
 					<a class="appel" href={creer}>
-						<Extraits />
 						<span class="bouton-appel">
 							Créer mon carton <Fleche />
 						</span>
@@ -321,7 +320,7 @@ export function Accueil({
 								<figcaption>Votre photo</figcaption>
 							</figure>
 							<figure class="apres">
-								<ImageExemple cle="esther-et-ludovic" />
+								<ImageExemple cle="apres" />
 								<figcaption>Votre carton</figcaption>
 							</figure>
 						</div>

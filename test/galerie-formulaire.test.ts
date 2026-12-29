@@ -1,6 +1,7 @@
 /** La galerie choisie dans le formulaire du carton : présente dès l'enregistrement, absente sans photo. */
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
+import { EN_ATTENTE } from "../src/fichiers.ts";
 import { accorder, carton, creer, evenement, Navigateur, organisateur } from "./outils.ts";
 import { fichier, jpeg } from "./images.ts";
 
@@ -149,7 +150,7 @@ describe("galerie dans le formulaire du carton", () => {
 	});
 	it("n'accumule pas les photos abandonnées", async () => {
 		const n = await organisateur(),
-			ids = await plusieurs(n, 11);
+			ids = await plusieurs(n, EN_ATTENTE + 1);
 		expect(await existe(ids[0])).toBe(false);
 		expect(await existe(ids[1])).toBe(true);
 	});

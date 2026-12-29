@@ -4,6 +4,7 @@ import { capaciteLisible, fcfa, premierAvec } from "../forfaits.ts";
 import type { Forfait } from "../forfaits.ts";
 import type { Evenement } from "../modele.ts";
 import { lireCadrage } from "../premiere/cadrage.ts";
+import { CATALOGUE } from "../premiere/modeles/catalogue.ts";
 
 const Appareil = () => (
 	<svg viewBox="0 0 24 24" aria-hidden="true">
@@ -12,12 +13,21 @@ const Appareil = () => (
 	</svg>
 );
 
-/** Posé sur un carton sans photo : il ouvre le choix du fichier. */
-export const BoutonPhoto = () => (
-	<label class="ma-photo" for="fichier-photo">
-		<Appareil />
-		Ajouter ma photo
-	</label>
+/** Sous un carton sans photo : il ouvre le choix du fichier. exemple : une autre personne tient la place du client. */
+export const BoutonPhoto = ({ exemple = false }: { exemple?: boolean }) => (
+	<>
+		<label class="ma-photo" for="fichier-photo">
+			<Appareil />
+			{exemple ? "Mettre ma photo" : "Ajouter ma photo"}
+		</label>
+		{exemple && (
+			<p class="photo-exemple">
+				La photo montrée est un exemple.
+				<br />
+				Sans la vôtre, le carton porte des initiales.
+			</p>
+		)}
+	</>
 );
 
 /** Les réglages de la photo, dans l'ordre de cadrage.d : nom, bornes et pas. */
@@ -58,7 +68,8 @@ export function ChoixPhoto({
 		<fieldset class="choix-photo" data-envoi={envoi} data-posee={e.portrait_id ? "" : undefined}>
 			<legend>Votre photo</legend>
 			<p>
-				C'est elle que vos invités voient en premier. Prenez-la nette, avec le visage bien visible.
+				C'est elle que vos invités voient en premier. Prenez-la nette, avec le visage bien visible
+				et la tête entière.
 			</p>
 			<div class="depot">
 				<input
@@ -71,8 +82,8 @@ export function ChoixPhoto({
 				<span>
 					<b data-choisir>{e.portrait_id ? "Changer de photo" : "Choisir ma photo"}</b>
 					<small>
-						Le site détache la personne du fond, place son nom et accorde les couleurs. Rien à nous
-						envoyer.
+						Le site détache les personnes du fond et les pose dans le modèle de votre choix. Rien à
+						nous envoyer.
 					</small>
 				</span>
 			</div>
@@ -106,6 +117,53 @@ export function ChoixPhoto({
 		</fieldset>
 	);
 }
+
+/** Une seconde photo, pour les modèles qui en montrent deux. Sans elle, ces modèles restent complets. */
+export const ChoixSeconde = ({ e, cle }: { e: Evenement; cle: string }) => {
+	const posee = !!lireCadrage(e.cadrage)?.deux,
+		deux = CATALOGUE[cle]?.deux;
+	return (
+		<div class="seconde" hidden={!e.portrait_id || !deux} data-posee={posee ? "" : undefined}>
+			<h3>
+				Une seconde photo <small>facultative</small>
+			</h3>
+			<p>
+				Ce modèle en montre une ou deux, des mêmes personnes. Avec une seule, il est déjà complet.
+			</p>
+			<div class="un-deux">
+				{[1, 2].map((n) => (
+					<figure>
+						<img
+							src={`/modeles/apercus/${deux ? cle : "satin"}${n === 2 ? "-2" : ""}.webp`}
+							data-apercu={n}
+							width={270}
+							height={480}
+							alt={`Ce modèle avec ${n === 1 ? "une photo" : "deux photos"}`}
+							loading="lazy"
+						/>
+						<figcaption>{n === 1 ? "Avec 1 photo" : "Avec 2 photos"}</figcaption>
+					</figure>
+				))}
+			</div>
+			<div class="depot">
+				<input
+					type="file"
+					id="fichier-seconde"
+					accept="image/jpeg,image/png,image/webp"
+					aria-describedby="etat-seconde"
+				/>
+				<Appareil />
+				<span>
+					<b data-choisir>{posee ? "Changer la seconde photo" : "Ajouter une seconde photo"}</b>
+				</span>
+			</div>
+			<p class="etat-photo" id="etat-seconde" role="status" />
+			<button type="button" class="lien" data-retirer-seconde>
+				Garder une seule photo
+			</button>
+		</div>
+	);
+};
 
 /** La fenêtre qui réserve la photo aux forfaits payants : le carton du client, sans puis avec elle. */
 export const FenetrePhoto = ({

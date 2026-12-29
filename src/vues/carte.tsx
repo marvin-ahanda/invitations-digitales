@@ -13,7 +13,7 @@ import {
 } from "../modele.ts";
 import type { Evenement } from "../modele.ts";
 import { lireCadrage } from "../premiere/cadrage.ts";
-import { CARRES, Premiere } from "../premiere/index.tsx";
+import { carreDe, Premiere } from "../premiere/index.tsx";
 import { allure, allureDecor, styleNom } from "../style.ts";
 import { AFFICHES, cleAffiche, clePremiere, imageFond, tailleTitre } from "../themes.ts";
 
@@ -29,16 +29,21 @@ const adresse = (e: Evenement, id: string) => `${e.images ?? `/i/${e.code}/image
 /** Le calque de la photo du client, cadré par le propriétaire du site pour ce modèle. */
 const photoDe = (e: Evenement) => (etatPhoto(e) === "posee" ? adresse(e, e.calque_id!) : undefined);
 
-/** La photo choisie par le client, sa silhouette et son cadrage. Les invités la voient si le forfait la comprend. */
+/** La photo choisie par le client, sa silhouette, son cadrage et, s'il y en a une, la seconde. Les invités la voient si le forfait la comprend. */
 export function portraitDe(e: Evenement, essai = false) {
 	const cadrage = e.portrait_id && (essai || peut(e, "photo")) ? lireCadrage(e.cadrage) : null;
-	return cadrage
-		? {
-				photo: adresse(e, e.portrait_id!),
-				silhouette: e.silhouette_id ? adresse(e, e.silhouette_id) : "",
-				cadrage,
-			}
-		: null;
+	if (!cadrage) {
+		return null;
+	}
+	const { deux } = cadrage;
+	return {
+		photo: adresse(e, e.portrait_id!),
+		silhouette: e.silhouette_id ? adresse(e, e.silhouette_id) : "",
+		cadrage,
+		seconde: deux
+			? { photo: adresse(e, deux.p), silhouette: deux.s && adresse(e, deux.s), cadrage: deux.c }
+			: null,
+	};
 }
 
 /** Le carton. Toutes les tailles suivent sa largeur ; data-image sert à le dessiner en JPEG (public/js/image.js). */
@@ -48,9 +53,12 @@ export function Carte({
 	mini,
 	leger,
 	essai = false,
+	repere,
 }: {
 	e: Evenement;
 	invite?: string;
+	/** Début des repères de son dessin, quand la page en réunit plusieurs. */
+	repere?: string;
 	/** Le client regarde son propre carton : il y voit sa photo même avant de l'avoir payée. */
 	essai?: boolean;
 	mini?: boolean;
@@ -90,7 +98,7 @@ export function Carte({
 				</article>
 			);
 		}
-		const carre = CARRES[portrait ? (portrait.silhouette ? page : "paraphe") : "sans"];
+		const carre = carreDe(page, portrait);
 		return (
 			<article
 				class="carte premiere"
@@ -98,7 +106,13 @@ export function Carte({
 				style={styleTheme(e)}
 			>
 				<ContexteMarque.Provider value={!peut(e, "sans_filigrane")}>
-					<Premiere e={e} cle={page} cadrage={null} repere={mini ? "v" : "p"} {...portrait} />
+					<Premiere
+						e={e}
+						cle={page}
+						cadrage={null}
+						repere={repere ?? (mini ? "v" : "p")}
+						{...portrait}
+					/>
 				</ContexteMarque.Provider>
 			</article>
 		);

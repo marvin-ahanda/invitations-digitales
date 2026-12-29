@@ -167,34 +167,6 @@ h1 span + span {
 .extrait img {
 	margin-left: calc(var(--h) * var(--x) * -1);
 }
-.extrait:nth-child(1) {
-	left: 22px;
-	transform: rotate(-12deg);
-}
-.extrait:nth-child(2) {
-	left: 92px;
-	transform: translateY(-10px) rotate(-3deg);
-}
-.extrait:nth-child(3) {
-	right: 92px;
-	transform: translateY(-10px) rotate(3deg);
-}
-.extrait:nth-child(4) {
-	right: 22px;
-	transform: rotate(12deg);
-}
-.appel:hover .extrait:nth-child(1) {
-	transform: translate(-20px, -8px) rotate(-19deg);
-}
-.appel:hover .extrait:nth-child(2) {
-	transform: translate(-8px, -15px) rotate(-7deg);
-}
-.appel:hover .extrait:nth-child(3) {
-	transform: translate(8px, -15px) rotate(7deg);
-}
-.appel:hover .extrait:nth-child(4) {
-	transform: translate(20px, -8px) rotate(19deg);
-}
 
 .fetes {
 	display: flex;
@@ -913,34 +885,16 @@ h1 span + span {
 	h1 span {
 		padding-inline: 0.05em;
 	}
-	/* Les cartons passent en éventail au-dessus du bouton. */
 	.appel {
 		height: auto;
-		margin-top: 92px;
-		padding: 66px 16px 17px;
+		margin-top: 30px;
+		padding: 17px 16px;
 	}
 	.bouton-appel {
 		justify-content: center;
 		width: 100%;
 		min-height: 58px;
 		padding-inline: 16px;
-	}
-	.extrait {
-		--h: 128px;
-		top: -74px;
-		bottom: auto;
-	}
-	.extrait:nth-child(1) {
-		left: calc(50% - 134px);
-	}
-	.extrait:nth-child(2) {
-		left: calc(50% - 74px);
-	}
-	.extrait:nth-child(3) {
-		right: calc(50% - 74px);
-	}
-	.extrait:nth-child(4) {
-		right: calc(50% - 134px);
 	}
 	.noms {
 		margin-top: 52px;

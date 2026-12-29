@@ -98,7 +98,7 @@ export const effacerInutiles = (evenement: number) =>
 	env.DB.prepare(
 		`DELETE FROM fichiers WHERE evenement_id = ?1 AND origine = 'client'
 		AND id NOT IN (SELECT fichier_id FROM galerie_photos WHERE evenement_id = ?1)
-		AND NOT EXISTS (SELECT 1 FROM evenements WHERE id = ?1 AND fichiers.id IN (portrait_id, silhouette_id))
+		AND NOT EXISTS (SELECT 1 FROM evenements WHERE id = ?1 AND (fichiers.id IN (portrait_id, silhouette_id) OR instr(cadrage, fichiers.id)))
 		AND (dossier NOT IN ('${PREMIERE}', '${GALERIE}') OR cree_le < ?2 OR id NOT IN (SELECT x.id FROM fichiers x
 			WHERE x.evenement_id = ?1 AND x.dossier = fichiers.dossier ORDER BY x.cree_le DESC, x.rowid DESC LIMIT ${EN_ATTENTE}))
 		AND NOT EXISTS (SELECT 1 FROM versions WHERE evenement_id = ?1 AND (instr(contenu, fichiers.id) OR instr(etapes, fichiers.id)))`,

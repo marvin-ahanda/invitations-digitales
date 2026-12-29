@@ -30,6 +30,24 @@ export async function compresser(toile, qualite) {
 	return enImage(fond, "image/jpeg", qualite);
 }
 
+/**
+ * La personne seule, sur fond transparent. Un navigateur qui n'écrit pas la transparence (Safari) envoie sa silhouette, blanche
+ * sur du noir. f dit au serveur laquelle des deux il reçoit (src/premiere/cadrage.ts).
+ */
+export async function compresserPersonne({ personne, silhouette }) {
+	let webp;
+	for (const qualite of [0.82, 0.72, 0.6, 0.45]) {
+		webp = await enImage(personne, "image/webp", qualite);
+		if (webp?.type !== "image/webp") {
+			return { image: await compresser(silhouette, 0.8), f: 2 };
+		}
+		if (webp.size <= 150_000) {
+			break;
+		}
+	}
+	return { image: webp, f: 1 };
+}
+
 /** De quoi remplir le formulaire : image, miniature et nom. L'orientation de l'appareil photo est appliquée. */
 export async function preparer(fichier, { max = 5, cote = 1600, poids = 420_000 } = {}) {
 	if (!ACCEPTES.has(fichier.type)) {

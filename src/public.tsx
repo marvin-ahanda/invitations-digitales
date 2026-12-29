@@ -92,7 +92,7 @@ invitations.get("/:code/apercu.jpg", async (c) => {
 invitations.get("/:code/image/:id", async (c) => {
 	const e = await env.DB.prepare(
 		`SELECT e.id, code, publie, ${taille(c)} image FROM evenements e JOIN fichiers f ON f.id IN (couverture_id, calque_id)
-			OR (f.id IN (portrait_id, silhouette_id) AND instr(droits, '"photo"'))
+			OR ((f.id IN (portrait_id, silhouette_id) OR instr(cadrage, f.id)) AND instr(droits, '"photo"'))
 		WHERE code = ? AND f.id = ?`,
 	)
 		.bind(c.req.param("code"), c.req.param("id"))

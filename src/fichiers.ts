@@ -32,8 +32,8 @@ const POIDS_MINI = 120_000;
 export const PREMIERE = "premiere";
 /** Dossier des photos de galerie choisies dans le formulaire, jusqu'à son enregistrement. */
 export const GALERIE = "galerie";
-/** Au-delà, les plus anciennes photos en attente d'un dossier s'effacent : cinq essais, chacun avec sa silhouette. */
-export const EN_ATTENTE = 10;
+/** Au-delà, les plus anciennes photos en attente d'un dossier s'effacent : huit essais, chacun avec sa silhouette. */
+export const EN_ATTENTE = 16;
 
 export interface Envoi {
 	image: Uint8Array;

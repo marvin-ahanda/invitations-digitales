@@ -798,12 +798,12 @@ describe("Cartons, couvertures et galeries", () => {
 		const r = await outil(claude, "update_invitation", {
 			order: num,
 			title: "Rose",
-			template: "photo-nom",
+			template: "photo-colonnade",
 		});
 		expect(r.d.changed).toHaveLength(2);
 		const p = await outil(claude, "preview_invitation", { order: num });
 		expect(await admin.lire(p.d.preview)).toContain(portrait_id);
-		expect(await evenement(c)).toMatchObject({ portrait_id, modele: "photo-noces" });
+		expect(await evenement(c)).toMatchObject({ portrait_id, modele: "photo-arche" });
 	});
 	it("ne propose plus ni les anciens modèles, ni l'inscription libre", async () => {
 		const { d } = await outil(claude, "list_invitation_options"),

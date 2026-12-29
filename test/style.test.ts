@@ -170,7 +170,7 @@ describe("page « Personnaliser »", () => {
 		const e = await evenement(code);
 		await n.envoyer(`/evenements/${code}/modifier`, {
 			type: e.type,
-			modele: "photo-nom",
+			modele: "photo-colonnade",
 			titre: "Aïcha et Samuel",
 			date: e.date,
 			heure: "16:00",
@@ -181,7 +181,7 @@ describe("page « Personnaliser »", () => {
 			style: "",
 		});
 		const apres = await evenement(code);
-		expect([apres.modele, apres.style]).toEqual(["photo-nom", e.style]);
+		expect([apres.modele, apres.style]).toEqual(["photo-colonnade", e.style]);
 		expect(e.style).toContain("wax");
 	});
 	it("reprend le style sur un carton réutilisé, une fois nettoyé", async () => {

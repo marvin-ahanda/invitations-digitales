@@ -5,6 +5,7 @@ import type { Context } from "hono";
 import { acteur, monEvenement, noter } from "./acces.ts";
 import type { Gere } from "./acces.ts";
 import { raison, servir, taille } from "./fichiers.ts";
+import { imagesDuPortrait } from "./portrait.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { texte } from "./saisie.ts";
@@ -79,10 +80,7 @@ validation.get(
 		const v = presenteeDe(a),
 			x = v && fondre(v, a.publique),
 			id = c.req.param("id") ?? "";
-		if (
-			!x ||
-			![x.couverture_id, x.calque_id, x.portrait_id, x.silhouette_id, ...x.galerie].includes(id)
-		) {
+		if (!x || ![x.couverture_id, x.calque_id, ...imagesDuPortrait(x), ...x.galerie].includes(id)) {
 			return c.notFound();
 		}
 		return servir(

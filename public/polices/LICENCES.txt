@@ -98,6 +98,93 @@ Copyright 2016 The Rokkit Project Authors (https://github.com/googlefonts/Rokkit
 zalando-sans-semiexpanded (5.3.1)
 Copyright 2025 The Zalando Sans SemiExpanded Project Authors (https://github.com/zalando/sans)
 
+alex-brush (6.0.1)
+Copyright 2011 The Alex Brush Project Authors (https://github.com/googlefonts/alex-brush)
+
+antonio (6.0.0)
+Copyright 2013 The Antonio Project Authors (https://github.com/googlefonts/antonioFont)
+
+archivo-black (6.0.0)
+Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)
+
+audiowide (6.0.0)
+Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names "Audiowide"
+
+chango (6.0.0)
+Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Names, 'Chango'
+
+cinzel-decorative (6.0.0)
+Copyright (c) 2012 Natanael Gama (info@ndiscovered.com), with Reserved Font Name 'Cinzel'
+
+cormorant-garamond (6.0.1)
+Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+
+damion (6.0.0)
+Copyright 2014 The Damion Project Authors (https://github.com/googlefonts/damionFont)
+
+elsie (6.0.0)
+Copyright (c) 2010-2012, Alejandro Inler (alejandroinler@gmail.com), with Reserved Font Name 'Elsie'
+
+federo (6.0.0)
+Copyright (c) 2011, Cyreal (www.cyreal.org),
+
+gloock (6.0.0)
+Copyright 2022 The Gloock Project Authors (https://github.com/duartp/gloock)
+
+gruppo (6.0.0)
+Copyright 2010 The Gruppo Project Authors (https://github.com/googlefonts/GruppoFont)
+
+la-belle-aurore (6.0.0)
+Copyright (c) 2010, Kimberly Geswein (kimberlygeswein.com)
+
+leckerli-one (6.0.0)
+Copyright (c) 2011 Gesine Todt  (www.gesine-todt.de), with Reserved
+
+michroma (6.0.1)
+Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font)
+
+mr-dafoe (6.0.0)
+Copyright (c) 2011 Alejandro Paul (sudtipos@sudtipos.com),
+
+mr-de-haviland (6.0.0)
+Copyright (c) 2011 Alejandro Paul (sudtipos@sudtipos.com),
+
+mrs-saint-delafield (6.0.0)
+Copyright (c) 2011 Alejandro Paul (sudtipos@sudtipos.com),
+
+oooh-baby (6.0.1)
+Copyright 2004-2021 The Oooh Baby Project Authors (https://github.com/googlefonts/oooh-baby)
+
+rozha-one (6.0.0)
+Copyright (c) 2014, Indian Type Foundry (info@indiantypefoundry.com).
+
+sacramento (6.0.0)
+Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names 'Sacramento'
+
+six-caps (6.0.0)
+Copyright (c) 2011, Vernon Adams (vern@newtypography.co.uk),
+
+square-peg (6.0.1)
+Copyright 1995-2021 The Square Peg Project Authors (https://github.com/googlefonts/square-peg)
+
+style-script (6.0.1)
+Copyright 2013 The Style Script Project Authors (https://github.com/googlefonts/style-script)
+
+titan-one (6.0.0)
+Copyright (c) 2011, Rodrigo Fuenzalida (www.rfuenzalida.com|hello@rfuenzalida.com),
+
+unbounded (6.0.1)
+Copyright 2022 The Unbounded Project Authors (https://github.com/googlefonts/unbounded)
+
+water-brush (6.0.1)
+Copyright 2004-2021 The Water Brush Project Authors (https://github.com/googlefonts/water-brush)
+
+whisper (6.0.1)
+Copyright 1993-2022 The Whisper Project Authors (https://github.com/googlefonts/whisper)
+
+windsong (6.0.1)
+Copyright 2013 The WindSong Project Authors (https://github.com/googlefonts/windsong)
+
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
 -----------------------------------------------------------

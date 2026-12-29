@@ -278,7 +278,8 @@ Musique personnalisée, invitation vidéo et Pack Immersion : le guide est dans 
 | `src/admin-commandes.tsx`        | Administration : commandes et tarifs                              |
 | `src/modele.ts`                  | Règles métier : formules, dates, fuseaux, numéros WhatsApp        |
 | `src/saisie.ts`                  | Lecture et contrôle des formulaires et des listes importées       |
-| `src/premiere/`                  | La première page : cinq mises en page, et une sans photo          |
+| `src/premiere/modeles/`          | Les 59 modèles de première page : catalogue, mots et dessins      |
+| `src/premiere/`                  | La première page : photo, anciennes mises en page, sans photo     |
 | `src/portrait.ts`                | La photo de la première page, et la personne détachée             |
 | `src/ecritures.ts`               | Les écritures au choix                                            |
 | `src/themes.ts`                  | Les premières pages, et les anciens décors avec leurs teintes     |
@@ -324,7 +325,9 @@ C'est un dessin SVG de 1080 × 1920, fait par le serveur : la photo, le nom et l
 - **Placement :** `src/premiere/cadrage.ts` trouve la tête et place la personne. Le client peut la déplacer et l'agrandir.
 - **Textes :** `src/affiches/texte.ts` mesure chaque ligne, puis la réduit pour qu'elle tienne. Les largeurs des lettres sont dans `src/affiches/chasses.ts` : une nouvelle police doit y être inscrite.
 - **Avant le paiement :** le client voit tout son carton, photo et galerie comprises. Lui seul.
-- **Anciens décors :** les affiches et les décors d'avant ne se choisissent plus. Leur dessin reste dans `src/affiches/` et `public/decors/` pour les cartons déjà créés avec eux. Ne les supprimez pas.
+- **Modèles :** chacun a une fiche dans `src/premiere/modeles/catalogue.ts` (nom, fêtes, une ou deux photos, carré montré par WhatsApp, couleurs), un dessin dans `unions.tsx`, `fetes.tsx`, `fetes2.tsx` ou `hommages.tsx`, et ses images dans `public/modeles/`. Le formulaire ne montre que ceux de la fête choisie.
+- **Titre :** « Save the Date », « Happy Birthday »… ne se modifie pas. Le client choisit seulement l'anglais ou le français (`src/premiere/modeles/mots.ts`). « Qui invite » et la phrase d'invitation se lisent sous la première page.
+- **Anciens modèles :** les mises en page, les affiches et les décors d'avant ne se choisissent plus. Leur dessin reste dans `src/premiere/index.tsx`, `src/affiches/` et `public/decors/` pour les cartons déjà créés avec eux. Ne les supprimez pas.
 
 Pour changer la photo d'un exemple, préparez-la avec sa découpe, puis recopiez dans `src/exemples.ts` le cadrage affiché :
 
@@ -332,7 +335,11 @@ Pour changer la photo d'un exemple, préparez-la avec sa découpe, puis recopiez
 node outils/premieres.mjs eden photo.jpg photo-detouree.png
 ```
 
-Après une modification d'une première page ou d'un exemple, refaites les images de l'accueil. Il faut Node 22.18 ou plus, Playwright avec Chromium, et Python avec Pillow 11.3 ou plus :
+Après une modification d'une première page ou d'un exemple, refaites les vignettes du formulaire et les images de l'accueil. Il faut Node 22.18 ou plus, Playwright avec Chromium, et Python avec Pillow 11.3 ou plus :
+
+```bash
+node outils/modeles.mjs
+```
 
 ```bash
 node outils/exemples.mjs
@@ -344,7 +351,7 @@ node outils/bandes.mjs
 
 ## Carrousel et autres images
 
-Le carrousel en haut de l'accueil montre deux lignes, une par thème : mariages et anniversaires. Une troisième image, `vignettes`, sert aux boutons des fêtes. Elles mêlent les exemples et les visuels de `outils/affiches`. Pour ajouter, déplacer ou retirer un visuel :
+Le carrousel en haut de l'accueil montre deux lignes de huit images, une par thème : mariages et anniversaires. Une troisième image, `vignettes`, sert aux boutons des fêtes. Elles mêlent les exemples et les visuels de `outils/affiches`. Pour ajouter, déplacer ou retirer un visuel :
 
 1. Enregistrez-le dans `outils/affiches`, en WebP, haut de 400 px. Effacez d'abord les numéros de téléphone et les adresses privées, car ce dossier et le site sont publics.
 2. Écrivez son nom, sans `.webp`, à la place voulue dans la bonne ligne de `BANDES` (`outils/bandes.mjs`).

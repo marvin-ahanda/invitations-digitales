@@ -3,6 +3,7 @@
  * Les affiches (src/affiches) et les décors, dessinés par outils/decors.cjs, restent pour les cartons déjà créés avec eux.
  */
 import { habitDe } from "./ecritures.ts";
+import { CATALOGUE } from "./premiere/modeles/catalogue.ts";
 
 export interface Variante {
 	nom: string;
@@ -88,8 +89,8 @@ const premiere = (
 	...habitDe(ecriture),
 	...(age ? { age } : null),
 });
-/** Les mises en page de la photo du client. Leur modèle s'écrit « photo-nom ». */
-export const PREMIERES: Record<string, ModelePremiere> = {
+/** Les premières mises en page. Elles ne se proposent plus, et restent pour les cartons créés avec elles. */
+const ANCIENNES: Record<string, ModelePremiere> = {
 	nom: premiere(
 		"Grand prénom",
 		"Le prénom, immense, passe derrière la tête",
@@ -123,6 +124,16 @@ export const PREMIERES: Record<string, ModelePremiere> = {
 		v("", "#15110e", "#f8f2e9", "#eccb95", "#15110e", "#3a2d22", "#eccb95"),
 	),
 };
+/** Les mises en page de la photo du client. Leur modèle s'écrit « photo-nom ». */
+export const PREMIERES: Record<string, ModelePremiere> = {
+	...ANCIENNES,
+	...Object.fromEntries(
+		Object.entries(CATALOGUE).map(([cle, f]) => [
+			cle,
+			premiere(f.nom, f.aide, f.ecriture, v("", ...f.couleurs)),
+		]),
+	),
+};
 /**
  * Ce qui va le mieux à chaque fête. Le formulaire part de là, et suit le type d'événement tant que le client n'a pas choisi
  * lui-même. Une palette ou une écriture vide est celle de la mise en page.
@@ -131,22 +142,24 @@ export const CONSEILS: Record<
 	string,
 	{ page: string; ouverture: string; palette: string; ecriture: string }
 > = {
-	mariage: { page: "noces", ouverture: "porte", palette: "", ecriture: "" },
-	dot: { page: "noces", ouverture: "ecrin", palette: "chocolat", ecriture: "affirmee" },
-	anniversaire: { page: "nom", ouverture: "ballons", palette: "fuchsia", ecriture: "geante" },
-	bapteme: { page: "nom", ouverture: "nuages", palette: "ciel", ecriture: "ronde" },
-	naissance: { page: "nom", ouverture: "ballons", palette: "", ecriture: "" },
-	diplome: { page: "paraphe", ouverture: "parchemin", palette: "nuit", ecriture: "elegante" },
-	soiree: { page: "nom", ouverture: "rideau", palette: "noir", ecriture: "artdeco" },
-	professionnel: { page: "paraphe", ouverture: "enveloppe", palette: "blanc", ecriture: "moderne" },
-	hommage: { page: "paraphe", ouverture: "petales", palette: "noir", ecriture: "elegante" },
-	autre: { page: "nom", ouverture: "cadeau", palette: "", ecriture: "" },
+	mariage: { page: "arche", ouverture: "porte", palette: "", ecriture: "" },
+	dot: { page: "roses-grises", ouverture: "ecrin", palette: "", ecriture: "" },
+	anniversaire: { page: "braise", ouverture: "ballons", palette: "", ecriture: "" },
+	bapteme: { page: "champagne", ouverture: "nuages", palette: "", ecriture: "" },
+	naissance: { page: "ballon", ouverture: "ballons", palette: "", ecriture: "" },
+	diplome: { page: "parchemins", ouverture: "parchemin", palette: "", ecriture: "" },
+	soiree: { page: "neons", ouverture: "rideau", palette: "", ecriture: "" },
+	professionnel: { page: "didone", ouverture: "enveloppe", palette: "", ecriture: "" },
+	hommage: { page: "ciel-croix", ouverture: "petales", palette: "", ecriture: "" },
+	autre: { page: "cuivre", ouverture: "cadeau", palette: "", ecriture: "" },
 };
 /** Les modèles que propose le formulaire. */
-export const MODELES = Object.keys(PREMIERES).map((cle) => `photo-${cle}`);
+export const MODELES = Object.keys(CATALOGUE).map((cle) => `photo-${cle}`);
 /** La clé d'une mise en page, ou rien pour un ancien modèle. */
 export const clePremiere = (modele: string) =>
 	modele.startsWith("photo-") && Object.hasOwn(PREMIERES, modele.slice(6)) ? modele.slice(6) : "";
+/** Ces modèles laissent « qui invite » et la phrase d'invitation à la rubrique qui suit la première page. */
+export const phraseDessous = (modele: string) => MODELES.includes(modele);
 
 export interface ModeleAffiche extends Allure {
 	variante: Variante;
@@ -420,7 +433,11 @@ export const DECORS = Object.entries(THEMES).flatMap(([cle, t]) =>
 	Object.keys(t.variantes).map((c) => `${cle}-${c}`),
 );
 /** Les anciens modèles : ils ne se choisissent plus, mais les cartons qui en ont un le gardent. */
-export const ANCIENS = [...Object.keys(AFFICHES).map((cle) => `affiche-${cle}`), ...DECORS];
+export const ANCIENS = [
+	...Object.keys(ANCIENNES).map((cle) => `photo-${cle}`),
+	...Object.keys(AFFICHES).map((cle) => `affiche-${cle}`),
+	...DECORS,
+];
 
 /** La clé d'une affiche, ou rien pour un décor simple. */
 export const cleAffiche = (modele: string) =>

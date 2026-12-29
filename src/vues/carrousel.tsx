@@ -37,10 +37,10 @@ export const Extrait = ({ cle }: { cle: string }) => {
 	);
 };
 
-/** Les quatre cartons posés autour de « Créer mon carton ». */
+/** Les quatre cartons posés autour du dernier « Créer mon carton », en bas de l'accueil. */
 export const Extraits = () => (
 	<>
-		{["esther-et-ludovic", "ornella", "ryan", "eden"].map((cle) => (
+		{["clarisse-et-boris", "ornella", "vanessa", "eden"].map((cle) => (
 			<Extrait cle={cle} />
 		))}
 	</>

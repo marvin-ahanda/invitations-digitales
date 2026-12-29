@@ -79,7 +79,7 @@ import {
 } from "./saisie.ts";
 import type { Formulaire } from "./saisie.ts";
 import { detourerPourVisiteur, portraitPermis, rattacher, recevoirPortrait } from "./portrait.ts";
-import { Apercu, Editeur, Pages } from "./vues/editeur.tsx";
+import { Apercu, Editeur, Pages, PAR_LOT } from "./vues/editeur.tsx";
 import {
 	Confirmer,
 	Contacts,
@@ -220,7 +220,10 @@ evenements.post("/apercu", async (c) => {
 		photo_modele: texte(f, "photo_modele"),
 		droits: texte(f, "droits"),
 	};
-	return c.html(c.req.query("pages") === undefined ? <Apercu e={x} /> : <Pages e={x} />);
+	const pages = c.req.query("pages");
+	return c.html(
+		pages === undefined ? <Apercu e={x} /> : <Pages e={x} cles={pages.split(",", PAR_LOT)} />,
+	);
 });
 
 /** Le formulaire s'ouvre sans compte. Reprendre un ancien carton, ou enregistrer le nouveau, en demande un. */

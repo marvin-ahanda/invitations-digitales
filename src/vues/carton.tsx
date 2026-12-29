@@ -18,7 +18,7 @@ import type { Evenement, Invite } from "../modele.ts";
 import { Ouverture, styleOuverture } from "../ouvertures/index.tsx";
 import type { Erreurs } from "../saisie.ts";
 import { AMBIANCES, LIBRES, lireStyle, titreRubrique } from "../style.ts";
-import { clePremiere } from "../themes.ts";
+import { clePremiere, phraseDessous } from "../themes.ts";
 import { Carte, styleTheme } from "./carte.tsx";
 import { Decouverte } from "./decouverte.tsx";
 import type { ADecouvrir } from "./decouverte.tsx";
@@ -114,6 +114,13 @@ export function Carton({
 		titre = (k: string) => s.titres[k] ?? titreRubrique(e, k);
 	const resume = `${dateLongue(e.date)}, ${heureLongue(e.heure)}. ${e.lieu}.`;
 	const rubriques: Record<string, Child> = {
+		invitation: phraseDessous(e.modele) && (e.surtitre || e.phrase) && (
+			<section class="invitation" data-rubrique="invitation">
+				{e.surtitre && <p class="qui">{e.surtitre}</p>}
+				{e.phrase && <p>{e.phrase}</p>}
+				<p class="noms">{e.titre}</p>
+			</section>
+		),
 		date: (
 			<section class="jour" data-rubrique="date">
 				<Quand e={e} />

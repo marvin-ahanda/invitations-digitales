@@ -2,7 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import { EXEMPLES } from "../src/exemples.ts";
 import { COULEURS, TYPES } from "../src/modele.ts";
 import { CLES } from "../src/ouvertures/index.tsx";
-import { CONSEILS, MODELES } from "../src/themes.ts";
+import { CATALOGUE } from "../src/premiere/modeles/catalogue.ts";
+import { clePremiere, CONSEILS, MODELES, phraseDessous } from "../src/themes.ts";
 import { carton, cle, creer, Navigateur, organisateur } from "./outils.ts";
 
 const cles = Object.keys(EXEMPLES);
@@ -167,7 +168,7 @@ describe("exemples de cartons", () => {
 		expect(e).toHaveLength(4);
 		expect(new Set(e.map((x) => x.ouverture)).size).toBe(4);
 		for (const x of e) {
-			expect(MODELES).toContain(x.modele);
+			expect(clePremiere(x.modele)).not.toBe("");
 			expect(CLES).toContain(x.ouverture);
 			expect(Object.keys(TYPES)).toContain(x.type);
 			for (const c of x.couleurs.split(",").filter(Boolean)) {
@@ -194,13 +195,18 @@ describe("exemples de cartons", () => {
 			[, premiere] = /<article class="carte premiere[^>]*>(.*?)<\/article>/s.exec(
 				page.replaceAll(/ aria-label="[^"]*"/g, ""),
 			)!;
-		// La photo, le nom, une phrase et la date : rien d'autre.
-		expect(premiere).toContain(`href="/premieres/${x}.webp"`);
+		// La photo, le nom et la date. Sur les modèles d'aujourd'hui, la phrase d'invitation vient juste dessous.
+		expect(premiere).toMatch(new RegExp(`href="/premieres/${x}(-seule)?\\.webp"`));
+		const phrase = page.split('data-rubrique="invitation"')[1]?.split("</section>")[0] ?? "";
+		expect(phrase.includes(e.phrase)).toBe(phraseDessous(e.modele));
+		expect(page.indexOf('data-rubrique="invitation"')).toBeLessThan(
+			page.indexOf('data-rubrique="date"'),
+		);
 		for (const etape of JSON.parse(e.programme) as Array<{ titre: string }>) {
 			expect(premiere).not.toContain(etape.titre);
 			expect(page).toContain(etape.titre);
 		}
-		for (const suite of [e.lieu, e.tenue, e.mot]) {
+		for (const suite of [e.adresse, e.tenue, e.mot]) {
 			expect(premiere).not.toContain(suite);
 			expect(page).toContain(suite);
 		}
@@ -212,8 +218,8 @@ describe("exemples de cartons", () => {
 	});
 	it("n'enregistrent rien et n'existent pas sous un autre nom", async () => {
 		const n = new Navigateur();
-		expect(await n.lire("/exemples/ryan")).toContain("data-essai=");
-		expect((await n.envoyer("/exemples/ryan", { reponse: "oui", nom: "Awa" })).status).toBe(404);
+		expect(await n.lire("/exemples/vanessa")).toContain("data-essai=");
+		expect((await n.envoyer("/exemples/vanessa", { reponse: "oui", nom: "Awa" })).status).toBe(404);
 		for (const x of ["inconnu", "constructor", "__proto__"]) {
 			expect((await n.aller(`/exemples/${x}`)).status).toBe(404);
 		}
@@ -221,11 +227,14 @@ describe("exemples de cartons", () => {
 });
 
 describe("nouveau carton", () => {
-	it("commence par la photo du client, sans modèle ni décor à choisir", async () => {
+	it("commence par la fête et la photo du client, puis les premières pages", async () => {
 		const page = await (await organisateur()).lire("/evenements/nouveau");
-		expect(page.indexOf("Votre photo")).toBeLessThan(page.indexOf('name="type"'));
-		expect(page).toContain('id="fichier-photo"');
-		expect(page).not.toMatch(/décors? libres?|recréer|sans photo<|\/modeles\/|\/affiches\//i);
+		const suite = ['name="type"', 'id="fichier-photo"', 'name="modele"', 'name="titre"'].map((x) =>
+			page.indexOf(x),
+		);
+		expect(suite).not.toContain(-1);
+		expect(suite).toEqual(suite.toSorted((a, b) => a - b));
+		expect(page).not.toMatch(/décors? libres?|recréer|sans photo<|\/affiches\//i);
 		const pages = Array.from(page.matchAll(/name="modele" value="([^"]+)"/g), (m) => m[1]);
 		expect(pages).toEqual(MODELES);
 	});
@@ -235,6 +244,68 @@ describe("nouveau carton", () => {
 		expect(f.coche("modele")).toEqual([`photo-${conseil.page}`]);
 		expect(f.coche("ouverture")).toEqual([conseil.ouverture]);
 		expect(f.valeur("titre")).toBe("");
+	});
+	it.each(Object.keys(TYPES))("%s : ne montre que les modèles de cette fête", async (type) => {
+		const page = await (await organisateur()).lire(`/evenements/nouveau?type=${type}`),
+			montres = Array.from(page.matchAll(/<label data-cle="([^"]+)"[^>]*>/g))
+				.filter(([balise]) => !/\shidden/.test(balise))
+				.map(([, x]) => x);
+		expect(montres.length).toBeGreaterThanOrEqual(4);
+		expect(montres).toEqual(
+			Object.keys(CATALOGUE).filter((x) => CATALOGUE[x].types.includes(type)),
+		);
+		expect(montres).toContain(CONSEILS[type].page);
+	});
+	it("montre quelqu'un d'autre jusqu'à la photo du client, et le dit", async () => {
+		const n = await organisateur();
+		for (const [type, image] of [
+			["mariage", "clarisse-et-boris"],
+			["naissance", "eden"],
+			["hommage", "bougie"],
+		]) {
+			const page = await (await n.envoyer("/evenements/apercu", carton({ type }))).text();
+			expect(page).toContain(`/premieres/${image}`);
+			expect(page).toContain("La photo montrée est un exemple");
+		}
+		const code = await creer(n),
+			invite = await new Navigateur().lire(`/i/${code}`);
+		expect(invite).not.toContain("/premieres/");
+	});
+	it("écrit le grand titre dans la langue choisie, jamais autre chose", async () => {
+		const n = await organisateur(),
+			titre = async (x: Record<string, string>) =>
+				(await (await n.envoyer("/evenements/apercu", carton({ palette: "", ...x }))).text())
+					.split("<template>")[0]
+					.replaceAll(/<[^>]*>/g, " ");
+		expect(await titre({ langue: "" })).toMatch(/Save\b/);
+		expect(await titre({ langue: "fr" })).toMatch(/Réservez/);
+		expect(await titre({ langue: "<b>pirate" })).toMatch(/Save\b/);
+		expect(await titre({ langue: "", type: "bapteme" })).toMatch(/Baptême/i);
+		expect(await titre({ langue: "en", type: "autre", nom_type: "Départ à la retraite" })).toMatch(
+			/Retraite/i,
+		);
+	});
+	it("dessine quelques modèles à la fois, avec les mots du client", async () => {
+		const n = await organisateur(),
+			dessiner = async (cles: string) => {
+				const r = await n.envoyer(`/evenements/apercu?pages=${cles}`, carton()),
+					page = await r.text();
+				return [page.split("<article").length - 1, page.includes("Samuel")];
+			};
+		expect(await dessiner("arche,constructor,colonnade")).toEqual([2, true]);
+		expect(await dessiner(Object.keys(CATALOGUE).join(","))).toEqual([4, true]);
+	});
+	it("met la phrase d'invitation sous la première page, sauf sur les anciens modèles", async () => {
+		const n = await organisateur(),
+			textes = { surtitre: "Les familles Mballa et Diop", phrase: "vous attendent nombreux" },
+			lire = async (modele: string) => {
+				const page = await new Navigateur().lire(`/i/${await creer(n, { ...textes, modele })}`),
+					[avant, suite] = page.split("</article>"),
+					premiere = avant.split("<article")[1].replaceAll(/aria-label="[^"]*"/g, "");
+				return [premiere, suite].map((x) => x.includes("Mballa et Diop"));
+			};
+		expect(await lire("photo-arche")).toEqual([false, true]);
+		expect(await lire("photo-nom")).toEqual([true, false]);
 	});
 	it("demande le nom de la bonne personne", async () => {
 		const n = await organisateur();
@@ -256,7 +327,7 @@ describe("nouveau carton", () => {
 		for (const x of ["comme=drape", "type=inconnu", "type=constructor"]) {
 			const page = await n.lire(`/evenements/nouveau?${x}`);
 			expect(page).toContain("Nouveau carton");
-			expect(formulaire(page).coche("modele")).toEqual(["photo-noces"]);
+			expect(formulaire(page).coche("modele")).toEqual(["photo-arche"]);
 		}
 		const r = await n.envoyer("/evenements/nouveau", carton({ modele: "affiche-drape" }));
 		expect(r.status).toBe(422);

@@ -35,6 +35,9 @@ export const PALETTES: Record<string, Couleurs & { nom: string }> = {
 	fuchsia: { nom: "Fuchsia", fond: "#a80059", encre: "#ffffff", accent: "#ffd0e6" },
 };
 
+/** Les langues du grand titre. Le reste du carton est en français. */
+export const LANGUES: Record<string, string> = { fr: "Français", en: "Anglais" };
+
 /** Comment les rubriques arrivent quand l'invité descend dans la page. */
 export const APPARITIONS: Record<string, string> = {
 	aucune: "Aucune",
@@ -102,6 +105,8 @@ export const PRESENTATIONS: Record<string, string> = {
 
 /** Les rubriques sous le carton, dans l'ordre d'origine. titre : ce que le client peut réécrire. */
 export const RUBRIQUES: Record<string, { nom: string; titre?: string; fixe?: boolean }> = {
+	// La première page des modèles d'aujourd'hui ne porte que le titre, les noms et la date : la phrase vient juste dessous.
+	invitation: { nom: "Phrase d'invitation" },
 	date: { nom: "Date et heure" },
 	compte: { nom: "Compte à rebours" },
 	mot: { nom: "Mot aux invités" },
@@ -129,6 +134,8 @@ export interface Style {
 	/** Les couleurs du client, quand palette vaut « libre ». */
 	couleurs: Couleurs | null;
 	ecriture: string;
+	/** Langue du grand titre de la première page : « fr », « en », ou celle du modèle. */
+	langue: string;
 	/** Textes de la page un peu plus grands. */
 	grand: boolean;
 	apparition: string;
@@ -145,6 +152,7 @@ export const ORIGINE: Style = {
 	palette: "",
 	couleurs: null,
 	ecriture: "",
+	langue: "",
 	grand: false,
 	apparition: "",
 	ambiance: "",
@@ -208,6 +216,7 @@ export function nettoyer(brut: unknown): Style {
 		palette: x["palette"] === "libre" && couleurs ? "libre" : parmi(x["palette"], PALETTES),
 		couleurs: x["palette"] === "libre" ? couleurs : null,
 		ecriture: parmi(x["ecriture"], ECRITURES),
+		langue: parmi(x["langue"], LANGUES),
 		grand: x["grand"] === true,
 		apparition: parmi(x["apparition"], APPARITIONS),
 		ambiance: parmi(x["ambiance"], AMBIANCES),

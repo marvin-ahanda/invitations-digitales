@@ -18,6 +18,22 @@ async function deposer({ genre, nom, image, mini }) {
 	return (await envoyer("/evenements/portrait", champs)).headers.get("X-Fichier");
 }
 
+/** Les images viennent de recevoir leur vrai numéro : les champs qui les citent suivent. */
+function renommer(nom, valeur, ids) {
+	const vrai = (x) => ids.get(x) ?? "";
+	if (["portrait_id", "silhouette_id", "galerie"].includes(nom)) {
+		return valeur.split(",").map(vrai).join();
+	}
+	if (nom === "cadrage" && valeur) {
+		const c = JSON.parse(valeur);
+		if (c.deux) {
+			Object.assign(c.deux, { p: vrai(c.deux.p), s: vrai(c.deux.s) });
+			return JSON.stringify(c);
+		}
+	}
+	return valeur;
+}
+
 async function finir() {
 	const b = await lire();
 	if (!b) {
@@ -42,16 +58,10 @@ async function finir() {
 			hidden: true,
 		});
 		for (const [name, valeur] of b.champs) {
-			const lie = ["portrait_id", "silhouette_id", "galerie"].includes(name);
 			form.append(
 				Object.assign(document.createElement("textarea"), {
 					name,
-					value: lie
-						? valeur
-								.split(",")
-								.map((x) => ids.get(x) ?? "")
-								.join()
-						: valeur,
+					value: renommer(name, valeur, ids),
 				}),
 			);
 		}

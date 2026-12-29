@@ -94,6 +94,50 @@ describe("photo choisie par le client", () => {
 		expect(r.headers.get("Cache-Control")).toContain("immutable");
 		expect(new Uint8Array(await r.arrayBuffer())).toEqual(webp(900, 1200));
 	});
+	it("accepte une seconde photo, que montrent les modèles qui ont sa place", async () => {
+		const n = await organisateur(),
+			{ portrait_id, silhouette_id } = await choisir(n),
+			[p, s] = [await envoyer(n), await envoyer(n, "/evenements", { silhouette: "1" })],
+			cadrage = JSON.stringify({ ...CADRAGE, f: 1, deux: { p, s, c: { ...CADRAGE, f: 1 } } }),
+			champs = { portrait_id, silhouette_id, cadrage, modele: "photo-arche" },
+			code = await creer(n, champs),
+			{ id } = await evenement(code),
+			invite = new Navigateur(),
+			vues = async () => {
+				const page = await invite.lire(`/i/${code}`);
+				return [
+					page.includes(`/i/${code}/image/${silhouette_id}`),
+					[p, s].some((x) => page.includes(`/i/${code}/image/${x}`)),
+				];
+			};
+		for (const image of [p, s]) {
+			expect(await lireFichier(image)).toMatchObject({ evenement_id: id, utilisateur_id: null });
+			expect((await invite.aller(`/i/${code}/image/${image}`)).status).toBe(200);
+		}
+		expect(await vues()).toEqual([true, true]);
+		// Ce modèle n'en montre qu'une : la seconde attend, sans se perdre.
+		await n.envoyer(`/evenements/${code}/modifier`, carton({ ...champs, modele: "photo-stores" }));
+		expect(await vues()).toEqual([true, false]);
+		expect((await evenement(code)).cadrage).toContain(p);
+		await n.envoyer(
+			`/evenements/${code}/modifier`,
+			carton({ ...champs, cadrage: JSON.stringify({ ...CADRAGE, f: 1 }) }),
+		);
+		expect(await vues()).toEqual([true, false]);
+		expect((await evenement(code)).cadrage).not.toContain(p);
+	});
+	it("refuse la seconde photo d'un autre client", async () => {
+		const n = await organisateur(),
+			volee = await envoyer(await organisateur()),
+			photo = await choisir(n),
+			cadrage = JSON.stringify({ ...CADRAGE, deux: { p: volee, s: "", c: CADRAGE } }),
+			r = await n.envoyer(
+				"/evenements/nouveau",
+				carton({ ...photo, cadrage, titre: "Vol à deux" }),
+			);
+		expect(r.status).toBe(422);
+		expect(await lireFichier(volee)).toMatchObject({ evenement_id: null });
+	});
 	it("ne se montre aux invités qu'avec un forfait payant", async () => {
 		const n = await organisateur(),
 			photo = await choisir(n),
@@ -443,8 +487,8 @@ describe("photo posée sur une ancienne affiche", () => {
 		// Garder la sienne, oui. En prendre une autre d'avant, non.
 		expect((await passer("affiche-ocre")).status).toBe(303);
 		expect((await passer("affiche-coeurs")).status).toBe(422);
-		await passer("photo-noces");
-		expect((await evenement(code)).modele).toBe("photo-noces");
+		await passer("photo-colonnade");
+		expect((await evenement(code)).modele).toBe("photo-colonnade");
 		expect(calque(await n.lire(`/i/${code}`))).toBeUndefined();
 		expect(await p.lire("/admin/studio?raccourci=a_faire")).not.toContain(code);
 		expect((await p.aller(`/admin/studio/${code}/photo`)).status).toBe(404);
@@ -477,7 +521,7 @@ describe("photo posée sur une ancienne affiche", () => {
 		const { id, calque_id } = await evenement(code),
 			copie = await n.lire(`/evenements/nouveau?copie=${code}`);
 		// Le nouveau carton prend la première page conseillée pour sa fête.
-		expect(copie).toMatch(/<input[^>]*value="photo-noces"[^>]*checked/);
+		expect(copie).toMatch(/<input[^>]*value="photo-arche"[^>]*checked/);
 		expect(copie).not.toContain(calque_id);
 		await n.envoyer(`/evenements/${code}/supprimer`);
 		expect(await evenement(code)).toBeNull();

@@ -10,10 +10,11 @@ import type { Qui } from "./galerie.tsx";
 import { nettoyer } from "./galerie.tsx";
 import { jour } from "./modele.ts";
 import type { Evenement } from "./modele.ts";
+import { lireCadrage } from "./premiere/cadrage.ts";
 import type { Env } from "./rendu.tsx";
 
-/** Largeur de la silhouette : la même que dans public/js/portrait.js. */
-const LARGEUR = 540;
+/** Largeur de la personne détourée. Son contour se voit : elle se pose sur un autre décor (public/js/portrait.js). */
+const LARGEUR = 1080;
 
 /**
  * La personne sans son fond, ou rien. L'offre gratuite détoure 5 000 photos par mois, sans jamais facturer au-delà : une
@@ -78,8 +79,14 @@ export async function detourerPourVisiteur(c: Context<Env>): Promise<Response> {
 	}
 }
 
-const desImages = (e: Evenement) =>
-	JSON.stringify([e.portrait_id, e.silhouette_id].filter((x) => x !== null));
+/** Les images de la première page : la photo, la personne seule et, s'il y en a une, les mêmes pour la seconde. */
+export function imagesDuPortrait(
+	e: Pick<Evenement, "portrait_id" | "silhouette_id" | "cadrage">,
+): Array<string> {
+	const deux = lireCadrage(e.cadrage)?.deux;
+	return [e.portrait_id, e.silhouette_id, deux?.p, deux?.s].filter((x) => !!x) as Array<string>;
+}
+const desImages = (e: Evenement) => JSON.stringify([...new Set(imagesDuPortrait(e))]);
 /** Ces images viennent-elles bien de cette personne, ou de ce carton ? Le formulaire ne dit que leur numéro. */
 export async function portraitPermis(
 	e: Evenement,
@@ -95,7 +102,7 @@ export async function portraitPermis(
 	)
 		.bind(desImages(e), utilisateur, evenement)
 		.first<number>("COUNT(*)");
-	return n === (e.silhouette_id ? 2 : 1);
+	return n === new Set(imagesDuPortrait(e)).size;
 }
 /** Une fois le carton enregistré, la photo lui appartient : elle part avec lui. */
 export const rattacher = (e: Evenement, code: string) =>

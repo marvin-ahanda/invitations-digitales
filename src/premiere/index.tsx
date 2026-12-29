@@ -12,9 +12,13 @@ import type { Police } from "../affiches/texte.ts";
 import { BLANC, clarte, contraste, melanger, NOIR } from "../couleur.ts";
 import { titreComplet } from "../modele.ts";
 import type { Evenement } from "../modele.ts";
-import { allure, ecritureDe } from "../style.ts";
+import { allure, ecritureDe, lireStyle } from "../style.ts";
 import { poser } from "./cadrage.ts";
 import type { Cadrage, Pose } from "./cadrage.ts";
+import { CATALOGUE } from "./modeles/catalogue.ts";
+import { CLAIRS, DESSINS } from "./modeles/index.tsx";
+import { motsDe } from "./modeles/mots.ts";
+import type { Portrait } from "./modeles/moteur.tsx";
 
 interface Encres {
 	fond: string;
@@ -129,8 +133,22 @@ const Fond = ({ page, pose, children }: { page: Page; pose: Pose; children?: Chi
 			<defs>
 				<mask id={`${id}m`} maskUnits="userSpaceOnUse" {...PLEIN}>
 					<rect {...PLEIN} fill="#fff" />
-					{silhouette && <image href={silhouette} {...place} />}
+					{silhouette && (
+						<image href={silhouette} {...place} filter={cadrage.f ? `url(#${id}i)` : undefined} />
+					)}
 				</mask>
+				{cadrage.f && (
+					// Ces mises en page attendent une silhouette noire sur du blanc.
+					<filter id={`${id}i`} color-interpolation-filters="sRGB">
+						<feColorMatrix
+							values={
+								cadrage.f === 1
+									? "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"
+									: "-1 0 0 0 1 0 -1 0 0 1 0 0 -1 0 1 0 0 0 1 0"
+							}
+						/>
+					</filter>
+				)}
 				{haut > 0 && (
 					<>
 						<linearGradient id={`${id}c`}>
@@ -628,11 +646,17 @@ const initiales = (noms: Array<string>) =>
 	(noms.length === 2 ? noms : (noms[0].match(/\p{L}+/gu) ?? []).slice(0, 1)).map((t) =>
 		(/\p{L}|\d/u.exec(t)?.[0] ?? "").toUpperCase(),
 	);
+/** Le grand titre d'un modèle d'aujourd'hui, sans photo pour le dessiner. Un événement nommé par le client a déjà le sien. */
+const enUneLigne = (d: Donnees, langue: string) => {
+	const { a, the, b } = motsDe(d, langue);
+	return d.type === "autre" ? "" : [a, the, b].filter(Boolean).join(" ");
+};
 /** Sans photo : une arche porte l'âge ou les initiales, et le nom vient dessous. */
-function Sans({ page }: { page: Page }) {
+function Sans({ page, titre }: { page: Page; titre: string | null }) {
 	const { d, c, p, id } = page,
 		coeur = lumiere(c.fond),
-		textes = [d.e.surtitre, d.e.phrase],
+		// Sur un modèle d'aujourd'hui, la phrase d'invitation se lit sous la première page.
+		textes = titre === null ? [d.e.surtitre, d.e.phrase] : [titre].filter(Boolean),
 		casse = (t: string) => (page.capitales ? t.toUpperCase() : t),
 		nom = grandTitre(casse(d.e.titre), p, 900, 170),
 		h = nom.c * cap(p),
@@ -729,7 +753,7 @@ function Sans({ page }: { page: Page }) {
 					{t}
 				</Ligne>
 			))}
-			<Phrases page={page} y={1716} c={42} textes={textes} />
+			<Phrases page={page} y={1716} c={titre ? 54 : 42} textes={textes} sansFete={!!titre} />
 			<Jour page={page} y={1790} f={c.accent} />
 			<Signature page={page} />
 		</>
@@ -744,8 +768,7 @@ const PAGES: Record<string, (p: { page: Page }) => Child> = {
 	noces: Noces,
 	paraphe: Paraphe,
 };
-/** Le carré que montre WhatsApp : le titre et le visage. sans : une page sans photo. */
-export const CARRES: Record<string, number> = {
+const CARRES: Record<string, number> = {
 	sans: 640,
 	nom: 90,
 	plus: 190,
@@ -753,6 +776,12 @@ export const CARRES: Record<string, number> = {
 	noces: 330,
 	paraphe: 420,
 };
+
+/** Le haut du carré que montre WhatsApp : le titre et le visage. */
+export const carreDe = (cle: string, portrait: { silhouette: string } | null) =>
+	portrait && Object.hasOwn(CATALOGUE, cle)
+		? CATALOGUE[cle].carre
+		: CARRES[portrait ? (portrait.silhouette ? cle : "paraphe") : "sans"];
 
 const VIDE: Cadrage = {
 	l: L,
@@ -767,6 +796,18 @@ const VIDE: Cadrage = {
 let compte = 0;
 /** Deux cartons d'une même page web ne partagent pas leurs masques. */
 const suivant = () => (compte = (compte + 1) % 1_000_000);
+export interface Personne {
+	photo: string;
+	/** Vide quand personne n'a pu être détaché du fond. */
+	silhouette: string;
+	cadrage: Cadrage;
+}
+const portrait = (p: Personne, id: string): Portrait => ({
+	photo: p.photo,
+	personne: p.silhouette,
+	c: p.cadrage,
+	id,
+});
 /** cle : la mise en page. photo et silhouette : leurs adresses, vides quand elles manquent. */
 export function Premiere({
 	e,
@@ -774,6 +815,7 @@ export function Premiere({
 	photo = "",
 	silhouette = "",
 	cadrage,
+	seconde,
 	repere = "p",
 }: {
 	e: Evenement;
@@ -781,26 +823,61 @@ export function Premiere({
 	photo?: string;
 	silhouette?: string;
 	cadrage: Cadrage | null;
+	/** Une seconde photo, pour les modèles qui ont la place. */
+	seconde?: Personne | null;
 	/** Distingue deux réponses du serveur posées dans la même page : le carton et ses vignettes. */
 	repere?: string;
 }) {
 	const d = donnees(e),
-		{ variante: v } = allure(e),
-		ecriture = ecritureDe(e),
-		teintes = cadrage?.c ?? [v.fond];
-	const page: Page = {
-		d,
-		c: { fond: v.fond, encre: v.encre, accent: v.accent },
-		p: ecriture.police,
-		capitales: ecriture.capitales,
-		corps: ecriture.corps,
-		photo,
-		silhouette,
-		cadrage: cadrage ?? VIDE,
-		derriere: teintes.reduce((a, b, n) => melanger(a, b, 1 / (n + 1))),
-		id: `${repere}${suivant()}`,
-	};
-	const Dessin = !photo || !cadrage ? Sans : silhouette ? PAGES[cle] : Paraphe;
+		id = `${repere}${suivant()}`,
+		Nouveau = DESSINS[cle];
+	let dessin: Child;
+	if (Nouveau && photo && cadrage) {
+		const un = portrait({ photo, silhouette, cadrage }, id);
+		dessin = (
+			<>
+				<Nouveau
+					s={{
+						d,
+						m: motsDe(d, lireStyle(e).langue),
+						un,
+						deux: seconde ? portrait(seconde, id) : un,
+						paire: !!seconde && !!CATALOGUE[cle].deux,
+						id,
+						decor: `/modeles/${cle}`,
+					}}
+				/>
+				<Marque x={L / 2} y={1890} h={30} sombre={CLAIRS.has(cle)} />
+			</>
+		);
+	} else {
+		const { variante: v } = allure(e),
+			ecriture = ecritureDe(e),
+			teintes = cadrage?.c ?? [v.fond];
+		const page: Page = {
+			d,
+			c: { fond: v.fond, encre: v.encre, accent: v.accent },
+			p: ecriture.police,
+			capitales: ecriture.capitales,
+			corps: ecriture.corps,
+			photo,
+			silhouette,
+			cadrage: cadrage ?? VIDE,
+			derriere: teintes.reduce((a, b, n) => melanger(a, b, 1 / (n + 1))),
+			id,
+		};
+		if (photo && cadrage) {
+			const Dessin = silhouette ? (PAGES[cle] ?? Nom) : Paraphe;
+			dessin = <Dessin page={page} />;
+		} else {
+			dessin = (
+				<Sans
+					page={page}
+					titre={Object.hasOwn(DESSINS, cle) ? enUneLigne(d, lireStyle(e).langue) : null}
+				/>
+			);
+		}
+	}
 	return (
 		<svg
 			xmlns="http://www.w3.org/2000/svg"
@@ -808,7 +885,7 @@ export function Premiere({
 			role="img"
 			aria-label={`${titreComplet(e)}, ${d.date}, ${d.heure}, ${d.lieu}`}
 		>
-			<Dessin page={page} />
+			{dessin}
 		</svg>
 	);
 }

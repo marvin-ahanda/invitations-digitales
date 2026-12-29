@@ -15,8 +15,21 @@ export interface Cadrage {
 	c: Array<string>;
 	/** Couleur moyenne du bas, là où vient le texte. */
 	b: string;
+	/**
+	 * Ce que garde la seconde image. 1 : la personne seule, sur fond transparent. 2 : sa silhouette blanche sur du noir, quand le
+	 * navigateur n'écrit pas la transparence. Rien : l'ancienne silhouette, noire sur du blanc.
+	 */
+	f?: 1 | 2;
 	/** Réglage du client : décalages, en unités du carton, puis agrandissement. */
 	d: [number, number, number];
+	/** Une seconde photo, pour les modèles qui ont la place : ses images et son propre cadrage. */
+	deux?: Seconde;
+}
+export interface Seconde {
+	p: string;
+	/** Vide quand personne n'a pu être détaché du fond. */
+	s: string;
+	c: Cadrage;
 }
 
 const TEINTE = /^#[\da-f]{6}$/;
@@ -24,31 +37,59 @@ const nombres = (x: unknown, n: number, max: number) =>
 	Array.isArray(x) &&
 	x.length === n &&
 	(x as Array<unknown>).every((v) => typeof v === "number" && Math.abs(v) <= max);
+/** Le numéro d'une image rangée, ou le nom de celle d'un exemple. */
+const IMAGE = /^[a-z\d][a-z\d.-]{3,60}$/;
 /** Le navigateur mesure la photo, le serveur ne croit que des nombres raisonnables. */
 export function lireCadrage(texte: string): Cadrage | null {
 	if (!texte) {
 		return null;
 	}
 	try {
-		const x = JSON.parse(texte) as Cadrage;
-		const juste =
-			nombres([x.l, x.h], 2, 6000) &&
-			Math.min(x.l, x.h) >= 100 &&
-			nombres(x.p, 4, 6000) &&
-			x.p[2] > x.p[0] &&
-			x.p[3] > x.p[1] &&
-			nombres(x.t, 2, 6000) &&
-			nombres(x.v, 4, 6000) &&
-			Array.isArray(x.c) &&
-			x.c.length === 5 &&
-			[...x.c, x.b].every((c) => TEINTE.test(c)) &&
-			nombres(x.d, 3, 3000) &&
-			x.d[2] >= 0.4 &&
-			x.d[2] <= 4;
-		return juste ? { l: x.l, h: x.h, p: x.p, t: x.t, v: x.v, c: x.c, b: x.b, d: x.d } : null;
+		return verifier(JSON.parse(texte) as Cadrage);
 	} catch {
 		return null;
 	}
+}
+function verifier(x: Cadrage): Cadrage | null {
+	const juste =
+		nombres([x.l, x.h], 2, 6000) &&
+		Math.min(x.l, x.h) >= 100 &&
+		nombres(x.p, 4, 6000) &&
+		x.p[2] > x.p[0] &&
+		x.p[3] > x.p[1] &&
+		nombres(x.t, 2, 6000) &&
+		x.t[1] > 0 &&
+		nombres(x.v, 4, 6000) &&
+		Array.isArray(x.c) &&
+		x.c.length === 5 &&
+		[...x.c, x.b].every((c) => TEINTE.test(c)) &&
+		nombres(x.d, 3, 3000) &&
+		x.d[2] >= 0.4 &&
+		x.d[2] <= 4;
+	if (!juste) {
+		return null;
+	}
+	const deux = x.deux && seconde(x.deux);
+	return {
+		l: x.l,
+		h: x.h,
+		p: x.p,
+		t: x.t,
+		v: x.v,
+		c: x.c,
+		b: x.b,
+		...(x.f === 1 || x.f === 2 ? { f: x.f } : null),
+		d: x.d,
+		...(deux ? { deux } : null),
+	};
+}
+function seconde({ p, s, c }: Seconde): Seconde | null {
+	const juste = IMAGE.test(p) && (s === "" || IMAGE.test(s)) ? verifier(c) : null;
+	if (!juste) {
+		return null;
+	}
+	delete juste.deux;
+	return { p, s, c: juste };
 }
 
 export interface Pose {

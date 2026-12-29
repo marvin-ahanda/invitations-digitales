@@ -61,6 +61,7 @@ export function changerHabit(style: string, f: Formulaire): string {
 			: nettoyer({
 					...s,
 					ecriture: texte(f, "ecriture"),
+					langue: f["langue"] === undefined ? s.langue : texte(f, "langue"),
 					// Deux palettes tirées de la photo : le navigateur a rempli les trois couleurs libres.
 					palette: palette === "fonce" || palette === "clair" ? "libre" : palette,
 					couleurs: Object.fromEntries(

@@ -372,8 +372,10 @@ fieldset > .pile + p:not(.erreur-champ) {
 }
 #apercu {
 	position: relative;
-	width: min(100%, calc((100vh - 100px) * 9 / 16));
+	width: min(100%, calc((100vh - 196px) * 9 / 16));
 	margin: auto;
+}
+#apercu > .carte {
 	overflow: hidden;
 	border-radius: 18px;
 	box-shadow:
@@ -482,7 +484,7 @@ p + .choix {
 .etat-photo:empty {
 	display: none;
 }
-.choix-photo[data-occupe] .etat-photo::before {
+:is(.choix-photo, .seconde)[data-occupe] .etat-photo::before {
 	content: "";
 	display: inline-block;
 	width: 15px;
@@ -518,12 +520,18 @@ p + .choix {
 .conseil-photo {
 	margin-top: 16px;
 }
-/* La même photo, présentée de cinq façons */
+/* Les modèles de la fête : une fenêtre à parcourir, pour que la suite du formulaire reste proche. */
 .pages-photo {
 	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
-	gap: 20px 14px;
-	margin-top: 18px;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 22px 16px;
+	max-height: min(860px, 88vh);
+	margin: 18px -14px 0;
+	padding: 6px 14px 26px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scroll-padding: 6px;
+	scrollbar-width: thin;
 }
 .pages-photo label {
 	position: relative;
@@ -532,6 +540,23 @@ p + .choix {
 	gap: 3px;
 	font-weight: 400;
 	cursor: pointer;
+}
+.pages-photo label[hidden] {
+	display: none;
+}
+.pages-photo i {
+	position: absolute;
+	top: 9px;
+	left: 9px;
+	padding: 3px 9px 4px;
+	border-radius: 99px;
+	background: rgb(18 17 16 / 0.78);
+	color: #fff;
+	font-size: 12px;
+	font-style: normal;
+	font-weight: 600;
+	line-height: 1.2;
+	pointer-events: none;
 }
 .pages-photo input {
 	position: absolute;
@@ -561,6 +586,12 @@ p + .choix {
 	box-shadow: 0 0 0 1px var(--filet-fort);
 	transition: transform 0.25s;
 }
+.vignette > img,
+.vignette svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
 .pages-photo label:hover .vignette {
 	transform: translateY(-3px);
 }
@@ -575,9 +606,129 @@ p + .choix {
 	outline: 3px solid var(--craie);
 	outline-offset: 4px;
 }
-/* Sans silhouette, rien ne peut passer derrière la personne. */
-[data-entiere] label:not([data-actuelle], :has([value="photo-paraphe"])) {
+/* La seconde photo d'un modèle qui en montre deux */
+.seconde {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
+	gap: 6px 26px;
+	margin-top: 26px;
+	padding: 20px 22px 22px;
+	border: 1px solid var(--bord);
+	border-radius: 14px;
+	background: var(--creux);
+}
+.seconde[hidden] {
 	display: none;
+}
+.seconde > :not(.un-deux) {
+	grid-column: 1;
+}
+.seconde h3 {
+	margin: 0;
+	font-size: 19px;
+	font-weight: 700;
+}
+.seconde h3 small {
+	font-weight: 400;
+}
+.un-deux {
+	display: flex;
+	grid-row: 1 / span 6;
+	grid-column: 2;
+	gap: 12px;
+}
+.un-deux figure {
+	width: 112px;
+	margin: 0;
+}
+.un-deux img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 9px;
+	box-shadow: 0 0 0 1px var(--filet-fort);
+}
+.un-deux figcaption {
+	margin-top: 7px;
+	font-size: 13px;
+	line-height: 1.3;
+	text-align: center;
+}
+.seconde .depot {
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: 13px;
+	min-height: 0;
+	margin-top: 10px;
+	padding: 12px 18px;
+	border: 1px dashed var(--bord-fort);
+}
+.seconde .depot svg {
+	width: 40px;
+	padding: 9px;
+	border-radius: 50%;
+	background: var(--menthe);
+	color: var(--sur-menthe);
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.7;
+	stroke-linejoin: round;
+}
+.seconde .lien {
+	justify-self: start;
+}
+.seconde:not([data-posee]) .lien {
+	display: none;
+}
+.seconde[data-occupe] .depot {
+	opacity: 0.55;
+	pointer-events: none;
+}
+/* « Save the Date » ou « Réservez la Date » */
+.langue-titre {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 12px;
+	margin-top: 24px;
+}
+.langue-titre[hidden] {
+	display: none;
+}
+.langue-titre .etiquette {
+	width: 100%;
+	margin: 0;
+}
+.langue-titre label {
+	position: relative;
+	cursor: pointer;
+}
+.langue-titre input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+.langue-titre span {
+	display: block;
+	padding: 10px 17px 11px;
+	border: 1px solid var(--bord-fort);
+	border-radius: 99px;
+	font-size: 15px;
+	font-weight: 400;
+	line-height: 1.25;
+}
+.langue-titre :checked + span {
+	border-color: var(--trait);
+	box-shadow: inset 0 0 0 1px var(--trait);
+}
+.langue-titre :focus-visible + span {
+	outline: 3px solid var(--craie);
+	outline-offset: 3px;
 }
 .ouvertures {
 	display: grid;
@@ -834,29 +985,33 @@ main :is(.cartons, .confie) div > h2:not(.titre) {
 .photo-attend .bouton {
 	margin-top: 5px;
 }
+/* Sous le carton : rien n'en cache le titre. */
 .ma-photo {
-	position: absolute;
-	top: 64%;
-	left: 50%;
 	display: flex;
 	align-items: center;
-	gap: 7px;
-	padding: 9px 15px 9px 11px;
-	border: 0;
+	gap: 8px;
+	width: max-content;
+	margin: 16px auto 0;
+	padding: 11px 19px 11px 15px;
 	border-radius: 99px;
-	background: rgb(255 255 255 / 0.95);
-	box-shadow: 0 8px 26px rgb(0 0 0 / 0.42);
-	color: #121110;
-	font:
-		600 14px/1.2 figtree,
-		sans-serif;
-	white-space: nowrap;
+	background: var(--menthe);
+	color: var(--sur-menthe);
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.2;
 	cursor: pointer;
-	transform: translate(-50%, -50%);
-	transition: background 0.2s;
+	transition: filter 0.2s;
+}
+/* La personne montrée n'est pas le client : c'est écrit. */
+.photo-exemple {
+	margin: 8px 0 0;
+	color: var(--gris);
+	font-size: 14px;
+	line-height: 1.3;
+	text-align: center;
 }
 .ma-photo:hover {
-	background: var(--menthe);
+	filter: brightness(1.07);
 }
 .ma-photo svg {
 	width: 21px;
@@ -2656,20 +2811,30 @@ p.attente {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 18px 12px;
 	}
-	/* Les cinq pages glissent sous le doigt, assez grandes pour se lire. */
+	/* Les modèles glissent sous le doigt, assez grands pour se lire. */
 	.pages-photo {
 		grid-auto-flow: column;
-		grid-auto-columns: 148px;
+		grid-auto-columns: 172px;
 		grid-template-columns: none;
+		max-height: none;
 		margin-inline: -28px;
 		padding: 5px 28px 8px;
-		overflow-x: auto;
+		overflow: auto hidden;
 		scroll-snap-type: x proximity;
 		scroll-padding: 28px;
 		scrollbar-width: none;
 	}
 	.pages-photo label {
 		scroll-snap-align: start;
+	}
+	.seconde {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 18px 18px 20px;
+	}
+	.un-deux {
+		grid-row: auto;
+		grid-column: 1;
+		margin: 8px 0 4px;
 	}
 	.evenement aside {
 		grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -11,7 +11,8 @@ import type { Police } from "./texte.ts";
 export const L = 1080,
 	H = 1920;
 
-const polices = Object.fromEntries(
+/** La famille et la graisse d'une police, telles que les attend un texte SVG. */
+export const polices = Object.fromEntries(
 	Object.keys(CHASSES).map((p) => {
 		const [, famille, graisse] = /^(.+?)(?:-(\d+))?$/.exec(p)!;
 		return [p, { "font-family": famille, "font-weight": graisse }];

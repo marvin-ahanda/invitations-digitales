@@ -53,10 +53,13 @@ const CHAMPS: Partial<Record<Cle, [nom: string, valeur?: (x: Contenu) => string]
 	cadrage: [
 		"Place de la photo",
 		(x) => {
-			const [dx, dy, taille] = lireCadrage(x.cadrage)?.d ?? [0, 0, 1];
-			return dx || dy || taille !== 1
-				? `Décalée de ${dx} et ${dy}, taille ${Math.round(taille * 100)} %`
-				: "Au centre";
+			const cadrage = lireCadrage(x.cadrage),
+				[dx, dy, taille] = cadrage?.d ?? [0, 0, 1],
+				place =
+					dx || dy || taille !== 1
+						? `Décalée de ${dx} et ${dy}, taille ${Math.round(taille * 100)} %`
+						: "Au centre";
+			return cadrage?.deux ? `${place}, avec une seconde photo` : place;
 		},
 	],
 	galerie: ["Galerie", (x) => `${x.galerie.filter(Boolean).length} photo(s)`],

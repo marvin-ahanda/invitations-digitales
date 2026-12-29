@@ -90,7 +90,7 @@ export async function proprietaire(): Promise<Navigateur> {
 
 export const carton = (champs: Champs = {}): Champs => ({
 	type: "mariage",
-	modele: "photo-noces",
+	modele: "photo-arche",
 	titre: "Aïcha & Samuel",
 	date: jour(30),
 	heure: "15:00",
@@ -109,12 +109,12 @@ export const carton = (champs: Champs = {}): Champs => ({
  */
 export async function creer(
 	n: Navigateur,
-	{ modele = "photo-noces", ...reste }: Champs = {},
+	{ modele = "photo-arche", ...reste }: Champs = {},
 	publier = true,
 	forfait = "ultra",
 ): Promise<string> {
 	const ancien = MODELES.includes(modele as string) ? null : (modele as string),
-		champs = { ...reste, modele: ancien ? "photo-noces" : modele };
+		champs = { ...reste, modele: ancien ? "photo-arche" : modele };
 	let r = await n.envoyer("/evenements/nouveau", carton(champs));
 	// Les essais reprennent souvent les mêmes noms : l'administration autorise, comme en vrai (doublons.test.ts).
 	for (let k = 0; r.status === 409 && k < 40; k++) {

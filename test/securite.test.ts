@@ -195,7 +195,7 @@ describe("Accès", () => {
 	it("ignore un identifiant ou un rôle écrit dans le formulaire", async () => {
 		await autre.envoyer("/evenements/nouveau", {
 			type: "mariage",
-			modele: "photo-noces",
+			modele: "photo-arche",
 			titre: "Vol",
 			date: "2027-09-09",
 			heure: "15:00",

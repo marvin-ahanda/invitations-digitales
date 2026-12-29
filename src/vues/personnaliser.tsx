@@ -17,7 +17,7 @@ import {
 	PRESENTATIONS,
 	RUBRIQUES,
 } from "../style.ts";
-import { cleAffiche } from "../themes.ts";
+import { cleAffiche, phraseDessous } from "../themes.ts";
 import { Ecritures, MesCouleurs, Palettes } from "./habits.tsx";
 import { Page } from "./page.tsx";
 
@@ -101,6 +101,11 @@ export function PageStyle({
 		libres = LIBRES.filter((k) => s.textes[k] || s.titres[k]);
 	// Une rubrique vide ne se montre pas : on dit où la remplir.
 	const vides: Record<string, string> = {
+		...(phraseDessous(e.modele)
+			? e.surtitre || e.phrase
+				? null
+				: { invitation: "Vide pour l'instant" }
+			: { invitation: "Déjà sur la première page de ce carton" }),
 		...(e.mot ? null : { mot: "Vide pour l'instant" }),
 		...(programme(e).length ? null : { programme: "Vide pour l'instant" }),
 		...(e.tenue || couleursTheme(e).length ? null : { theme: "Vide pour l'instant" }),

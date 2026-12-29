@@ -177,7 +177,7 @@ describe("événements des clients", () => {
 			code,
 			a.email,
 			"Mariage",
-			"Élégance",
+			"Arche fleurie",
 			"Les familles Mballa et Diop",
 			"vous attendent",
 			"Rue des Palmiers 12",

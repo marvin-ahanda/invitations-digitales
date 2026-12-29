@@ -50,7 +50,8 @@ import {
 	RUBRIQUES,
 } from "../style.ts";
 import type { Style } from "../style.ts";
-import { MODELES, nomModele } from "../themes.ts";
+import { CATALOGUE } from "../premiere/modeles/catalogue.ts";
+import { clePremiere, MODELES, nomModele } from "../themes.ts";
 import {
 	abandonner,
 	brouillonDe,
@@ -400,7 +401,10 @@ export const OUTILS_CARTONS = [
 		async () => ({
 			donnees: {
 				event_types: Object.entries(TYPES).map(([id, t]) => ({ id, name: t.nom })),
-				templates: MODELES.map((id) => ({ id, name: nomModele(id) })),
+				templates: MODELES.map((id) => {
+					const { types, deux } = CATALOGUE[clePremiere(id)];
+					return { id, name: nomModele(id), event_types: types, photos: deux ? "1-2" : "1" };
+				}),
 				openings: CLES.map((id) => ({ id, name: lireOuverture(id).nom })),
 				theme_colors: Object.entries(COULEURS).map(([id, c]) => ({ id, name: c.nom })),
 				timezones: Object.entries(FUSEAUX).map(([id, name]) => ({ id, name })),

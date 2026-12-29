@@ -23,13 +23,20 @@ export function installerVisiteur(form) {
 	let teintes = null,
 		tour = 0;
 
+	/** Les images du carton, et non toutes celles qu'il a essayées. */
+	function utilesA(champs) {
+		const { deux } = JSON.parse(champs.get("cadrage") || "{}");
+		return new Set([
+			...["portrait_id", "silhouette_id", "galerie"].flatMap((n) =>
+				(champs.get(n) ?? "").split(","),
+			),
+			deux?.p,
+			deux?.s,
+		]);
+	}
 	async function enregistrer(plus = {}) {
 		const champs = [...new FormData(form)].filter(([, v]) => typeof v === "string"),
-			utiles = new Set(
-				["portrait_id", "silhouette_id", "galerie"].flatMap((n) =>
-					(form.querySelector(`[name="${n}"]`)?.value ?? "").split(","),
-				),
-			);
+			utiles = utilesA(new Map(champs));
 		await garder({
 			champs: [...champs, ...Object.entries(plus)],
 			images: Object.fromEntries([...images].filter(([id]) => utiles.has(id))),

@@ -1,9 +1,9 @@
 /** Les exemples de cartons : quatre cartons complets, à ouvrir depuis l'accueil comme le ferait un invité. */
 import { exemple, jour, TYPES } from "./modele.ts";
-import type { Etape, Evenement } from "./modele.ts";
+import type { Etape, Evenement, PORTRAIT } from "./modele.ts";
 import type { Cadrage } from "./premiere/cadrage.ts";
 import { ecrireStyle, lireStyle, ORIGINE } from "./style.ts";
-import { clePremiere, CONSEILS } from "./themes.ts";
+import { CONSEILS, MODELES } from "./themes.ts";
 
 export interface Exemple {
 	/** Ce qu'on fête, en deux mots. */
@@ -28,7 +28,7 @@ const carton = (
 		// Les salles sont imaginaires : le plan montre leur quartier, qui existe.
 		lien_carte: `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: champs.adresse! }).toString()}`,
 		portrait_id: `${cle}.webp`,
-		silhouette_id: `${cle}-silhouette.webp`,
+		silhouette_id: `${cle}-${cadrage.f ? "seule" : "silhouette"}.webp`,
 		cadrage: JSON.stringify({ ...cadrage, d: [0, 0, 1] }),
 		droits: '["photo","rsvp","liste","galerie"]',
 		publie: 1,
@@ -73,33 +73,34 @@ export const EXEMPLES: Record<string, Exemple> = {
 			),
 		},
 	),
-	"esther-et-ludovic": carton(
-		"esther-et-ludovic",
+	"clarisse-et-boris": carton(
+		"clarisse-et-boris",
 		"Mariage",
 		{
 			l: 1080,
-			h: 1349,
-			p: [152, 226, 956, 1348],
-			t: [552, 350],
-			v: [0, 226, 220, 304],
-			c: ["#81878a", "#83898c", "#82888b", "#7a7f83", "#6b7375"],
-			b: "#755970",
+			h: 729,
+			p: [122, 180, 952, 728],
+			t: [542, 310],
+			v: [0, 180, 222, 310],
+			c: ["#746e6d", "#aab5b2", "#cedbdc", "#c2c7c1", "#777471"],
+			b: "#be98c7",
+			f: 1,
 		},
 		{
 			type: "mariage",
-			modele: "photo-noces",
+			modele: "photo-arche",
 			ouverture: "porte",
-			titre: "Esther & Ludovic",
+			titre: "Clarisse & Boris",
 			surtitre: "Les familles Ekambi et Fotso",
-			phrase: "vous invitent au mariage de leurs enfants",
+			phrase: "ont la joie de vous convier au mariage de leurs enfants",
 			mot: "Deux familles, deux villages, une seule histoire. Votre présence à nos côtés sera notre plus beau cadeau.",
 			date: "2027-06-19",
 			heure: "14:00",
 			lieu: "Domaine des Palmiers",
 			adresse: "Route des Chutes, Kribi",
 			style: '{"apparition":"fondu","ambiance":"petales","presentation":"filets"}',
-			tenue: "Bordeaux, rose et or",
-			couleurs: "bordeaux,rose,or",
+			tenue: "Blanc, violet et or",
+			couleurs: "blanc,violet,or",
 			programme: etapes(
 				["10:30", "Mariage civil", "Mairie de Kribi"],
 				["14:00", "Bénédiction nuptiale", "Au domaine"],
@@ -108,39 +109,40 @@ export const EXEMPLES: Record<string, Exemple> = {
 			),
 		},
 	),
-	ryan: carton(
-		"ryan",
-		"16 ans",
+	vanessa: carton(
+		"vanessa",
+		"35 ans",
 		{
 			l: 1080,
-			h: 1918,
-			p: [0, 180, 1078, 1916],
-			t: [863, 470],
-			v: [0, 180, 440, 612],
-			c: ["#6d8130", "#5a6e1c", "#596732", "#596224", "#607a53"],
-			b: "#aabbdf",
+			h: 867,
+			p: [186, 88, 914, 866],
+			t: [514, 322],
+			v: [722, 88, 358, 480],
+			c: ["#9b1302", "#c23a28", "#ee643a", "#f87e28", "#f75d05"],
+			b: "#391d30",
+			f: 1,
 		},
 		{
 			type: "anniversaire",
-			modele: "photo-plus",
+			modele: "photo-braise",
 			ouverture: "grattage",
-			titre: "Ryan",
-			age: 16,
+			titre: "Vanessa Ngono",
+			age: 35,
 			surtitre: "",
-			phrase: "vous invite à fêter ses 16 ans avec lui",
-			mot: "Seize ans, ça se fête en grand : grillades, tournoi de babyfoot et DJ jusqu'à minuit. Ne venez pas les mains vides, venez avec de l'énergie !",
+			phrase: "vous invite à fêter ses 35 ans avec elle",
+			mot: "Trente-cinq ans, ça se fête en grand : un dîner sous les étoiles, un DJ jusqu'au bout de la nuit et tous ceux que j'aime. Il ne manque plus que vous !",
 			date: "2027-03-20",
-			heure: "17:00",
+			heure: "19:00",
 			lieu: "Rooftop Le Belvédère",
 			adresse: "Bastos, Yaoundé",
 			style: '{"apparition":"cotes","presentation":"cartes"}',
-			tenue: "Bleu et jaune citron",
-			couleurs: "bleu,jaune,blanc",
+			tenue: "Rouge, noir et or",
+			couleurs: "rouge,noir,or",
 			programme: etapes(
-				["17:00", "Accueil et mur à photos"],
-				["18:00", "Tournoi de babyfoot"],
-				["19:30", "Grillades et buffet"],
-				["20:30", "Gâteau, puis DJ"],
+				["19:00", "Cocktail et mur à photos"],
+				["20:30", "Dîner sur le rooftop"],
+				["22:00", "Gâteau et surprises"],
+				["22:30", "DJ jusqu'au bout de la nuit"],
 			),
 		},
 	),
@@ -185,6 +187,39 @@ export const EXEMPLES: Record<string, Exemple> = {
 export const lireExemple = (cle: string | undefined): Exemple | undefined =>
 	cle && Object.hasOwn(EXEMPLES, cle) ? EXEMPLES[cle] : undefined;
 
+/** Dans l'aperçu du formulaire, quelqu'un tient la place du client jusqu'à ce qu'il mette sa photo. */
+type Figurant = Pick<Evenement, "images" | (typeof PORTRAIT)[number]>;
+const BOUGIES: Figurant = {
+	images: "/premieres",
+	portrait_id: "bougie.webp",
+	silhouette_id: "bougie-seule.webp",
+	cadrage: JSON.stringify({
+		l: 1080,
+		h: 1500,
+		p: [146, 232, 948, 1498],
+		t: [545, 294],
+		v: [822, 232, 258, 358],
+		c: ["#292016", "#34281c", "#382b1f", "#34281c", "#292016"],
+		b: "#9d9281",
+		d: [0, 0, 1],
+		f: 1,
+	}),
+};
+const FIGURANTS: Record<string, string> = {
+	mariage: "clarisse-et-boris",
+	dot: "clarisse-et-boris",
+	bapteme: "eden",
+	naissance: "eden",
+};
+export function figurant(type: string): Figurant {
+	// Jamais le visage d'une personne vivante sur un hommage.
+	if (type === "hommage") {
+		return BOUGIES;
+	}
+	const { images, portrait_id, silhouette_id, cadrage } = EXEMPLES[FIGURANTS[type] ?? "vanessa"].e;
+	return { images, portrait_id, silhouette_id, cadrage };
+}
+
 /** Un samedi à venir, dans deux mois environ : on y imagine bien une fête. */
 export function samedi(): string {
 	const dans = 56,
@@ -207,7 +242,7 @@ export function commencer(type = "mariage"): Evenement {
 }
 /** Le style d'un ancien modèle passe à la première page conseillée pour sa fête : il ne se propose plus. */
 function rajeunir(e: Evenement): Partial<Evenement> | null {
-	if (clePremiere(e.modele)) {
+	if (MODELES.includes(e.modele)) {
 		return null;
 	}
 	const s = lireStyle(e),

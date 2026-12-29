@@ -4,9 +4,11 @@
 
 Le client la choisit en créant son carton, ou plus tard avec **Modifier le carton**. Il n'a rien à vous envoyer.
 
-- Le site détache la personne du fond, la place, et propose cinq mises en page. Le client peut la déplacer, l'agrandir, en changer ou la retirer.
+- Le site détache la personne du fond et la pose dans les modèles de sa fête : 20 pour un mariage, 33 pour un anniversaire, 4 pour un hommage. Le client voit chaque modèle avec sa photo et ses mots. Il peut la déplacer, l'agrandir, en changer ou la retirer.
+- Certains modèles montrent une ou deux photos. La seconde est facultative : le formulaire montre le résultat dans les deux cas.
+- Sans photo, la première page porte les initiales, le titre, les noms et la date.
 - Il choisit aussi les couleurs, dont deux tirées de sa photo, et l'écriture.
-- Si la personne n'est pas reconnue, la photo s'affiche entière.
+- Si la personne n'est pas reconnue, la photo s'affiche entière, dans un cadre.
 - Formats JPEG, PNG et WebP. L'image est réduite dans le téléphone avant l'envoi.
 - La photo est comprise dans tous les forfaits. Le client voit son carton en entier avant de payer ; ses invités, dès qu'il a pris son forfait et publié.
 

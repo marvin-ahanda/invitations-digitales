@@ -42,8 +42,7 @@ function dernier(delai, faire) {
 }
 
 let aJour = Promise.resolve(),
-	montree = valeur("ouverture"),
-	dessinees = "";
+	montree = valeur("ouverture");
 const actualiser = dernier(visiteur ? 350 : 200, async (signal) => {
 	const html = await dessiner(signal);
 	if (html) {
@@ -52,28 +51,111 @@ const actualiser = dernier(visiteur ? 350 : 200, async (signal) => {
 		presenter();
 	}
 });
-// Les cinq premières pages, avec la photo et les mots du client. Elles ne changent qu'avec ce qui s'y lit.
+// Les modèles de la fête, avec la photo et les mots du client. Seuls ceux qui sont à l'écran se dessinent, trois par trois.
 const pages = form.querySelector(".choix-page"),
-	LUS =
-		"type nom_type titre age surtitre phrase date heure lieu palette ecriture couleur_fond couleur_encre couleur_accent portrait_id cadrage".split(
-			" ",
-		);
-const actualiserPages = dernier(700, async (signal) => {
-	const etat = LUS.map(valeur).join("\n");
-	if (!pages || pages.hidden || etat === dessinees) {
+	LUS = "type nom_type titre age date heure lieu langue portrait_id cadrage".split(" "),
+	visibles = new Set(),
+	dessinees = new Map(),
+	/** L'image d'exemple de chaque modèle : elle revient quand le client retire sa photo. */
+	exemples = new Map();
+const seProposeA = (label, type) => (label.dataset.types ?? type).split(" ").includes(type);
+let auTravail = false;
+async function dessinerPages() {
+	if (auTravail) {
 		return;
 	}
-	const html = await dessiner(signal, "?pages");
-	if (html) {
-		dessinees = etat;
-		const cadre = document.createElement("template");
-		cadre.innerHTML = html;
-		const cartes = [...cadre.content.children];
-		for (const [n, v] of pages.querySelectorAll("label:not([data-actuelle]) .vignette").entries()) {
-			v.replaceChildren(cartes[n]);
+	if (!photo.posee()) {
+		for (const [label, image] of exemples) {
+			label.querySelector(".vignette").replaceChildren(image);
+		}
+		exemples.clear();
+		dessinees.clear();
+		return;
+	}
+	auTravail = true;
+	try {
+		for (;;) {
+			const etat = LUS.map(valeur).join("\n"),
+				lot = [...visibles].filter((l) => !l.hidden && dessinees.get(l) !== etat).slice(0, 3),
+				html =
+					lot.length > 0 &&
+					(await dessiner(undefined, `?pages=${lot.map((l) => l.dataset.cle).join()}`));
+			if (!html) {
+				break;
+			}
+			const cadre = document.createElement("template");
+			cadre.innerHTML = html;
+			for (const [n, carton] of [...cadre.content.children].entries()) {
+				const vignette = lot[n].querySelector(".vignette");
+				if (!exemples.has(lot[n])) {
+					exemples.set(lot[n], vignette.firstElementChild);
+				}
+				vignette.replaceChildren(carton);
+				dessinees.set(lot[n], etat);
+			}
+		}
+	} catch (error) {
+		console.error(error);
+	} finally {
+		auTravail = false;
+	}
+	// La photo a été retirée pendant ce temps.
+	if (!photo.posee()) {
+		void dessinerPages();
+	}
+}
+const actualiserPages = dernier(500, dessinerPages);
+if (pages) {
+	const oeil = new IntersectionObserver(
+		(vus) => {
+			for (const { target, isIntersecting } of vus) {
+				if (isIntersecting) {
+					visibles.add(target);
+				} else {
+					visibles.delete(target);
+				}
+			}
+			void dessinerPages();
+		},
+		{ rootMargin: "120px 200px" },
+	);
+	for (const label of pages.querySelectorAll("[data-cle]")) {
+		oeil.observe(label);
+	}
+}
+/** Les modèles de cette fête, la langue de leur titre, et la place d'une seconde photo. */
+function proposer() {
+	if (!pages) {
+		return;
+	}
+	const type = valeur("type"),
+		titres = JSON.parse(pages.dataset.titres)[type],
+		langue = pages.querySelector(".langue-titre"),
+		choisi = form.querySelector("[name=modele]:checked")?.closest("label"),
+		seconde = pages.querySelector(".seconde");
+	let nombre = 0;
+	for (const label of pages.querySelectorAll("[data-cle]")) {
+		label.hidden = !seProposeA(label, type);
+		nombre += label.hidden ? 0 : 1;
+	}
+	pages.querySelector("[data-nombre]").textContent = nombre;
+	langue.hidden = !titres;
+	if (titres) {
+		for (const b of langue.querySelectorAll("[data-titre]")) {
+			b.textContent = titres[b.dataset.titre];
+		}
+		if (!choisis.has("langue")) {
+			form.elements.langue.value = titres.origine;
 		}
 	}
-});
+	const deux = !!choisi && "deux" in choisi.dataset;
+	seconde.hidden = !deux || !photo.posee();
+	if (deux) {
+		for (const img of seconde.querySelectorAll("[data-apercu]")) {
+			img.src = `/modeles/apercus/${choisi.dataset.cle}${img.dataset.apercu === "2" ? "-2" : ""}.webp`;
+		}
+	}
+}
 const rafraichir = () => {
 	aJour = actualiser();
 	void actualiserPages();
@@ -81,7 +163,7 @@ const rafraichir = () => {
 
 /** Ce qui suit la fête tant que le client ne l'a pas choisi lui-même. Un carton déjà enregistré garde tout. */
 const SUIVENT = ["modele", "ouverture", "palette", "ecriture"],
-	choisis = new Set("neuf" in form.dataset ? [] : SUIVENT),
+	choisis = new Set("neuf" in form.dataset ? [] : [...SUIVENT, "langue"]),
 	conseils = JSON.parse(form.dataset.conseils);
 let teintes = null;
 /** Le nom de ce qui est choisi, au-dessus de la liste repliée. */
@@ -114,17 +196,22 @@ function conseiller() {
 	const type = valeur("type"),
 		c = conseils[type],
 		voulus = {
-			// Sans silhouette, une seule page convient : celle où aucun texte ne passe derrière la personne.
-			modele: `photo-${photo.entiere() ? "paraphe" : c.page}`,
+			modele: `photo-${c.page}`,
 			ouverture: c.ouverture,
-			palette: teintes && type !== "hommage" ? "fonce" : c.palette,
+			palette: c.palette,
 			ecriture: c.ecriture,
-		};
+		},
+		choisi = form.querySelector("[name=modele]:checked")?.closest("label");
+	// Un modèle d'anniversaire ne reste pas sur un hommage, même choisi par le client.
+	if (choisi && !seProposeA(choisi, type)) {
+		choisis.delete("modele");
+	}
 	for (const nom of SUIVENT) {
 		if (!choisis.has(nom)) {
 			choisir(nom, voulus[nom]);
 		}
 	}
+	proposer();
 }
 
 const photo = installerPhoto(
@@ -147,13 +234,12 @@ const photo = installerPhoto(
 				}
 			}
 			// Un ancien modèle n'a pas de place pour elle : le carton passe à la première page conseillée.
-			if (!valeur("modele").startsWith("photo-") || photo.entiere()) {
+			if (!valeur("modele").startsWith("photo-")) {
 				choisis.delete("modele");
 			}
 			conseiller();
 		}
-		pages.hidden = !photo.posee();
-		pages.toggleAttribute("data-entiere", photo.entiere());
+		proposer();
 		rafraichir();
 		void visiteur?.suivre();
 	},
@@ -161,9 +247,14 @@ const photo = installerPhoto(
 );
 form.addEventListener("input", rafraichir);
 form.addEventListener("change", ({ target }) => {
-	if (SUIVENT.includes(target.name)) {
+	if (target.name === "langue") {
+		choisis.add("langue");
+	} else if (SUIVENT.includes(target.name)) {
 		choisis.add(target.name);
 		choisir(target.name, target.value);
+		if (target.name === "modele") {
+			proposer();
+		}
 	} else if (target.name.startsWith("couleur_")) {
 		choisis.add("palette");
 		form.elements.palette.value = "libre";
@@ -334,9 +425,10 @@ document.getElementById("etapes").addEventListener("click", (ev) => {
 // Un visiteur retrouve le carton qu'il avait commencé, même après avoir quitté la page.
 const reprise = await visiteur?.reprendre();
 if (reprise) {
-	for (const nom of SUIVENT) {
+	for (const nom of [...SUIVENT, "langue"]) {
 		choisis.add(nom);
 	}
+	proposer();
 	poserGalerie(reprise.adresses);
 	photo.reprendre(reprise.adresses, reprise.teintes);
 	for (const nom of SUIVENT) {
