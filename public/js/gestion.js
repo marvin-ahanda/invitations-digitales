@@ -9,12 +9,12 @@ for (const b of document.querySelectorAll("[data-copier]")) {
 		const texte = b.textContent;
 		try {
 			await navigator.clipboard.writeText(b.dataset.copier);
-			b.textContent = "Lien copié";
+			b.textContent = b.dataset.dit ?? "Lien copié";
 			setTimeout(() => {
 				b.textContent = texte;
 			}, 2000);
 		} catch {
-			prompt("Copiez ce lien :", b.dataset.copier);
+			prompt("Copiez ceci :", b.dataset.copier);
 		}
 	});
 }

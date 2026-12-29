@@ -54,6 +54,10 @@ export const PageConfidentialite = () => (
 					reçoit ni numéro de carte bancaire, ni code mobile money.
 				</li>
 				<li>
+					<strong>Votre code promo,</strong> si vous en créez un : les paiements faits avec lui et
+					les sommes versées. Vous voyez le forfait pris, jamais le nom de qui l'a pris.
+				</li>
+				<li>
 					<strong>Des données techniques :</strong> l'adresse IP et les journaux de fonctionnement,
 					pour protéger le site et corriger les pannes.
 				</li>
@@ -224,6 +228,13 @@ export const PageConditions = () => (
 				<li>
 					Si les prix changent, un forfait déjà payé garde son prix et son contenu. Dépasser le
 					nombre d'invités prévu demande de payer la différence avec le forfait supérieur.
+				</li>
+				<li>
+					<strong>Codes promo :</strong> un client qui a pris un forfait peut créer un code et le
+					partager. Qui l'utilise avant son premier paiement obtient la réduction affichée ; son
+					propriétaire reçoit une part de ce qui est payé, affichée sur sa page « Code promo ». On
+					ne peut pas utiliser son propre code. Un paiement remboursé n'ouvre droit à aucune part,
+					et un code utilisé de façon trompeuse peut être suspendu.
 				</li>
 				<li>
 					La musique et la vidéo personnalisées se commandent à part, sur devis :{" "}

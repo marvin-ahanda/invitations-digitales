@@ -89,6 +89,7 @@ const ONGLETS = {
 	clients: ["/admin/clients", "Clients"],
 	doublons: ["/admin/doublons", "Doublons"],
 	tarifs: ["/admin/tarifs", "Tarifs"],
+	promos: ["/admin/promos", "Codes promo"],
 	assistants: ["/admin/assistants", "Assistants IA"],
 	reglages: ["/admin/reglages", "Réglages"],
 };
@@ -443,6 +444,27 @@ export const PageReglages = ({
 					required
 					erreur={erreurs["photo_max"]}
 					aide="Pour les galeries et la bibliothèque. Chaque image est ensuite allégée avant l'envoi."
+				/>
+				<Champ
+					nom="promo_reduction"
+					label="Code promo : réduction pour qui l'utilise, en %"
+					type="number"
+					min={1}
+					max={50}
+					value={r.promo_reduction}
+					required
+					erreur={erreurs["promo_reduction"]}
+				/>
+				<Champ
+					nom="promo_commission"
+					label="Code promo : part du paiement pour qui l'a partagé, en %"
+					type="number"
+					min={1}
+					max={50}
+					value={r.promo_commission}
+					required
+					erreur={erreurs["promo_commission"]}
+					aide="Ces deux taux valent pour les codes saisis ensuite, pas pour les commandes en cours."
 				/>
 				<div>
 					<button class="bouton">Enregistrer</button>

@@ -9,6 +9,7 @@ import { alerterStudio, annoncer } from "./creations/avis.ts";
 import { echouerCreation, encaisserCreation } from "./creations/base.ts";
 import type { Creation, PaiementCreation } from "./creations/base.ts";
 import { fcfa } from "./forfaits.ts";
+import { annoncerGain } from "./promos.tsx";
 import type { Transaction } from "./forfaits.ts";
 
 const API = "https://api.saspay.me/api/v1";
@@ -120,7 +121,10 @@ async function controler(t: APayer, origine?: string): Promise<"paid" | "failed"
 		}
 		const externe = texteDe(etat["transaction_reference"]) || texteDe(etat["transaction_id"]);
 		if (!deCreation(t)) {
-			await encaisser(t, externe, "SasPay");
+			const recu = await encaisser(t, externe, "SasPay");
+			if (recu && origine && t.promo_id) {
+				waitUntil(annoncerGain(t, origine));
+			}
 		} else if ((await encaisserCreation(t, externe, "SasPay")) && origine) {
 			waitUntil(creationPayee(t, origine));
 		}

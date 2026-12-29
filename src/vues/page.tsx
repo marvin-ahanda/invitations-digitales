@@ -160,6 +160,11 @@ function Entete() {
 			<a href="/tarifs" aria-current={ici("/tarifs")}>
 				Tarifs
 			</a>
+			{!!utilisateur?.a_forfait && (
+				<a href="/code-promo" aria-current={ici("/code-promo")}>
+					Code promo
+				</a>
+			)}
 			{!!utilisateur?.admin && (
 				<a href="/admin" aria-current={chemin.startsWith("/admin") ? "page" : undefined}>
 					Administration

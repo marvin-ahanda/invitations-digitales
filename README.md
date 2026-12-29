@@ -178,6 +178,16 @@ Une commande par événement, créée avec lui (`migrations/0008_forfaits.sql`) 
 - **Acompte :** il ouvre le forfait. Le filigrane part avec le solde.
 - **Musique et vidéo :** elles ont leurs propres commandes et paiements, indépendants des cartons : voir [docs/creations-exclusives.md](docs/creations-exclusives.md). La table `extras` et la colonne `extras` de `transactions` viennent de l'ancien système et ne servent plus.
 
+### Codes promo
+
+Un client qui a payé un forfait crée son code sur `/code-promo` (`src/promos.tsx`, `migrations/0024_promos.sql`).
+
+- **Qui l'utilise** le saisit sur la page de son forfait, avant son premier paiement. `bilan()` calcule alors tous les montants avec la réduction, compléments compris.
+- **Qui l'a partagé** gagne une part de chaque paiement reçu. La vue `promo_gains` la calcule sur la somme réellement gardée : un remboursement la réduit ou l'annule.
+- **Les taux** (15 % et 15 % au départ) sont dans **Administration > Réglages**. Ils sont copiés sur la commande, puis sur chaque paiement : les changer ne touche pas ce qui est commencé.
+- **Les versements** se font hors du site, puis se notent dans **Administration > Codes promo**, jamais au-delà de ce qui est dû.
+- **Refusés :** son propre code, celui d'un compte au même numéro WhatsApp, un code suspendu, et celui d'un client qui n'a pas payé de forfait.
+
 ### Paiement en ligne SasPay
 
 Sans clé, le client règle avec vous sur WhatsApp, et vous touchez « Paiement reçu » dans **Administration > Commandes**. Pour encaisser en ligne :

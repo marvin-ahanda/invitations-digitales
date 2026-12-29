@@ -21,3 +21,19 @@ if (champ && recaps.length) {
 	champ.addEventListener("input", montrer);
 	montrer();
 }
+
+// Un code collé, ou écrit puis quitté, s'applique tout seul. Le nouveau montant vient du serveur.
+const promo = document.querySelector("#promo"),
+	appliquer = promo?.nextElementSibling;
+promo?.addEventListener("paste", () => {
+	setTimeout(() => {
+		if (promo.value.trim()) {
+			promo.form.requestSubmit(appliquer);
+		}
+	});
+});
+promo?.addEventListener("change", () => {
+	if (promo.value.trim()) {
+		promo.form.requestSubmit(appliquer);
+	}
+});

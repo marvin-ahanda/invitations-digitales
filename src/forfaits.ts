@@ -40,6 +40,9 @@ export interface Offre {
 	capacite: number;
 	prix: number;
 	contenu: Contenu;
+	/** Avant la réduction d'un code promo, déjà retirée de prix. */
+	plein?: number;
+	promo?: { id: number; code: string; reduction: number; commission: number };
 }
 export interface Forfait extends Offre {
 	id: number;
@@ -194,6 +197,11 @@ export interface Commande {
 	production: Production;
 	corrections: number;
 	devis: string | null;
+	/** Le code promo saisi avant le premier paiement, et ses taux de ce jour-là. */
+	promo_id: number | null;
+	promo_code: string;
+	promo_reduction: number;
+	promo_commission: number;
 	cree_le: number;
 	modifie_le: number;
 }
@@ -218,12 +226,35 @@ export interface Transaction {
 	adresse: string;
 	transaction_externe: string;
 	forfait: string | null;
+	promo_id: number | null;
+	promo_commission: number;
 	cree_le: number;
 	confirme_le: number | null;
 }
 /** Le numéro que le client cite sur WhatsApp. */
 export const numero = (c: Pick<Commande, "id">) => `CT-${String(c.id).padStart(5, "0")}`;
 export const contenuDe = (c: Pick<Commande, "contenu">) => JSON.parse(c.contenu) as Contenu;
+
+/** Ce client (u.id) a payé un forfait. Un forfait offert, ou entièrement remboursé, ne compte pas. */
+export const A_UN_FORFAIT =
+	"EXISTS (SELECT 1 FROM commandes WHERE utilisateur_id = u.id AND capacite > 0 AND paye > 0)";
+/** Un code promo se saisit avant le premier paiement. Il vaut ensuite pour toute la commande, compléments compris. */
+export const promoPossible = (c: Pick<Commande, "paye" | "prix">) => c.paye === 0 && c.prix === 0;
+/** Le forfait au prix de cette commande : moins cher si elle a un code promo. */
+export const auPrixDe = <T extends Offre>(c: Commande, o: T): T =>
+	c.promo_id
+		? {
+				...o,
+				prix: Math.round((o.prix * (100 - c.promo_reduction)) / 100),
+				plein: o.prix,
+				promo: {
+					id: c.promo_id,
+					code: c.promo_code,
+					reduction: c.promo_reduction,
+					commission: c.promo_commission,
+				},
+			}
+		: o;
 
 export interface Bilan {
 	/** Le forfait à prendre pour le nombre d'invités annoncé. Rien si celui en vigueur suffit. */
@@ -251,17 +282,18 @@ export function bilan(c: Commande, grille: Array<Forfait>, acompte: number): Bil
 			choix: solde ? [{ nature: "solde", montant: solde }] : [],
 		};
 	}
-	const cible =
+	const choisi =
 		devis && devis.capacite >= c.nombre_invites ? devis : forfaitPour(grille, c.nombre_invites);
-	if (!cible) {
+	if (!choisi) {
 		return {
-			cible,
+			cible: null,
 			surDevis: true,
 			solde,
 			choix: solde ? [{ nature: "solde", montant: solde }] : [],
 		};
 	}
-	const premier = c.paye === 0 && c.prix === 0,
+	const cible = auPrixDe(c, choisi),
+		premier = promoPossible(c),
 		part = Math.ceil((cible.prix * acompte) / 100);
 	return {
 		cible,

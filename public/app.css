@@ -46,9 +46,19 @@ img {
 	font-family: inherit;
 	cursor: pointer;
 }
-@media (min-width: 801px) {
+.rubriques a {
+	white-space: nowrap;
+}
+/* Connecté, la barre a jusqu'à sept liens : il lui faut plus de place qu'à un visiteur. */
+@media (min-width: 1240px) {
 	.menu,
 	.entete .mobile {
+		display: none;
+	}
+}
+@media (max-width: 1239px) {
+	.rubriques,
+	.entete:has(.rubriques) .ordinateur {
 		display: none;
 	}
 }
@@ -2370,6 +2380,45 @@ details.panneau > summary + * {
 }
 .suivi-commande {
 	grid-column: 1/-1;
+}
+.regler {
+	display: grid;
+	gap: 14px;
+}
+.code-promo label {
+	display: block;
+	margin-bottom: 8px;
+	font-weight: 600;
+}
+.code-promo > div {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 10px;
+}
+.code-promo input {
+	text-transform: uppercase;
+}
+.code-promo .bouton {
+	width: auto;
+}
+.code-pose {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 16px;
+	border: 1px solid var(--bord-reussite);
+	border-radius: 14px;
+	background: var(--reussite);
+	color: var(--sur-reussite);
+}
+.code-pose .lien {
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+}
+.somme .reduction :is(dt, dd) {
+	color: var(--vert);
 }
 .etiquette-etat {
 	display: inline-block;

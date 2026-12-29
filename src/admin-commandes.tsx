@@ -29,6 +29,7 @@ import {
 } from "./forfaits.ts";
 import type { Forfait, Transaction } from "./forfaits.ts";
 import { sansAccents } from "./modele.ts";
+import { annoncerGain } from "./promos.tsx";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { controlerTous, enLigne } from "./saspay.ts";
@@ -187,7 +188,7 @@ adminCommandes.post("/commandes/:id{[0-9]+}/paiement", async (c) => {
 		if (!enLigne() || !t.session) {
 			return retour(c, d, "Ce paiement ne peut pas être vérifié.", true);
 		}
-		const [etat] = await controlerTous([t]);
+		const [etat] = await controlerTous([t], new URL(c.req.url).origin);
 		const DITS: Record<string, string> = {
 			paid: "SasPay confirme le paiement.",
 			failed: "SasPay indique que ce paiement n'a pas abouti.",
@@ -197,6 +198,9 @@ adminCommandes.post("/commandes/:id{[0-9]+}/paiement", async (c) => {
 	}
 	if (suite === "recu") {
 		const fait = await encaisser(t, "", qui(c));
+		if (fait && t.promo_id) {
+			c.executionCtx.waitUntil(annoncerGain(t, new URL(c.req.url).origin));
+		}
 		return retour(c, d, fait ? "Paiement noté. Le forfait est actif." : "Paiement déjà noté.");
 	}
 	await echouer(t, qui(c), "non reçu");
@@ -212,6 +216,10 @@ adminCommandes.post("/commandes/:id{[0-9]+}/encaisser", async (c) => {
 		texte((await c.req.parseBody()) as Formulaire, "nature"),
 		qui(c),
 	);
+	if (montant && d.commande.promo_id) {
+		const [t] = (await lireDossier(d.commande.id, "id")).transactions;
+		c.executionCtx.waitUntil(annoncerGain(t, new URL(c.req.url).origin));
+	}
 	return montant
 		? retour(c, d, `${fcfa(montant)} notés.`)
 		: retour(c, d, "Ce paiement n'est plus attendu.", true);

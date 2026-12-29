@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import type { Context, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { envoiActif, envoyerCourriel } from "./courriel.ts";
+import { A_UN_FORFAIT } from "./forfaits.ts";
 import { lireWhatsapp, sansAccents } from "./modele.ts";
 import type { Utilisateur } from "./modele.ts";
 import { texte } from "./saisie.ts";
@@ -91,7 +92,7 @@ export const chargerUtilisateur: MiddlewareHandler<Env> = async (c, next) => {
 		s
 			? await env.DB.prepare(
 					`SELECT u.id, email, prenom, telephone, formule, admin, (SELECT COUNT(*) FROM evenements JOIN alertes ON evenement_id = evenements.id
-						WHERE evenements.utilisateur_id = u.id AND le > alertes_vues) nouvelles
+						WHERE evenements.utilisateur_id = u.id AND le > alertes_vues) nouvelles, ${A_UN_FORFAIT} a_forfait
 						FROM sessions s JOIN utilisateurs u ON u.id = utilisateur_id WHERE empreinte = ? AND expire_le > ? AND desactive_le IS NULL`,
 				)
 					.bind(await empreinte(s), Date.now())

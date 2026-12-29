@@ -14,7 +14,8 @@ import { exportations } from "./exportations.tsx";
 import { garderApercu, numeroPage, STATS } from "./evenements.tsx";
 import { FORMULES, sansAccents } from "./modele.ts";
 import type { Evenement, Stats } from "./modele.ts";
-import { ecrireReglages, lireReglages, PHOTO_MAX } from "./reglages.ts";
+import { ecrireReglages, lireReglages, PHOTO_MAX, PROMO } from "./reglages.ts";
+import { adminPromos } from "./promos.tsx";
 import type { Reglages } from "./reglages.ts";
 import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
@@ -42,6 +43,7 @@ admin.route("/creations", adminCreations);
 admin.get("/musique-video", (c) => c.redirect("/admin/creations", 301));
 admin.route("/bibliotheque", bibliotheque);
 admin.route("/studio", studio);
+admin.route("/promos", adminPromos);
 admin.route("/assistants", assistants);
 admin.route("/export", exportations);
 
@@ -237,6 +239,8 @@ admin.post("/reglages", async (c) => {
 			paiement: texte(f, "paiement"),
 			acompte: Number(texte(f, "acompte")),
 			photo_max: Number(texte(f, "photo_max") || PHOTO_MAX),
+			promo_reduction: Number(texte(f, "promo_reduction") || PROMO),
+			promo_commission: Number(texte(f, "promo_commission") || PROMO),
 		},
 		erreurs = await ecrireReglages(r);
 	if (Object.keys(erreurs).length) {

@@ -431,6 +431,13 @@ export const OUTILS_CLIENTS = [
 					payment: {
 						status: c.paiement,
 						label: PAIEMENTS[c.paiement],
+						promo_code: c.promo_id
+							? {
+									code: c.promo_code,
+									discount_percent: c.promo_reduction,
+									owner_share_percent: c.promo_commission,
+								}
+							: null,
 						paid_xaf: c.paye,
 						refunded_xaf: c.rembourse,
 						balance_xaf: b.solde,
@@ -833,6 +840,8 @@ export const OUTILS_CLIENTS = [
 					deposit_percent: r.acompte,
 					offline_payment_instructions: r.paiement,
 					photo_max_mb: r.photo_max,
+					promo_discount_percent: r.promo_reduction,
+					promo_owner_share_percent: r.promo_commission,
 					...venteLisible(v),
 				},
 			};

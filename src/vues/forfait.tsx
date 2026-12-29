@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import type { Gere } from "../acces.ts";
 import type { Dossier, Entree } from "../commandes.ts";
 import {
+	auPrixDe,
 	bilan,
 	capaciteLisible,
 	contenuDe,
@@ -18,6 +19,7 @@ import {
 	peut,
 	premierAvec,
 	prixLisible,
+	promoPossible,
 	TOUS_DROITS,
 } from "../forfaits.ts";
 import type { Bilan, Commande, Forfait, Nature, Offre, Transaction } from "../forfaits.ts";
@@ -359,6 +361,38 @@ const VERBES: Record<Nature, string> = {
 	complement: "Payer le complément",
 };
 
+/** Facultatif. Entrée ou « Appliquer » recalculent le montant sur le serveur ; rien n'est encore payé. */
+const CodePromo = ({ base, code }: { base: string; code: string }) =>
+	code ? (
+		<p class="code-pose">
+			<span>
+				Code promo <strong>{code}</strong> appliqué
+			</span>
+			<button class="lien" name="retirer" value="oui" formaction={`${base}/forfait/promo`}>
+				Retirer
+			</button>
+		</p>
+	) : (
+		<div class="code-promo">
+			<label for="promo">
+				Code promo <small>(facultatif)</small>
+			</label>
+			<div>
+				<input
+					id="promo"
+					name="promo"
+					maxlength={24}
+					autocomplete="off"
+					autocapitalize="characters"
+					spellcheck={false}
+				/>
+				<button class="bouton second petit" formaction={`${base}/forfait/promo`}>
+					Appliquer
+				</button>
+			</div>
+		</div>
+	);
+
 export function PageForfait({
 	e,
 	d,
@@ -470,7 +504,7 @@ export function PageForfait({
 						</small>
 					</form>
 				</div>
-				<aside class="panneau paiement">
+				<aside class="panneau paiement" id="paiement">
 					{b.cible && (
 						<>
 							<p class="option">Votre commande</p>
@@ -487,8 +521,16 @@ export function PageForfait({
 								</div>
 								<div>
 									<dt>Prix du forfait</dt>
-									<dd>{fcfa(b.cible.prix)}</dd>
+									<dd>{fcfa(b.cible.plein ?? b.cible.prix)}</dd>
 								</div>
+								{b.cible.promo && b.cible.plein && (
+									<div class="reduction">
+										<dt>
+											Code {b.cible.promo.code}, −{b.cible.promo.reduction}&nbsp;%
+										</dt>
+										<dd>− {fcfa(b.cible.plein - b.cible.prix)}</dd>
+									</div>
+								)}
 								{c.paye > 0 && (
 									<div>
 										<dt>Déjà versé</dt>
@@ -539,15 +581,19 @@ export function PageForfait({
 							<p>Dès le paiement, vos invités voient votre photo en première page.</p>
 						</div>
 					)}
-					{b.choix.map((x, n) => (
-						<form method="post" action={`${base}/forfait/payer`}>
-							<input type="hidden" name="nature" value={x.nature} />
-							<input type="hidden" name="vu" value={x.montant} />
-							<button class={n ? "bouton second" : "bouton"}>
-								{x.montant ? `${VERBES[x.nature]} : ${fcfa(x.montant)}` : "Activer ce forfait"}
-							</button>
+					{b.choix.length > 0 && (
+						<form method="post" class="regler" action={`${base}/forfait/payer`}>
+							{b.cible && promoPossible(c) && <CodePromo base={base} code={c.promo_code} />}
+							{b.choix.map((x, n) => (
+								<>
+									<input type="hidden" name={`vu_${x.nature}`} value={x.montant} />
+									<button class={n ? "bouton second" : "bouton"} name="nature" value={x.nature}>
+										{x.montant ? `${VERBES[x.nature]} : ${fcfa(x.montant)}` : "Activer ce forfait"}
+									</button>
+								</>
+							))}
 						</form>
-					))}
+					)}
 					{b.choix.some((x) => x.nature === "acompte") && (
 						<p>
 							L'acompte de {r.acompte}&nbsp;% ouvre votre forfait tout de suite. Une fois le solde
@@ -575,6 +621,11 @@ export function PageForfait({
 									Ajouter une musique ou une vidéo
 								</a>
 							)}
+							{c.forfait_code !== GRATUIT && !apercu && !e.auxiliaire_id && (
+								<a class="bouton second" href="/code-promo">
+									Partager mon code promo
+								</a>
+							)}
 							{photo && !peut(e, "photo") && c.nombre_invites < photo.min && (
 								<form method="post" class="pile" action={`${base}/forfait/nombre`}>
 									<p>
@@ -590,7 +641,7 @@ export function PageForfait({
 					{attente.map((t) => (
 						<p class="attente">
 							{NATURES[t.nature]} de {fcfa(t.montant)} : en attente de confirmation.
-							{t.adresse && enLigne && (
+							{t.adresse && enLigne && b.choix.some((x) => x.montant === t.montant) && (
 								<>
 									{" "}
 									<a href={t.adresse}>Reprendre le paiement</a>
@@ -604,7 +655,7 @@ export function PageForfait({
 							{plusGrands.map((f) => (
 								<button class="lien" name="nombre" value={f.min}>
 									<b>
-										{f.nom}, {fcfa(f.prix)}
+										{f.nom}, {fcfa(auPrixDe(c, f).prix)}
 									</b>
 									<small>{f.contenu.accroche ?? capaciteLisible(f.capacite)}</small>
 								</button>

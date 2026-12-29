@@ -8,12 +8,16 @@ export interface Reglages {
 	acompte: number;
 	/** Taille permise pour une photo choisie par un client ou par l'administration, en Mo. */
 	photo_max: number;
+	/** Code promo : ce que gagne qui l'utilise, et la part de son paiement pour qui l'a partagé, en pourcentage. */
+	promo_reduction: number;
+	promo_commission: number;
 	/** Autres adresses où un assistant peut recevoir son accès (src/oauth.tsx), une par ligne. */
 	mcp_hotes: string;
 }
 export const MAX_PAIEMENT = 400;
 export const ACOMPTE = 50;
 export const PHOTO_MAX = 5;
+export const PROMO = 15;
 
 export const requeteReglages = () => env.DB.prepare("SELECT cle, valeur FROM reglages");
 /** Les lignes de requeteReglages(), quand la page la joint à ses autres requêtes. */
@@ -25,6 +29,8 @@ export function reglages({ results }: D1Result): Reglages {
 		paiement: lus.get("paiement") ?? "",
 		acompte: Number(lus.get("acompte") ?? ACOMPTE),
 		photo_max: Number(lus.get("photo_max") ?? PHOTO_MAX),
+		promo_reduction: Number(lus.get("promo_reduction") ?? PROMO),
+		promo_commission: Number(lus.get("promo_commission") ?? PROMO),
 		mcp_hotes: lus.get("mcp_hotes") ?? "",
 	};
 }
@@ -41,6 +47,11 @@ export async function ecrireReglages(r: Reglages): Promise<Record<string, string
 	}
 	if (!Number.isInteger(r.photo_max) || r.photo_max < 1 || r.photo_max > 20) {
 		erreurs["photo_max"] = "Entre 1 et 20.";
+	}
+	for (const cle of ["promo_reduction", "promo_commission"] as const) {
+		if (!Number.isInteger(r[cle]) || r[cle] < 1 || r[cle] > 50) {
+			erreurs[cle] = "Entre 1 et 50.";
+		}
 	}
 	if (!Object.keys(erreurs).length) {
 		await env.DB.batch(

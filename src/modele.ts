@@ -12,6 +12,8 @@ export interface Utilisateur {
 	admin: number;
 	/** Réponses d'invités qu'il n'a pas encore lues. */
 	nouvelles: number;
+	/** 1 s'il a pris un forfait : il peut alors créer un code promo. */
+	a_forfait: number;
 }
 
 export interface Etape {

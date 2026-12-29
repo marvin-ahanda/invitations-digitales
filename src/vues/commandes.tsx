@@ -243,6 +243,13 @@ export function FicheCommande({
 								? "Pas encore de forfait : le client compose son carton, et il est seul à le voir."
 								: `${fcfa(c.prix)}. ${capaciteLisible(c.capacite)}. Prix et contenu gardés tels qu'au moment de l'achat.`}
 						</p>
+						{c.promo_id && (
+							<p>
+								Code promo <a href="/admin/promos">{c.promo_code}</a> : réduction de{" "}
+								{c.promo_reduction}&nbsp;%, et {c.promo_commission}&nbsp;% de chaque paiement pour
+								qui l'a partagé.
+							</p>
+						)}
 						{b.cible && (
 							<p class="attente">
 								Le client annonce {nombreLisible(c.nombre_invites)} invités : forfait {b.cible.nom}{" "}

@@ -155,8 +155,8 @@ export async function ouvrirTransaction(
 	const [t] = await db().batch([
 		db()
 			.prepare(
-				`INSERT INTO transactions (reference, commande_id, nature, montant, devise, prestataire, forfait, cree_le)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
+				`INSERT INTO transactions (reference, commande_id, nature, montant, devise, prestataire, forfait, cree_le, promo_id, promo_commission)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING *`,
 			)
 			.bind(
 				jeton(20),
@@ -167,6 +167,9 @@ export async function ouvrirTransaction(
 				prestataire,
 				offre && JSON.stringify(offre),
 				Date.now(),
+				// Le code qui a servi à calculer ce montant, même si la commande en change ensuite.
+				c.promo_id,
+				c.promo_commission,
 			),
 		db()
 			.prepare(
@@ -189,6 +192,19 @@ export async function encaisser(t: Transaction, externe: string, auteur: string)
 		// Jamais vers un forfait plus petit : un vieux paiement peut arriver après un plus récent.
 		...(offre
 			? [
+					// Payé au prix d'un code retiré depuis, ou sans celui ajouté ensuite : c'est ce paiement qui compte.
+					db()
+						.prepare(
+							`UPDATE commandes SET promo_id = ?, promo_code = ?, promo_reduction = ?, promo_commission = ?
+							WHERE id = ? AND capacite < ${Number(offre.capacite)} AND ${ENCORE}`,
+						)
+						.bind(
+							offre.promo?.id ?? null,
+							offre.promo?.code ?? "",
+							offre.promo?.reduction ?? 0,
+							offre.promo?.commission ?? 0,
+							t.commande_id,
+						),
 					mettreEnVigueur(
 						t.commande_id,
 						offre,
