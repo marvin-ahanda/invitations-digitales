@@ -10,7 +10,7 @@ import { capaciteLisible, fcfa } from "./forfaits.ts";
 import type { Forfait } from "./forfaits.ts";
 
 /** Les seules pages à retenir. Toute autre page est privée ou n'apprend rien : elle demande à ne pas l'être. */
-export const PUBLIQUES: Record<string, { titre?: string; resume?: string }> = {
+export const PUBLIQUES: Record<string, { titre?: string; nom?: string; resume?: string }> = {
 	"/": {
 		titre: "Invitation digitale au Cameroun : mariage, dot, anniversaire",
 		resume:
@@ -22,6 +22,7 @@ export const PUBLIQUES: Record<string, { titre?: string; resume?: string }> = {
 			"Un prix par événement, selon le nombre d'invités, sans abonnement. Créez votre carton et regardez-le en entier avant de payer.",
 	},
 	"/tarifs/comparer": {
+		nom: "Comparer les forfaits",
 		resume:
 			"Photo, galerie, plan de table, suivi des réponses, QR codes : ce que comprend chaque forfait d'invitation digitale Carton237.",
 	},
@@ -44,9 +45,13 @@ export const PUBLIQUES: Record<string, { titre?: string; resume?: string }> = {
 		]),
 	),
 	"/confidentialite": {
+		nom: "Confidentialité",
 		resume: "Quelles données Carton237 garde, pourquoi, et comment les faire supprimer.",
 	},
-	"/conditions": { resume: "Les conditions d'utilisation du service Carton237." },
+	"/conditions": {
+		nom: "Conditions d'utilisation",
+		resume: "Les conditions d'utilisation du service Carton237.",
+	},
 };
 
 /** Balises d'une page : son adresse officielle, ou la demande de ne pas la retenir. */
@@ -185,13 +190,13 @@ export const enTexte = (grille: Array<Forfait>, vente: Vente, questions: Questio
 
 > ${DESCRIPTION}
 
-- Site : ${ADRESSE}/
+- Site : [${env.NOM_SITE}](${ADRESSE}/)
 - Pays : Cameroun. Langue : français. Prix en francs CFA (XAF).
-- Créer un carton : ${ADRESSE}/evenements/nouveau (sans compte pour commencer)
+- [Créer un carton](${ADRESSE}/evenements/nouveau) (sans compte pour commencer)
 
 ## Tarifs
 
-Un seul paiement par événement, selon le nombre d'invités, sans abonnement. Détail : ${ADRESSE}/tarifs
+Un seul paiement par événement, selon le nombre d'invités, sans abonnement. [Voir les tarifs](${ADRESSE}/tarifs)
 
 ${enVente(grille)
 	.map(
@@ -206,7 +211,7 @@ ${TOUTES_OFFRES.filter((o) => ouverte(vente, o))
 	.map((o) => `- ${OFFRES[o].nom} : à partir de ${fcfa(vente[o].prix)}. ${OFFRES[o].accroche}`)
 	.join("\n")}
 
-Détail : ${ADRESSE}/creations
+[Musique et vidéo personnalisées](${ADRESSE}/creations)
 
 ## Questions fréquentes
 
@@ -215,6 +220,8 @@ ${questions.map(([q, r]) => `### ${q}\n\n${r}`).join("\n\n")}
 ## Pages
 
 ${Object.entries(PUBLIQUES)
-	.map(([x, p]) => `- ${ADRESSE}${x}${p.titre ? ` : ${p.titre}` : ""}`)
+	.map(
+		([x, p]) => `- [${p.titre ?? p.nom ?? x}](${ADRESSE}${x})${p.resume ? ` : ${p.resume}` : ""}`,
+	)
 	.join("\n")}
 `.replaceAll("\u00a0", " ");

@@ -1,3 +1,4 @@
+import { ADRESSE } from "../src/adresse.ts";
 import { describe, expect, it } from "vite-plus/test";
 import { FETES } from "../src/fetes.ts";
 import { TYPES } from "../src/modele.ts";
@@ -64,6 +65,11 @@ describe("référencement", () => {
 			brut = /<script type="application\/ld\+json">(.*?)<\/script>/s.exec(await n.lire("/"))![1],
 			fiche = JSON.parse(brut) as { "@graph": Array<Record<string, unknown>> };
 		expect(texte).toContain("Essentiel");
+		// Les robots ne suivent que les liens écrits [titre](adresse).
+		for (const chemin of Object.keys(PUBLIQUES)) {
+			expect(texte).toContain(`](${ADRESSE}${chemin})`);
+		}
+		expect(texte).not.toMatch(/(?<!\]\()https:|\[\//);
 		expect(texte).toContain("7 000 FCFA");
 		const service = fiche["@graph"].find((x) => x["@type"] === "Service")!;
 		expect((service["offers"] as Array<{ price: number }>).map((x) => x.price)).toEqual([
