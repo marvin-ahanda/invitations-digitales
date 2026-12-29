@@ -15,6 +15,7 @@ export const DROITS = {
 	qr_invites: "QR code pour chaque invité",
 	entree: "Contrôle des entrées",
 	statistiques: "Tableau de bord avancé et statistiques",
+	livre_or: "Livre d'or des invités, à garder et à imprimer",
 	priorite: "Traitement et assistance prioritaires",
 } as const;
 export type Droit = keyof typeof DROITS;

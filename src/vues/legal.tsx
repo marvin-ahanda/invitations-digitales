@@ -58,6 +58,10 @@ export const PageConfidentialite = () => (
 					les sommes versées. Vous voyez le forfait pris, jamais le nom de qui l'a pris.
 				</li>
 				<li>
+					<strong>Le livre d'or :</strong> le mot et la signature qu'un invité laisse après
+					l'événement.
+				</li>
+				<li>
 					<strong>Des données techniques :</strong> l'adresse IP et les journaux de fonctionnement,
 					pour protéger le site et corriger les pannes.
 				</li>
@@ -91,7 +95,9 @@ export const PageConfidentialite = () => (
 					lien peut l'ouvrir : ne le partagez qu'avec les personnes concernées.
 				</li>
 				<li>
-					<strong>Vous et vos auxiliaires</strong> voyez la liste des invités et leurs réponses.
+					<strong>Vous et vos auxiliaires</strong> voyez la liste des invités, leurs réponses et les
+					mots du livre d'or. Vous pouvez en montrer certains sur le carton : tous ceux qui
+					l'ouvrent les lisent alors.
 				</li>
 				<li>
 					<strong>L'administrateur du site</strong> peut consulter les comptes, les cartons et les
@@ -138,8 +144,12 @@ export const PageConfidentialite = () => (
 					<strong>Compte et cartons :</strong> tant que vous ne demandez pas leur suppression.
 				</li>
 				<li>
-					<strong>Carton supprimé par son créateur :</strong> le carton, ses photos, ses invités et
-					leurs réponses sont effacés de la base du site.
+					<strong>Carton supprimé par son créateur :</strong> le carton, ses photos, ses invités,
+					leurs réponses et le livre d'or sont effacés de la base du site.
+				</li>
+				<li>
+					<strong>Mot du livre d'or :</strong> son auteur peut le retirer pendant les 60 jours où le
+					livre est ouvert. Ensuite, il le demande à l'organisateur, ou à nous.
 				</li>
 				<li>
 					<strong>Commandes et paiements :</strong> gardés après la suppression du carton, avec son

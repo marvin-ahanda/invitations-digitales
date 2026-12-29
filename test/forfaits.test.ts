@@ -201,7 +201,7 @@ describe("page des tarifs", () => {
 		const [e, p, u] = (await lireGrille()).map((f) => f.contenu.droits as Array<string>);
 		expect(p).toEqual(expect.arrayContaining(e));
 		expect(u).toEqual(expect.arrayContaining(p));
-		expect([e.length, p.length, u.length]).toEqual([5, 9, 13]);
+		expect([e.length, p.length, u.length]).toEqual([5, 9, 14]);
 	});
 	it("n'est jamais annoncé dans le formulaire d'un nouveau carton", async () => {
 		for (const n of [new Navigateur(), await organisateur()]) {

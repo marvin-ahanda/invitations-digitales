@@ -173,6 +173,8 @@ const GESTES: Record<Action, [un: string, plusieurs: string]> = {
 	retrait: ["1 invité retiré", "# invités retirés"],
 	envoi: ["1 invitation envoyée", "# invitations envoyées"],
 	entree: ["1 personne accueillie", "# personnes accueillies"],
+	livre: ["livre d'or mis à jour", "livre d'or mis à jour # fois"],
+	merci: ["1 remerciement envoyé", "# remerciements envoyés"],
 	supprime: ["événement supprimé", "événement supprimé"],
 };
 /** « Carton modifié, 3 invités ajoutés » : du plus récent au plus ancien. */

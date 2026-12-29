@@ -1,0 +1,174 @@
+/* ---------- L'espace de l'organisateur ---------- */
+.page-livre blockquote {
+	margin: 0;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+.page-livre .mots {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+	gap: 16px;
+}
+.page-livre .mots li {
+	display: grid;
+	grid-template-rows: 1fr auto auto;
+	gap: 14px;
+	padding: 22px;
+	border: 1px solid var(--bord-panneau);
+	border-radius: 20px;
+	background: var(--panneau);
+}
+.page-livre .mots .montre {
+	border-color: var(--bord-reussite);
+}
+.page-livre .mots small {
+	display: block;
+	color: var(--gris);
+}
+.page-livre .mots form {
+	margin: 0;
+}
+
+/* ---------- Le livre à imprimer ---------- */
+.livre-imprime {
+	--trait-livre: color-mix(in srgb, var(--accent) 62%, #2a2018);
+	margin: 0;
+	background: #e9e4da;
+	color: #2a2420;
+	font:
+		400 18px/1.6 var(--corps),
+		Georgia,
+		serif;
+}
+.livre-imprime .barre {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px 22px;
+	padding: 10px 16px;
+	background: #1c1917;
+	color: #fff;
+	font-size: 16px;
+}
+.livre-imprime .barre a {
+	padding: 10px 0;
+	color: inherit;
+}
+.livre-imprime .barre button {
+	min-height: 44px;
+	padding: 8px 20px;
+	border: 0;
+	border-radius: 99px;
+	background: #fff;
+	color: #1c1917;
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+.livre-imprime main {
+	width: min(860px, 100% - 24px);
+	margin: 24px auto 60px;
+	padding: clamp(28px, 7vw, 76px);
+	background: #fffdf8;
+	box-shadow: 0 16px 50px #0002;
+	box-sizing: border-box;
+}
+.livre-imprime header {
+	display: grid;
+	justify-items: center;
+	gap: 26px;
+	margin-bottom: 64px;
+	text-align: center;
+}
+.livre-imprime :is(h1, p, blockquote) {
+	margin: 0;
+}
+.livre-imprime h1 {
+	font:
+		var(--graisse) clamp(44px, 9vw, 72px) / 1.05 var(--titre),
+		serif;
+	text-transform: var(--casse, none);
+	color: var(--trait-livre);
+}
+.livre-imprime .photo {
+	width: min(320px, 78%);
+	padding: 8px;
+	border: 1px solid var(--trait-livre);
+	background: #fff;
+	box-shadow: 0 18px 40px #0003;
+}
+.livre-imprime .noms {
+	margin-top: 10px;
+	font:
+		var(--graisse) clamp(30px, 6vw, 44px) / 1.15 var(--titre),
+		serif;
+	text-wrap: balance;
+}
+.livre-imprime .mots {
+	columns: 2 300px;
+	column-gap: 48px;
+}
+.livre-imprime .mots article {
+	break-inside: avoid;
+	padding: 24px 0;
+	border-top: 1px solid color-mix(in srgb, var(--trait-livre) 45%, #fffdf8);
+}
+.livre-imprime blockquote {
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
+}
+.livre-imprime .mots article p {
+	margin-top: 12px;
+	font:
+		var(--graisse) 27px/1.2 var(--titre),
+		serif;
+	color: var(--trait-livre);
+	overflow-wrap: anywhere;
+}
+.livre-imprime footer {
+	margin-top: 48px;
+	font-size: 15px;
+	text-align: center;
+	color: #6d625a;
+}
+@page {
+	size: A4;
+	margin: 18mm 16mm;
+}
+@media print {
+	.livre-imprime {
+		background: #fff;
+		font-size: 12pt;
+		print-color-adjust: exact;
+		-webkit-print-color-adjust: exact;
+	}
+	.livre-imprime .barre {
+		display: none;
+	}
+	.livre-imprime main {
+		width: auto;
+		margin: 0;
+		padding: 0;
+		background: none;
+		box-shadow: none;
+	}
+	.livre-imprime header {
+		min-height: 250mm;
+		margin: 0;
+		align-content: center;
+		break-after: page;
+	}
+	.livre-imprime .photo {
+		width: 88mm;
+		box-shadow: none;
+	}
+	.livre-imprime .mots {
+		columns: 2;
+		column-gap: 12mm;
+	}
+}

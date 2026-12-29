@@ -49,6 +49,7 @@ import {
 	requeteForfaits,
 } from "./forfaits.ts";
 import type { Droit } from "./forfaits.ts";
+import { etatLivre, livre } from "./livre.tsx";
 import {
 	format,
 	heureLongue,
@@ -300,6 +301,7 @@ evenements.get("/:code/musique-video", async (c) => {
 	return e ? c.redirect(`/creations?carton=${e.code}`) : c.notFound();
 });
 evenements.route("/:code/style", personnaliser);
+evenements.route("/:code/livre-d-or", livre);
 evenements.route("/:code/validation", validation);
 
 /** Une page que le forfait n'ouvre pas : on dit laquelle, et on mène aux forfaits. */
@@ -601,6 +603,7 @@ evenements.get("/:code", async (c) => {
 					filtre={filtre}
 					origine={new URL(c.req.url).origin}
 					reste={l.e.capacite - l.s.inscrits}
+					livre={peut(l.e, "livre_or") ? etatLivre(l.e) : null}
 					apercuPerime={l.e.version_apercu !== l.e.modifie_le}
 				/>,
 			)

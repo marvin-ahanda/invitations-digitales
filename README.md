@@ -228,6 +228,16 @@ Le carton est dans le navigateur du visiteur : la fenêtre donne envie, elle ne 
 
 Le guide est dans [docs/outils-organisateur.md](docs/outils-organisateur.md).
 
+## Livre d'or
+
+Droit `livre_or`, compris dans Prestige (`migrations/0026_livre_or.sql`, `src/livre.tsx`, `src/vues/livre.tsx`).
+
+- **Quand :** le livre s'ouvre seul le lendemain de l'événement à 8 h, heure du lieu, et se ferme 60 jours après. L'organisateur peut l'ouvrir plus tôt, une fois l'événement commencé. Aucune tâche planifiée : l'état se calcule à chaque lecture (`etatLivre`).
+- **Qui écrit :** les invités qui ont répondu oui ou dont l'entrée est enregistrée, par leur lien personnel, un mot par personne venue.
+- **Qui lit :** l'organisateur et ses auxiliaires. Douze mots au plus se montrent sur le carton, au choix de l'organisateur.
+- **Alertes :** une notification à chaque mot, un seul e-mail par événement et par jour, à cause du quota gratuit.
+- **Le livre imprimé :** `/evenements/<code>/livre-d-or/imprimer`, en volumes de 200 mots. Le PDF est fait par le navigateur.
+
 ## Créations exclusives
 
 Musique personnalisée, invitation vidéo et Pack Immersion : le guide est dans [docs/creations-exclusives.md](docs/creations-exclusives.md).
@@ -251,6 +261,7 @@ Musique personnalisée, invitation vidéo et Pack Immersion : le guide est dans 
 | `src/images.ts`                  | Reconnaît une image à son contenu                                 |
 | `src/alertes.tsx`, `src/push.ts` | Notifications à chaque réponse                                    |
 | `src/tables.tsx`                 | Plan de table                                                     |
+| `src/livre.tsx`                  | Livre d'or : règles, mots des invités, remerciements, impression  |
 | `src/style.ts`                   | Style d'un carton : tous les choix possibles                      |
 | `src/personnaliser.tsx`          | Page « Personnaliser » et son aperçu                              |
 | `src/doublons.ts`                | Refuse un second carton pour un même événement                    |

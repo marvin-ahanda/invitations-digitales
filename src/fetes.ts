@@ -499,7 +499,7 @@ export const FETES: Record<string, Fete> = {
 			],
 			[
 				"Et au-delà de cent invités ?",
-				"Le forfait Prestige ne limite pas le nombre d'invités, et comprend le contrôle des entrées par QR code.",
+				"Le forfait Prestige ne limite pas le nombre d'invités, et comprend le contrôle des entrées par QR code et le livre d'or, où vos invités donnent leurs impressions après l'événement.",
 			],
 		],
 	},

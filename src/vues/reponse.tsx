@@ -56,6 +56,7 @@ export function Reponse({
 	sobre,
 	hommage,
 	ouvert,
+	annonce,
 	essai,
 	erreurs,
 	valeurs,
@@ -67,6 +68,8 @@ export function Reponse({
 	sobre: boolean;
 	hommage: boolean;
 	ouvert: boolean;
+	/** Le message de confirmation se lit ici, et non dans le livre d'or. */
+	annonce: boolean;
 	/** Un exemple ou un aperçu : on peut toucher, rien ne part, et ce texte le dit. */
 	essai: string;
 	erreurs: Erreurs;
@@ -158,7 +161,7 @@ export function Reponse({
 	return (
 		<section id="reponse" class="reponse" data-rubrique="reponse">
 			<h2>{titre}</h2>
-			<Message />
+			{annonce && <Message />}
 			{i?.reponse === "oui" && <Passe e={e} i={i} origine={origine} />}
 			{i?.reponse === "non" && <p>Vous avez répondu que vous ne pourrez pas venir.</p>}
 			{ouvert ? (

@@ -76,6 +76,8 @@ export interface Evenement {
 	images?: string;
 	/** 1 : chaque invité présent lit sa table sur son carton. */
 	tables_visibles: number;
+	/** Le livre d'or ouvert par l'organisateur sans attendre le lendemain (src/livre.tsx). */
+	livre_ouvert_le: number | null;
 	/** Couleurs, écriture, animations et rubriques propres à ce carton (src/style.ts), en JSON. Vide : celles du modèle. */
 	style: string;
 }
@@ -275,6 +277,9 @@ export function instant(date: string, heure: string, fuseau: string): number {
 	return local - decalage(local - decalage(local));
 }
 
+/** Le lendemain d'une date (AAAA-MM-JJ). */
+export const jourSuivant = (date: string) =>
+	new Date(Date.parse(`${date}T12:00Z`) + 86_400_000).toISOString().slice(0, 10);
 export const debut = (e: Evenement) => instant(e.date, e.heure, e.fuseau);
 
 export function reponsesOuvertes(e: Evenement): boolean {
@@ -481,6 +486,7 @@ export function exemple(champs: Partial<Evenement>): Evenement {
 		silhouette_id: null,
 		cadrage: "",
 		tables_visibles: 1,
+		livre_ouvert_le: null,
 		style: "",
 		photo_modele: "",
 		capacite: 0,

@@ -28,6 +28,8 @@ export interface Gere extends Evenement {
 	a_valider: string | null;
 	/** Réponses d'invités que cette personne n'a pas encore lues. */
 	nouvelles: number;
+	/** Mots reçus dans le livre d'or. */
+	mots: number;
 }
 /** Cette attente, dans une requête sur evenements. */
 export const A_VALIDER =
@@ -64,6 +66,7 @@ export async function lireGere(
 			`SELECT evenements.*, formule, prenom createur, a.id auxiliaire_id, a.nom auxiliaire, a.vu_le visite,
 			(SELECT version FROM apercus WHERE evenement_id = evenements.id) version_apercu, ${A_VALIDER},
 			(SELECT COUNT(*) FROM alertes WHERE evenement_id = evenements.id AND le > COALESCE(a.alertes_vues, evenements.alertes_vues)) nouvelles,
+			(SELECT COUNT(*) FROM livre_or WHERE evenement_id = evenements.id AND NOT masque) mots,
 			(SELECT group_concat(nom, char(10)) FROM auxiliaires WHERE evenement_id = evenements.id) equipe
 			FROM evenements JOIN utilisateurs u ON u.id = utilisateur_id
 			LEFT JOIN auxiliaires a ON a.evenement_id = evenements.id AND a.id IN (${ICI})
@@ -131,6 +134,8 @@ export type Action =
 	| "retrait"
 	| "envoi"
 	| "entree"
+	| "livre"
+	| "merci"
 	| "supprime";
 export interface LigneJournal {
 	jour: string;

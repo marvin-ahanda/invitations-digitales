@@ -25,6 +25,8 @@ import type { ADecouvrir } from "./decouverte.tsx";
 import { Album, PhotoSeule } from "./galerie.tsx";
 import { Html } from "./page.tsx";
 import { Plan } from "./plan.tsx";
+import type { LivreInvite } from "../livre.tsx";
+import { Livre } from "./livre.tsx";
 import { Reponse } from "./reponse.tsx";
 
 /** Seize formes qui tombent, chacune à son rythme. Leur place vient de leur rang : la page est la même à chaque visite. */
@@ -73,6 +75,7 @@ export function Carton({
 	essai = false,
 	album = [],
 	decouverte,
+	livre = null,
 	erreurs = {},
 	valeurs = {},
 }: {
@@ -95,6 +98,8 @@ export function Carton({
 	album?: Array<string>;
 	/** Son auteur le découvre, avant de se connecter ou de choisir un forfait. */
 	decouverte?: ADecouvrir;
+	/** Le livre d'or, une fois la fête passée. */
+	livre?: LivreInvite | null;
 	erreurs?: Erreurs;
 	valeurs?: Record<string, string>;
 }) {
@@ -203,6 +208,7 @@ export function Carton({
 				sobre={calme}
 				hommage={hommage}
 				ouvert={ouvert}
+				annonce={!livre}
 				essai={
 					demo
 						? "Sur un vrai carton, votre réponse arrive aussitôt chez les hôtes."
@@ -307,6 +313,7 @@ export function Carton({
 					data-apparition={s.apparition || undefined}
 					data-presentation={s.presentation || undefined}
 				>
+					{livre && <Livre e={e} invite={i} l={livre} />}
 					{suite}
 				</div>
 			</main>

@@ -113,6 +113,7 @@ export async function prevenirClient(
 	avis: Avis,
 	sujet: string,
 	origine: string,
+	parCourriel = true,
 ): Promise<void> {
 	const [appareils, compte] = await env.DB.batch([
 		env.DB.prepare(
@@ -121,7 +122,7 @@ export async function prevenirClient(
 		).bind(id, Date.now()),
 		env.DB.prepare("SELECT email FROM utilisateurs WHERE id = ? AND alertes_courriel = 1").bind(id),
 	]);
-	const email = (compte.results[0] as { email: string } | undefined)?.email;
+	const email = parCourriel && (compte.results[0] as { email: string } | undefined)?.email;
 	await Promise.all([
 		pousser(appareils.results as unknown as Array<Abonnement>, avis, origine),
 		email &&

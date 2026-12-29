@@ -510,7 +510,8 @@ main {
 	}
 }
 /* « Serez-vous des nôtres ? » : la dernière rubrique, dans son propre cadre. */
-#reponse {
+#reponse,
+#livre {
 	scroll-margin-top: 24px;
 	margin-inline: -6px;
 	padding: 40px clamp(18px, 6vw, 38px) 36px;
@@ -518,7 +519,8 @@ main {
 	background: var(--doux);
 	box-shadow: inset 0 0 0 1.5px var(--filet);
 }
-#reponse > :last-child {
+#reponse > :last-child,
+#livre > :last-child {
 	margin-bottom: 0;
 }
 .message {
@@ -691,6 +693,47 @@ form small {
 	border-radius: 9px;
 	padding: 7px 12px;
 	font-size: 16px;
+}
+
+/* Le livre d'or : on écrit, puis on lit les mots choisis par les hôtes. */
+.livre ul {
+	list-style: none;
+	display: grid;
+	gap: 26px;
+	margin: 26px 0 0;
+	padding: 0;
+}
+.livre li {
+	padding-top: 24px;
+	border-top: 1.5px solid var(--filet);
+}
+.livre blockquote {
+	margin: 0;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
+}
+.livre li p {
+	margin-top: 10px;
+	font:
+		var(--graisse) 27px/1.2 var(--titre),
+		serif;
+	color: var(--accent);
+	overflow-wrap: anywhere;
+}
+.livre .siens + p {
+	margin-top: 26px;
+}
+.livre .siens form {
+	margin-top: 8px;
+}
+.livre .siens button {
+	min-height: 44px;
+	background: none;
+	color: inherit;
+	font-size: 16px;
+	text-decoration: underline;
+	text-underline-offset: 3px;
 }
 
 /* Le raccourci vers la réponse : là quand on lit la suite, parti quand on y est. */

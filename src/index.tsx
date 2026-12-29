@@ -189,6 +189,7 @@ const essai: Gere = {
 	version_apercu: null,
 	a_valider: null,
 	nouvelles: 0,
+	mots: 0,
 };
 const inviteEssai = { id: 1, nom: "", places: 2, reponse: "oui", jeton: "a".repeat(16) } as Invite;
 const liste = { e: essai, s: {} as Stats, invites: [inviteEssai], page: 1, pages: 1, q: "" };

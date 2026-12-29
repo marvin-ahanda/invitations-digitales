@@ -6,6 +6,7 @@ import type { Context } from "hono";
 import { cles, JE_GERE, jeGere } from "./acces.ts";
 import { tropDeReponses } from "./comptes.tsx";
 import { doublon } from "./invites.ts";
+import { ecrire, estVenu, livreInvite, MONTRES, parler, reprendre, SIENS } from "./livre.tsx";
 import { servir, taille } from "./fichiers.ts";
 import { enApercu, lireGrille, peut } from "./forfaits.ts";
 import {
@@ -40,9 +41,10 @@ const visible = async (
 	e: Pick<Evenement, "id" | "code" | "publie"> | null | undefined,
 ) => !!e && (!!e.publie || (await gestion(c, e)) !== null);
 /** Un événement, et les photos de sa galerie dans l'ordre. */
-type Avec = Evenement & { galerie: string };
+type Avec = Evenement & { galerie: string; montres: string };
+type InviteAvec = Invite & { siens: string };
 const LIRE = `SELECT *, (SELECT json_group_array(fichier_id) FROM (SELECT fichier_id FROM galerie_photos
-	WHERE evenement_id = evenements.id ORDER BY position)) galerie FROM evenements WHERE code = ?`;
+	WHERE evenement_id = evenements.id ORDER BY position)) galerie, ${MONTRES} FROM evenements WHERE code = ?`;
 async function lire(c: Context<Env>): Promise<Avec | null> {
 	const e = await env.DB.prepare(LIRE)
 		.bind(c.req.param("code") ?? "")
@@ -50,16 +52,16 @@ async function lire(c: Context<Env>): Promise<Avec | null> {
 	return (await visible(c, e)) ? e : null;
 }
 /** Le carton et l'invité d'un lien personnel, en un seul aller-retour vers la base. */
-async function lireLien(c: Context<Env>): Promise<{ e: Avec; i: Invite } | null> {
+async function lireLien(c: Context<Env>): Promise<{ e: Avec; i: InviteAvec } | null> {
 	const code = c.req.param("code") ?? "";
 	const [evenement, invite] = await env.DB.batch([
 		env.DB.prepare(LIRE).bind(code),
 		env.DB.prepare(
-			"SELECT * FROM invites WHERE jeton = ? AND evenement_id = (SELECT id FROM evenements WHERE code = ?)",
+			`SELECT *, ${SIENS} FROM invites WHERE jeton = ? AND evenement_id = (SELECT id FROM evenements WHERE code = ?)`,
 		).bind(c.req.param("jeton") ?? "", code),
 	]);
 	const e = (evenement.results[0] ?? null) as Avec | null,
-		i = invite.results[0] as Invite | undefined;
+		i = invite.results[0] as InviteAvec | undefined;
 	return e && i && (await visible(c, e)) ? { e, i } : null;
 }
 
@@ -169,7 +171,10 @@ async function page(
 	e: Avec,
 	invite: Invite | null,
 	extra: { erreurs?: Erreurs; valeurs?: Record<string, string> } = {},
+	mot: { erreurs?: Erreurs; valeurs?: Record<string, string> } = {},
 ) {
+	const livre = livreInvite(e, invite && "siens" in invite ? (invite as InviteAvec) : null),
+		refus = extra.erreurs ?? mot.erreurs;
 	c.header("X-Robots-Tag", "noindex");
 	c.header("Cache-Control", "private, no-cache");
 	const retour = (!e.publie && (await gestion(c, e))) || "";
@@ -189,10 +194,11 @@ async function page(
 					? (JSON.parse(e.galerie) as Array<string>).map((id) => `/i/${e.code}/galerie/${id}`)
 					: []
 			}
-			direct={!!extra.erreurs || c.req.query("vu") !== undefined}
+			livre={livre && { ...livre, ...mot }}
+			direct={!!refus || c.req.query("vu") !== undefined}
 			{...extra}
 		/>,
-		extra.erreurs ? 422 : 200,
+		refus ? 422 : 200,
 	);
 }
 
@@ -214,6 +220,37 @@ invitations.post("/:code/:jeton/vu", async (c) => {
 		.bind(...cles(c), c.req.param("jeton"))
 		.run();
 	return c.body(null, 204);
+});
+
+/** Le lien du remerciement : le carton déjà ouvert, au livre d'or. */
+invitations.get("/:code/:jeton/livre-d-or", (c) =>
+	c.redirect(`/i/${c.req.param("code")}/${c.req.param("jeton")}?vu#livre`),
+);
+invitations.post("/:code/:jeton/livre-d-or", async (c) => {
+	const l = await lireLien(c);
+	if (!l) {
+		return c.notFound();
+	}
+	const { e, i } = l,
+		f = (await c.req.parseBody()) as Formulaire,
+		suite = `/i/${e.code}/${i.jeton}?vu#livre`;
+	if (!e.publie || !estVenu(i) || livreInvite(e, i)?.etat !== "ouvert") {
+		message(c, "Ce livre n'est pas ouvert.", true);
+		return c.redirect(suite, 303);
+	}
+	const retire = texte(f, "retirer");
+	if (retire) {
+		await reprendre(i, retire);
+		message(c, "Votre mot est retiré.");
+		return c.redirect(suite, 303);
+	}
+	const valeurs = { signature: texte(f, "signature"), texte: texte(f, "texte") },
+		erreurs = await ecrire(c, e, i, valeurs);
+	if (erreurs) {
+		return page(c, e, i, {}, { erreurs, valeurs });
+	}
+	message(c, parler(e).merci);
+	return c.redirect(suite, 303);
 });
 
 async function repondre(c: Context<Env>, avecJeton: boolean) {

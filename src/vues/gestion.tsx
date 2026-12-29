@@ -12,6 +12,8 @@ import {
 	MES_IMAGES,
 	titreComplet,
 } from "../modele.ts";
+import { parler } from "../livre.tsx";
+import type { EtatLivre } from "../livre.tsx";
 import type { Evenement, Invite, Ligne, Stats } from "../modele.ts";
 import { MAX_CONTACTS } from "../saisie.ts";
 import type { Erreurs, SaisieInvite } from "../saisie.ts";
@@ -215,6 +217,7 @@ export function PageEvenement({
 	apercuPerime,
 	offre = null,
 	creations = [],
+	livre = null,
 }: {
 	e: Gere;
 	s: Stats;
@@ -228,6 +231,8 @@ export function PageEvenement({
 	offre?: Forfait | null;
 	/** Musiques et vidéos commandées pour ce carton. */
 	creations?: Array<CreationLiee>;
+	/** Où en est le livre d'or, si le forfait le comprend. */
+	livre?: EtatLivre | null;
 } & Pagination) {
 	const base = `/evenements/${e.code}`;
 	const filtres: Array<[string, string, number]> = [
@@ -296,6 +301,12 @@ export function PageEvenement({
 							Plan de table
 						</a>
 					)}
+					{livre && (
+						<a class="bouton second" href={`${base}/livre-d-or`}>
+							{parler(e).nom}
+							{e.mots > 0 && ` (${e.mots})`}
+						</a>
+					)}
 					<a class="bouton second" href={`${base}/auxiliaires`}>
 						Auxiliaires
 					</a>
@@ -333,6 +344,20 @@ export function PageEvenement({
 								proches.
 							</span>
 							<span class="bouton">Choisir mon forfait</span>
+						</a>
+					)}
+					{livre === "ouvert" && !!e.publie && (
+						<a class="prete" href={`${base}/livre-d-or`}>
+							<strong>
+								{e.mots
+									? `${e.mots} mot${s(e.mots)} dans votre ${parler(e).nom.toLowerCase()}`
+									: `Votre ${parler(e).nom.toLowerCase()} est ouvert`}
+							</strong>
+							<span>
+								Remerciez vos invités sur WhatsApp : le message est prêt, avec le lien pour vous
+								laisser un mot.
+							</span>
+							<span class="bouton">Ouvrir le livre</span>
 						</a>
 					)}
 					<div class={e.publie ? "etat" : "etat brouillon"}>
