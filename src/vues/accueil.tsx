@@ -1,3 +1,4 @@
+import { ADRESSE } from "../adresse.ts";
 import { env } from "cloudflare:workers";
 import { useContext } from "hono/jsx";
 import { EXEMPLES } from "../exemples.ts";
@@ -176,6 +177,7 @@ export function Accueil({
 			tete={
 				<>
 					<meta name="description" content={RESUME} />
+					<link rel="canonical" href={`${ADRESSE}/`} />
 					<meta property="og:site_name" content={env.NOM_SITE} />
 					<meta property="og:title" content={TITRE} />
 					<meta property="og:description" content={RESUME} />

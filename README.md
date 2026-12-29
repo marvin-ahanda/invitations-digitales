@@ -130,6 +130,7 @@ Le site ne reçoit que le nom, l'adresse et l'identifiant Google, et ne garde au
 ## Régler et administrer
 
 - **Nom du site :** `NOM_SITE` dans `cloudflare.config.ts`.
+- **Adresse du site :** `ADRESSE` dans `src/adresse.ts`. « www » et l'ancienne adresse en workers.dev y mènent ; les invitations déjà envoyées s'ouvrent toujours à l'ancienne. Le domaine se rattache dans Cloudflare, onglet **Domains** de l'application.
 - **Forfaits, prix et contenu :** dans **Administration > Tarifs**. Les commandes déjà payées gardent leur prix et leur contenu.
 - **Prix de départ de la musique, de la vidéo et du Pack Immersion :** dans **Administration > Créations exclusives > Prix et exemples**.
 - **Part de l'acompte et moyen de paiement hors ligne :** dans **Administration > Réglages**.

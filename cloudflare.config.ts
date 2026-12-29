@@ -16,6 +16,8 @@ export default defineConfig((ctx) => {
 			// Un film passe par src/films.ts, qui le sert par morceaux. Les autres fichiers partent sans réveiller le serveur.
 			assets: { runWorkerFirst: ["/films/*"] },
 			observability: { enabled: true, logs: { enabled: true } },
+			// carton237.com et www sont rattachés dans Cloudflare, onglet Domains : une mise en ligne n'y touche pas.
+			// L'adresse en workers.dev reste ouverte pour les invitations déjà envoyées (src/adresse.ts).
 			// Sans adresse publique pour les anciennes versions : elles liraient la vraie base.
 			workersDev: true,
 			previewUrls: false,

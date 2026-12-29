@@ -5,6 +5,7 @@ import { getCookie } from "hono/cookie";
 import { csrf } from "hono/csrf";
 import { accesPerdu } from "./acces.ts";
 import type { Gere } from "./acces.ts";
+import { versAdresse } from "./adresse.ts";
 import { admin } from "./admin.tsx";
 import { lienAuxiliaire } from "./auxiliaires.tsx";
 import { chargerUtilisateur, comptes } from "./comptes.tsx";
@@ -49,6 +50,7 @@ app.use(async (c, next) => {
 		);
 	}
 });
+app.use(versAdresse);
 // Avant la protection des formulaires : une notification vient de SasPay, et sa signature la prouve.
 app.route("/paiements", notifications);
 // Les assistants n'ont pas de cookie : un jeton, ou un code à usage unique, prouve chaque demande.
