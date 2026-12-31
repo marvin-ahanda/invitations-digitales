@@ -377,7 +377,7 @@ describe("un auxiliaire ne peut pas", () => {
 			"/compte/inscription?suite=%2Fadmin",
 		);
 		// Comme tout visiteur, il compose le sien, puis crée un compte pour l'enregistrer.
-		expect(await a.lire("/evenements/nouveau")).toContain("data-visiteur");
+		expect(await a.lire("/evenements/nouveau?type=mariage")).toContain("data-visiteur");
 		const avant = await env.DB.prepare("SELECT COUNT(*) n FROM evenements").first<number>("n");
 		expect((await a.envoyer("/evenements/nouveau", carton())).status).toBe(302);
 		expect(await env.DB.prepare("SELECT COUNT(*) n FROM evenements").first<number>("n")).toBe(

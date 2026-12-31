@@ -2,6 +2,7 @@
 import { CLES } from "./ouvertures/index.tsx";
 import { lireCadrage } from "./premiere/cadrage.ts";
 import { ecrireStyle, lireStyle, nettoyer } from "./style.ts";
+import type { Temoignage } from "./style.ts";
 import { ANCIENS, MODELES } from "./themes.ts";
 import {
 	COULEURS,
@@ -10,6 +11,7 @@ import {
 	MAX_COULEURS,
 	numeroWhatsapp,
 	sansAccents,
+	ton,
 	TYPES,
 } from "./modele.ts";
 import type { Etape, Evenement, PORTRAIT } from "./modele.ts";
@@ -51,10 +53,43 @@ const LONGUEURS: Partial<Record<keyof Evenement, number>> = {
 	message_envoi: 800,
 };
 
+/** « Autre » : le client écrit lui-même le lien de parenté. */
+export const AUTRE_LIEN = "autre";
+/** Les témoignages du formulaire, une ligne par proche. */
+function lireTemoins(f: Formulaire): Array<Temoignage> {
+	const [noms, liens, autres] = ["temoin_nom[]", "temoin_lien[]", "temoin_autre[]"].map((k) =>
+		liste(f, k),
+	);
+	return liste(f, "temoin_texte[]").map((t, n) => ({
+		nom: noms[n] ?? "",
+		lien: (liens[n] === AUTRE_LIEN ? autres[n] : liens[n]) ?? "",
+		texte: t.replaceAll("\r\n", "\n"),
+	}));
+}
+/** Polices et textes changés sur la première page : un champ que remplit public/js/retouches.js. */
+function lirePremiere(f: Formulaire): { polices?: unknown; retouches?: unknown } {
+	try {
+		const x: unknown = JSON.parse(texte(f, "premiere"));
+		return typeof x === "object" && x !== null ? x : {};
+	} catch {
+		return {};
+	}
+}
+
 /** Le style d'un carton avec les couleurs et l'écriture choisies dans son formulaire. Le reste vient de « Personnaliser ». */
 export function changerHabit(style: string, f: Formulaire): string {
-	const s = lireStyle({ style }),
+	const s = { ...lireStyle({ style }) },
 		palette = texte(f, "palette");
+	if (f["premiere"]) {
+		const { polices, retouches } = lirePremiere(f);
+		Object.assign(s, nettoyer({ ...s, polices, retouches }));
+	}
+	if (f["grand_titre"] !== undefined) {
+		Object.assign(s, nettoyer({ ...s, grandTitre: texte(f, "grand_titre") }));
+	}
+	if (f["temoin_texte[]"] !== undefined) {
+		Object.assign(s, nettoyer({ ...s, temoignages: lireTemoins(f) }));
+	}
 	return ecrireStyle(
 		f["palette"] === undefined
 			? s
@@ -192,6 +227,13 @@ export function lireEvenement(f: Formulaire, actuel = ""): { e: Evenement; erreu
 	e.programme = JSON.stringify(etapes);
 	// Couleurs et écriture se choisissent ici, le reste du style dans « Personnaliser » : le formulaire le transporte.
 	e.style = changerHabit(texte(f, "style"), f);
+	if (
+		ton(e) === "hommage" &&
+		lireTemoins(f).some((t) => (t.nom || t.texte) && !(t.nom && t.lien && t.texte))
+	) {
+		erreurs["temoignages"] =
+			"Chaque témoignage porte un texte, le nom de son auteur et son lien avec la personne honorée.";
+	}
 	Object.assign(e, lirePortrait(f));
 	e.cherche = sansAccents(`${e.titre} ${e.lieu} ${e.nom_type}`);
 	return { e, erreurs };

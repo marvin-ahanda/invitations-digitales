@@ -350,13 +350,13 @@ describe("photo choisie par le client", () => {
 			expect(page).toContain("Réservé aux forfaits payants");
 			expect(page).toContain("7\u00A0000\u00A0FCFA");
 			// Un nouveau carton ne parle jamais de forfait.
-			expect(await n.lire("/evenements/nouveau")).not.toContain('id="offre"');
+			expect(await n.lire("/evenements/nouveau?type=mariage")).not.toContain('id="offre"');
 		});
-		expect(await n.lire("/evenements/nouveau")).not.toContain('id="offre"');
+		expect(await n.lire("/evenements/nouveau?type=mariage")).not.toContain('id="offre"');
 		expect(await n.lire(`/evenements/${payant}/modifier`)).not.toContain('id="offre"');
-		expect(await (await organisateur("pro")).lire("/evenements/nouveau")).not.toContain(
-			'id="offre"',
-		);
+		expect(
+			await (await organisateur("pro")).lire("/evenements/nouveau?type=mariage"),
+		).not.toContain('id="offre"');
 	});
 	it("ne laisse pas le client s'accorder des droits", async () => {
 		const n = await organisateur(),
@@ -521,7 +521,7 @@ describe("photo posée sur une ancienne affiche", () => {
 		const { id, calque_id } = await evenement(code),
 			copie = await n.lire(`/evenements/nouveau?copie=${code}`);
 		// Le nouveau carton prend la première page conseillée pour sa fête.
-		expect(copie).toMatch(/<input[^>]*value="photo-arche"[^>]*checked/);
+		expect(copie).toMatch(/<input[^>]*value="photo-cadres-or"[^>]*checked/);
 		expect(copie).not.toContain(calque_id);
 		await n.envoyer(`/evenements/${code}/supprimer`);
 		expect(await evenement(code)).toBeNull();

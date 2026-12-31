@@ -30,7 +30,7 @@ const champCache = (page: string) => /name="galerie" value="([^"]*)"/.exec(page)
 describe("galerie dans le formulaire du carton", () => {
 	it("est facultative : sans photo, le carton n'a pas de galerie", async () => {
 		const n = await organisateur();
-		const page = await n.lire("/evenements/nouveau");
+		const page = await n.lire("/evenements/nouveau?type=mariage");
 		expect(page).toContain("La galerie photos");
 		expect(page).toContain("Facultatif");
 		expect(champCache(page)).toBe(",,,");

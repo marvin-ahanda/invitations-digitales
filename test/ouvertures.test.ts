@@ -91,7 +91,7 @@ describe("ouverture de l'invitation", () => {
 describe("choix de l'ouverture dans le formulaire", () => {
 	it("montre les onze, la porte déjà cochée", async () => {
 		const n = await organisateur(),
-			page = await n.lire("/evenements/nouveau");
+			page = await n.lire("/evenements/nouveau?type=mariage");
 		const choix = [...page.matchAll(/<input[^>]*name="ouverture"[^>]*>/g)].map((m) => m[0]);
 		expect(choix).toHaveLength(11);
 		expect(choix.filter((x) => x.includes("checked"))).toHaveLength(1);
@@ -140,7 +140,9 @@ describe("couleurs des ouvertures", () => {
 	it("sont toutes connues des styles, sans color-mix(), que les téléphones de 2022 ignorent", async () => {
 		const n = new Navigateur(),
 			css = await n.lire("/ouvertures.css"),
-			page = (await (await organisateur()).lire("/evenements/nouveau")) + (await recevoir({})).page;
+			page =
+				(await (await organisateur()).lire("/evenements/nouveau?type=mariage")) +
+				(await recevoir({})).page;
 		expect(css).not.toContain("color-mix");
 		// Celles-ci sont posées par public/js/ouverture.js au moment d'ouvrir.
 		const connues = new Set(["--k", "--dx", "--dy", "--cache"]);

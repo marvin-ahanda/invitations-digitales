@@ -182,6 +182,14 @@ export const CATALOGUE: Record<string, Fiche> = {
 		ecriture: "signature",
 		couleurs: ["#f7f5f1", "#33291a", "#8a6a2c", "#ffffff", "#6b5122", "#ecd29a"],
 	},
+	"toge-ciel": {
+		nom: "Toge et parchemins",
+		aide: "Deux diplômes roulés devant vous, ruban rouge et nuit",
+		types: ["diplome"],
+		carre: 330,
+		ecriture: "elegante",
+		couleurs: ["#0b0b0d", "#f7f7f7", "#ff5a52", "#0b0b0d", "#7a0808", "#e9d9b0"],
+	},
 	parchemins: {
 		nom: "Parchemins",
 		aide: "Grand titre blanc et parchemins sur fond rouge",

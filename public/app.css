@@ -3971,3 +3971,77 @@ p.attente {
 .finir [hidden] {
 	display: none;
 }
+
+/* Le choix de l'événement, avant le formulaire */
+.choix-fete {
+	max-width: 1180px;
+	margin: 44px auto 96px;
+	padding-inline: var(--marge);
+}
+.choix-fete h1 {
+	margin-bottom: 12px;
+	text-wrap: balance;
+}
+.choix-fete h1 + p {
+	margin-bottom: 30px;
+	color: var(--gris);
+}
+.choix-fete .message {
+	margin-bottom: 26px;
+}
+.choix-fete ul {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 26px 18px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.choix-fete a:has(img) {
+	display: grid;
+	gap: 12px;
+	color: inherit;
+	text-decoration: none;
+}
+.choix-fete img {
+	display: block;
+	width: 100%;
+	height: auto;
+	border-radius: 16px;
+	box-shadow: 0 0 0 1px var(--bord);
+	aspect-ratio: 4/5;
+	object-fit: cover;
+	object-position: top;
+	transition: box-shadow 0.2s;
+}
+.choix-fete a:hover img {
+	box-shadow: 0 0 0 3px var(--trait);
+}
+.choix-fete :is(b, small) {
+	display: block;
+}
+.choix-fete b {
+	font-size: 17px;
+	font-weight: 600;
+	line-height: 1.3;
+}
+.choix-fete small {
+	margin-top: 3px;
+	color: var(--gris);
+	font-size: 14px;
+	line-height: 1.4;
+}
+@media (max-width: 1000px) {
+	.choix-fete ul {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+@media (max-width: 760px) {
+	.choix-fete {
+		margin-block: 28px 72px;
+	}
+	.choix-fete ul {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 22px 14px;
+	}
+}

@@ -641,3 +641,10 @@ export const Marque = ({
 		</g>
 	);
 };
+/** L'adresse du site, en petit : elle part avec le filigrane. */
+export const Adresse = ({ x, y }: { x: number; y: number }) =>
+	useContext(ContexteMarque) ? (
+		<Ligne x={x} y={y} p="open-sans" c={23} f="#ffffff" a="end">
+			www.carton237.com
+		</Ligne>
+	) : null;

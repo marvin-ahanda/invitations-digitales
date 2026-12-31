@@ -1,0 +1,327 @@
+/* Le formulaire d'un carton : la police et les mots de chaque information, les témoignages. */
+[hidden] {
+	display: none !important;
+}
+.choix-page > .champ {
+	margin-top: 22px;
+}
+.choix-polices ul {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+	gap: 8px;
+	margin: 18px 0 0;
+	padding: 0;
+	list-style: none;
+}
+.choix-polices li button {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	width: 100%;
+	min-height: 54px;
+	padding: 6px 14px;
+	border: 1px solid var(--bord);
+	border-radius: 14px;
+	background: var(--creux);
+	color: inherit;
+	font: inherit;
+	font-size: 15px;
+	line-height: 1.25;
+	text-align: left;
+	cursor: pointer;
+}
+.choix-polices li button:hover {
+	border-color: var(--bord-fort);
+}
+.choix-polices li b {
+	overflow: hidden;
+	max-width: 60%;
+	color: var(--trait);
+	font-size: 17px;
+	font-weight: 500;
+	text-align: right;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Les textes de la première page */
+#textes-page ul {
+	margin: 14px 0 0;
+	padding: 0;
+	list-style: none;
+}
+#textes-page li {
+	display: flex;
+	align-items: center;
+	gap: 0 18px;
+	padding: 6px 0;
+	border-top: 1px solid var(--bord);
+}
+#textes-page li p {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+}
+#textes-page li b,
+#textes-page li small {
+	display: block;
+	overflow-wrap: anywhere;
+	line-height: 1.35;
+}
+#textes-page li b {
+	font-size: 16px;
+	font-weight: 500;
+}
+#textes-page li small {
+	color: var(--gris);
+	font-size: 14px;
+}
+#textes-page .retire b {
+	color: var(--gris);
+	text-decoration: line-through;
+}
+#apercu [data-s],
+#atelier .vue [data-s] {
+	cursor: pointer;
+}
+@media (hover: hover) {
+	#apercu [data-s]:hover,
+	#atelier .vue [data-s]:hover {
+		outline: 7px dashed var(--trait);
+		outline-offset: 8px;
+	}
+}
+#atelier .vue .choisi {
+	outline: 7px solid var(--trait);
+	outline-offset: 8px;
+}
+
+/* L'atelier : le carton d'un côté, ses polices de l'autre */
+#atelier {
+	width: min(1040px, 100vw - 32px);
+	max-width: none;
+	height: min(780px, 100dvh - 32px);
+	max-height: none;
+	padding: 0;
+	overflow: hidden;
+	border: 1px solid var(--bord);
+	border-radius: 24px;
+	background: var(--panneau-plein);
+	color: var(--craie);
+}
+#atelier[open] {
+	display: grid;
+	grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+}
+html:has(#atelier[open]) {
+	overflow: hidden;
+}
+#atelier::backdrop {
+	background: rgb(0 0 0 / 0.62);
+}
+#atelier .fermer {
+	z-index: 1;
+}
+#atelier .vue {
+	display: grid;
+	place-items: center;
+	padding: 20px;
+	background: var(--creux);
+}
+#atelier .vue .carte {
+	width: min(100%, (min(780px, 100dvh - 32px) - 40px) * 9 / 16);
+	overflow: hidden;
+	border-radius: 14px;
+}
+#atelier .cote {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+	padding: 22px 0 0 22px;
+}
+#atelier h2 {
+	margin: 0 70px 14px 0;
+	font-size: 24px;
+	line-height: 1.2;
+}
+#atelier .reecrire {
+	display: grid;
+	gap: 7px;
+	margin: 0 22px 16px 0;
+}
+#atelier .reecrire p {
+	margin: 0;
+	color: var(--gris);
+	font-size: 14px;
+	line-height: 1.4;
+}
+#atelier .reecrire .gestes {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 16px;
+	margin: 0;
+}
+#atelier nav {
+	display: flex;
+	flex: none;
+	gap: 8px;
+	padding: 2px 22px 12px 0;
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+#atelier nav button {
+	flex: none;
+	min-height: 40px;
+	padding: 6px 15px;
+	border: 1px solid var(--bord-fort);
+	border-radius: 99px;
+	background: none;
+	color: inherit;
+	font: inherit;
+	font-size: 15px;
+	cursor: pointer;
+}
+#atelier nav button:hover {
+	border-color: var(--trait);
+}
+.liste-polices {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	padding: 2px 22px 16px 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+.liste-polices h3 {
+	margin: 20px 0 10px;
+	font-size: 15px;
+	font-weight: 600;
+}
+.liste-polices section > div {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+}
+.liste-polices button {
+	display: grid;
+	align-content: space-between;
+	gap: 4px;
+	min-height: 78px;
+	padding: 10px 13px 9px;
+	border: 1px solid var(--bord);
+	border-radius: 14px;
+	background: var(--creux);
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.liste-polices button:hover {
+	border-color: var(--bord-fort);
+}
+.liste-polices button[aria-pressed="true"] {
+	border-color: var(--trait);
+	box-shadow: inset 0 0 0 1px var(--trait);
+}
+.liste-polices .du-modele {
+	width: 100%;
+	min-height: 48px;
+	align-content: center;
+	font-size: 16px;
+}
+.liste-polices span {
+	overflow: hidden;
+	font-size: 24px;
+	line-height: 1.35;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.liste-polices small {
+	color: var(--gris);
+	font-size: 13px;
+}
+#atelier .fini {
+	padding: 12px 22px 16px 0;
+	border-top: 1px solid var(--bord);
+}
+#atelier .fini button {
+	width: 100%;
+}
+
+/* Les témoignages */
+.temoin {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px 16px;
+	padding: 18px 0 8px;
+}
+.temoin + .temoin {
+	border-top: 1px solid var(--bord);
+}
+.temoin label {
+	display: grid;
+	gap: 7px;
+	align-content: start;
+}
+.temoin label > span {
+	font-size: 15px;
+	font-weight: 600;
+}
+.temoin .large {
+	grid-column: 1/-1;
+}
+.temoin .lien {
+	justify-self: start;
+}
+.temoin:not(:has(option[value="autre"]:checked)) .autre-lien {
+	display: none;
+}
+
+@media (max-width: 760px) {
+	#atelier {
+		width: 100vw;
+		height: 100dvh;
+		border: 0;
+		border-radius: 0;
+	}
+	#atelier[open] {
+		grid-template: 37dvh minmax(0, 1fr) / minmax(0, 1fr);
+	}
+	#atelier .vue {
+		padding: 10px;
+	}
+	#atelier .vue .carte {
+		width: calc((37dvh - 20px) * 9 / 16);
+		border-radius: 10px;
+	}
+	#atelier .cote {
+		padding: 14px 0 0 16px;
+	}
+	#atelier h2 {
+		margin-bottom: 10px;
+		font-size: 20px;
+	}
+	#atelier .reecrire {
+		margin: 0 16px 10px 0;
+	}
+	#atelier .reecrire .aide {
+		display: none;
+	}
+	.liste-polices {
+		padding-right: 16px;
+	}
+	#atelier .fini {
+		padding: 10px 16px max(12px, env(safe-area-inset-bottom)) 0;
+	}
+	#textes-page li {
+		gap: 0 14px;
+	}
+	#textes-page li .lien {
+		font-size: 15px;
+	}
+	.temoin {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

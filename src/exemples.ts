@@ -73,76 +73,75 @@ export const EXEMPLES: Record<string, Exemple> = {
 			),
 		},
 	),
-	"clarisse-et-boris": carton(
-		"clarisse-et-boris",
+	"larissa-et-cedric": carton(
+		"larissa-et-cedric",
 		"Mariage",
 		{
 			l: 1080,
-			h: 729,
-			p: [122, 180, 952, 728],
-			t: [542, 310],
-			v: [0, 180, 222, 310],
-			c: ["#746e6d", "#aab5b2", "#cedbdc", "#c2c7c1", "#777471"],
-			b: "#be98c7",
+			h: 1356,
+			p: [246, 438, 804, 1354],
+			t: [579, 252],
+			v: [0, 438, 278, 388],
+			c: ["#f3ebc9", "#f2e28e", "#faf9f7", "#faf9f7", "#f9f6e9"],
+			b: "#c8ba93",
 			f: 1,
 		},
 		{
 			type: "mariage",
-			modele: "photo-arche",
+			modele: "photo-cadres-or",
 			ouverture: "porte",
-			titre: "Clarisse & Boris",
-			surtitre: "Les familles Ekambi et Fotso",
+			titre: "Larissa & Cédric",
+			surtitre: "Les familles Mbarga et Talla",
 			phrase: "ont la joie de vous convier au mariage de leurs enfants",
-			mot: "Deux familles, deux villages, une seule histoire. Votre présence à nos côtés sera notre plus beau cadeau.",
-			date: "2027-06-19",
+			mot: "Tout a commencé par un sourire, un dimanche de fleurs jaunes. Il ne manque que vous pour écrire la suite avec nous.",
+			date: "2027-08-14",
 			heure: "14:00",
-			lieu: "Domaine des Palmiers",
-			adresse: "Route des Chutes, Kribi",
+			lieu: "Domaine des Tournesols",
+			adresse: "Route de Kribi, Edéa",
 			style: '{"apparition":"fondu","ambiance":"petales","presentation":"filets"}',
-			tenue: "Blanc, violet et or",
-			couleurs: "blanc,violet,or",
+			tenue: "Jaune soleil, blanc et or",
+			couleurs: "jaune,blanc,or",
 			programme: etapes(
-				["10:30", "Mariage civil", "Mairie de Kribi"],
+				["10:00", "Mariage civil", "Mairie d'Edéa"],
 				["14:00", "Bénédiction nuptiale", "Au domaine"],
-				["17:00", "Vin d'honneur face à la mer"],
+				["17:00", "Vin d'honneur au jardin"],
 				["20:00", "Dîner et soirée dansante"],
 			),
 		},
 	),
-	vanessa: carton(
-		"vanessa",
-		"35 ans",
+	alissa: carton(
+		"alissa",
+		"Remise de diplôme",
 		{
 			l: 1080,
-			h: 867,
-			p: [186, 88, 914, 866],
-			t: [514, 322],
-			v: [722, 88, 358, 480],
-			c: ["#9b1302", "#c23a28", "#ee643a", "#f87e28", "#f75d05"],
-			b: "#391d30",
+			h: 951,
+			p: [126, 124, 1036, 950],
+			t: [544, 510],
+			v: [0, 204, 302, 418],
+			c: ["#f9f9f9", "#f9f9f9", "#f4f5f6", "#f0f3f7", "#eceff6"],
+			b: "#97c4db",
 			f: 1,
 		},
 		{
-			type: "anniversaire",
-			modele: "photo-braise",
-			ouverture: "grattage",
-			titre: "Vanessa Ngono",
-			age: 35,
-			surtitre: "",
-			phrase: "vous invite à fêter ses 35 ans avec elle",
-			mot: "Trente-cinq ans, ça se fête en grand : un dîner sous les étoiles, un DJ jusqu'au bout de la nuit et tous ceux que j'aime. Il ne manque plus que vous !",
-			date: "2027-03-20",
-			heure: "19:00",
-			lieu: "Rooftop Le Belvédère",
+			type: "diplome",
+			modele: "photo-toge-ciel",
+			ouverture: "parchemin",
+			titre: "Alissa Gassi",
+			surtitre: "Ses parents, ses frères et ses sœurs",
+			phrase: "vous invitent à célébrer sa réussite",
+			mot: "Des nuits blanches, des cahiers pleins et beaucoup de prières : le diplôme est là ! Venez partager cette joie avec moi, elle est aussi la vôtre.",
+			date: "2027-07-24",
+			heure: "15:00",
+			lieu: "Espace Les Flamboyants",
 			adresse: "Bastos, Yaoundé",
-			style: '{"apparition":"cotes","presentation":"cartes"}',
-			tenue: "Rouge, noir et or",
-			couleurs: "rouge,noir,or",
+			style: '{"langue":"en","apparition":"montee","ambiance":"confettis","presentation":"cartes"}',
+			tenue: "Bleu ciel, noir et blanc",
+			couleurs: "ciel,noir,blanc",
 			programme: etapes(
-				["19:00", "Cocktail et mur à photos"],
-				["20:30", "Dîner sur le rooftop"],
-				["22:00", "Gâteau et surprises"],
-				["22:30", "DJ jusqu'au bout de la nuit"],
+				["15:00", "Accueil et photos en toge"],
+				["16:00", "Mot de la famille et remise des cadeaux"],
+				["17:30", "Buffet et rafraîchissements"],
+				["19:00", "Musique et danse"],
 			),
 		},
 	),
@@ -205,9 +204,27 @@ const BOUGIES: Figurant = {
 		f: 1,
 	}),
 };
+/** Une fête sans exemple à elle : la dame d'un ancien exemple prête son visage aux modèles. */
+const DAME: Figurant = {
+	images: "/premieres",
+	portrait_id: "vanessa.webp",
+	silhouette_id: "vanessa-seule.webp",
+	cadrage: JSON.stringify({
+		l: 1080,
+		h: 867,
+		p: [186, 88, 914, 866],
+		t: [514, 322],
+		v: [722, 88, 358, 480],
+		c: ["#9b1302", "#c23a28", "#ee643a", "#f87e28", "#f75d05"],
+		b: "#391d30",
+		d: [0, 0, 1],
+		f: 1,
+	}),
+};
 const FIGURANTS: Record<string, string> = {
-	mariage: "clarisse-et-boris",
-	dot: "clarisse-et-boris",
+	mariage: "larissa-et-cedric",
+	dot: "larissa-et-cedric",
+	diplome: "alissa",
 	bapteme: "eden",
 	naissance: "eden",
 };
@@ -216,7 +233,10 @@ export function figurant(type: string): Figurant {
 	if (type === "hommage") {
 		return BOUGIES;
 	}
-	const { images, portrait_id, silhouette_id, cadrage } = EXEMPLES[FIGURANTS[type] ?? "vanessa"].e;
+	if (!Object.hasOwn(FIGURANTS, type)) {
+		return DAME;
+	}
+	const { images, portrait_id, silhouette_id, cadrage } = EXEMPLES[FIGURANTS[type]].e;
 	return { images, portrait_id, silhouette_id, cadrage };
 }
 
@@ -257,25 +277,29 @@ function rajeunir(e: Evenement): Partial<Evenement> | null {
 	};
 }
 /** Un carton neuf qui garde le style et les textes d'un ancien, pour un autre événement. */
-export const reprendre = (e: Evenement): Evenement => ({
-	...e,
-	...rajeunir(e),
-	id: 0,
-	code: "",
-	publie: 0,
-	titre: "",
-	lieu: "",
-	adresse: "",
-	lien_carte: "",
-	date: samedi(),
-	limite_reponse: "",
-	age: 0,
-	photo_demandee_le: null,
-	calque_id: null,
-	couverture_id: null,
-	portrait_id: null,
-	silhouette_id: null,
-	cadrage: "",
-	photo_modele: "",
-	droits: "[]",
-});
+export const reprendre = (e: Evenement): Evenement => {
+	const x = { ...e, ...rajeunir(e) };
+	return {
+		...x,
+		// Les mots écrits pour une personne ne passent pas à une autre.
+		style: ecrireStyle({ ...lireStyle(x), grandTitre: "", retouches: {}, temoignages: [] }),
+		id: 0,
+		code: "",
+		publie: 0,
+		titre: "",
+		lieu: "",
+		adresse: "",
+		lien_carte: "",
+		date: samedi(),
+		limite_reponse: "",
+		age: 0,
+		photo_demandee_le: null,
+		calque_id: null,
+		couverture_id: null,
+		portrait_id: null,
+		silhouette_id: null,
+		cadrage: "",
+		photo_modele: "",
+		droits: "[]",
+	};
+};

@@ -41,12 +41,12 @@ const ENSEIGNES = [
 
 /** Les fêtes proposées d'emblée : type d'événement, nom, et les deux vignettes qui l'illustrent. */
 const FETES = [
-	["mariage", "Mariage", "clarisse-et-boris", "mariage-titilayo"],
-	["anniversaire", "Anniversaire", "ornella", "vanessa"],
+	["mariage", "Mariage", "larissa-et-cedric", "mariage-titilayo"],
+	["anniversaire", "Anniversaire", "ornella", "anniversaire-celine"],
 	["dot", "Dot", "dot", "mariage-chisom"],
 	["bapteme", "Baptême", "naissance-stephen", "eden"],
 	["naissance", "Naissance", "naissance-comfort", "naissance-mashud"],
-	["diplome", "Diplôme", "diplome-grace", "diplome-princilia"],
+	["diplome", "Diplôme", "alissa", "diplome-grace"],
 	["soiree", "Soirée, gala", "gala-noir", "fete-afro"],
 	["hommage", "Hommage", "hommage", "culte-demain"],
 ] as const;
@@ -57,7 +57,7 @@ const TEMOIGNAGES = [
 		"Sandrine",
 		"Douala",
 		"Mariage",
-		"clarisse-et-boris",
+		"larissa-et-cedric",
 		"Ma belle-mère a touché la porte et a poussé un cri en nous voyant apparaître. Elle l'a ensuite montrée à tout le quartier.",
 	],
 	[
@@ -77,8 +77,8 @@ const TEMOIGNAGES = [
 	[
 		"Arnaud",
 		"Kribi",
-		"Anniversaire",
-		"vanessa",
+		"Remise de diplôme",
+		"alissa",
 		"Je savais qui venait et combien de personnes prévoir. Pour le traiteur, ça change tout.",
 	],
 	[

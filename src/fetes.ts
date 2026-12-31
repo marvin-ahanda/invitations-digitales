@@ -23,8 +23,8 @@ export const FETES: Record<string, Fete> = {
 	mariage: {
 		nom: "Mariage",
 		type: "mariage",
-		image: "clarisse-et-boris",
-		legende: "Carton d'exemple : Clarisse et Boris",
+		image: "larissa-et-cedric",
+		legende: "Carton d'exemple : Larissa et Cédric",
 		titre: "Invitation de mariage digitale au Cameroun",
 		resume:
 			"Créez votre invitation de mariage digitale avec votre photo de couple, envoyez-la sur WhatsApp et suivez les réponses. Conseils et exemples de textes.",
@@ -53,7 +53,7 @@ export const FETES: Record<string, Fete> = {
 		textes: [
 			[
 				"Au nom des familles",
-				"Les familles Ekambi et Fotso ont la joie de vous convier au mariage de leurs enfants, Clarisse et Boris. Votre présence à leurs côtés sera leur plus beau cadeau.",
+				"Les familles Mbarga et Talla ont la joie de vous convier au mariage de leurs enfants, Larissa et Cédric. Votre présence à leurs côtés sera leur plus beau cadeau.",
 			],
 			[
 				"Par les mariés",
@@ -344,8 +344,8 @@ export const FETES: Record<string, Fete> = {
 	diplome: {
 		nom: "Remise de diplôme",
 		type: "diplome",
-		image: "fete-diplome",
-		legende: "Carton d'exemple : Cédric",
+		image: "alissa",
+		legende: "Carton d'exemple : Alissa",
 		titre: "Invitation de remise de diplôme et soutenance au Cameroun",
 		resume:
 			"Invitez vos proches à votre remise de diplôme ou à votre soutenance avec un carton digital envoyé sur WhatsApp. Conseils et exemples de textes.",

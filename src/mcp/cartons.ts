@@ -27,7 +27,8 @@ import {
 } from "../galerie.tsx";
 import type { Places } from "../galerie.tsx";
 import { examiner } from "../images.ts";
-import { COULEURS, FUSEAUX, programme, SAISIS, TYPES } from "../modele.ts";
+import { COULEURS, FUSEAUX, programme, SAISIS, ton, TYPES } from "../modele.ts";
+import { FAMILLES, INFORMATIONS, nomPolice } from "../polices.ts";
 import { lireOuverture, CLES } from "../ouvertures/index.tsx";
 import { lireEvenement } from "../saisie.ts";
 import type { Formulaire } from "../saisie.ts";
@@ -38,8 +39,11 @@ import {
 	CADRES,
 	DISPOSITIONS,
 	ecrireStyle,
+	ecrits,
 	LIBRES,
 	lireStyle,
+	MAX_GRAND_TITRE,
+	MAX_TEMOIGNAGES,
 	MAX_TEXTE_RUBRIQUE,
 	MAX_TITRE_RUBRIQUE,
 	nettoyer,
@@ -48,6 +52,7 @@ import {
 	PRESENTATIONS,
 	resumeStyle,
 	RUBRIQUES,
+	TEMOIN,
 } from "../style.ts";
 import type { Style } from "../style.ts";
 import { CATALOGUE } from "../premiere/modeles/catalogue.ts";
@@ -411,6 +416,10 @@ export const OUTILS_CARTONS = [
 				style: {
 					palettes: choix(PALETTES),
 					fonts: choix(ECRITURES),
+					text_fonts: FAMILLES.map((f) => ({
+						family: f.nom,
+						fonts: f.polices.map(([id]) => id),
+					})),
 					entrances: choix(APPARITIONS),
 					floating: choix(AMBIANCES),
 					photo_layouts: choix(DISPOSITIONS),
@@ -434,6 +443,28 @@ export const OUTILS_CARTONS = [
 				.optional()
 				.describe("Trois couleurs libres (#rrggbb), à la place d'une palette."),
 			font: parmi(ECRITURES, "Écriture."),
+			text_fonts: z
+				.record(z.string(), z.string())
+				.optional()
+				.describe(
+					`Une police par information : ${Object.keys(INFORMATIONS).join(", ")}. Vide : police du modèle.`,
+				),
+			main_title: z
+				.string()
+				.max(MAX_GRAND_TITRE)
+				.optional()
+				.describe("Grand titre de la première page, écrit librement. Vide : celui du modèle."),
+			testimonials: z
+				.array(
+					z.object({
+						name: z.string().min(1).max(TEMOIN.nom),
+						relation: z.string().min(1).max(TEMOIN.lien).describe("« Son époux », « Sa sœur »…"),
+						text: z.string().min(1).max(TEMOIN.texte),
+					}),
+				)
+				.max(MAX_TEMOIGNAGES)
+				.optional()
+				.describe("Témoignages signés d'un hommage. Remplace toute la liste."),
 			large_text: z.boolean().optional(),
 			entrance: parmi(APPARITIONS, "Arrivée des rubriques."),
 			floating: parmi(AMBIANCES, "Ce qui flotte sur la page. Vide : rien."),
@@ -466,7 +497,11 @@ export const OUTILS_CARTONS = [
 		async (a, x) => {
 			const t = await atelierDe(a.order),
 				actuel = travail(t).style,
-				s = structuredClone(a.reset ? ORIGINE : lireStyle({ style: actuel }));
+				s = structuredClone(lireStyle({ style: actuel }));
+			if (a.reset) {
+				// Les couleurs et les polices repartent du modèle ; ce que le client a écrit reste.
+				Object.assign(s, structuredClone(ORIGINE), ecrits(s));
+			}
 			for (const y of a.sections ?? []) {
 				if (y.visible === false && RUBRIQUES[y.id].fixe) {
 					throw new Refus(
@@ -484,9 +519,24 @@ export const OUTILS_CARTONS = [
 				s.titres[y.id] = y.title ?? s.titres[y.id] ?? "";
 				s.textes[y.id] = y.text ?? s.textes[y.id] ?? "";
 			}
+			for (const [k, p] of Object.entries(a.text_fonts ?? {})) {
+				if (!Object.hasOwn(INFORMATIONS, k) || (p && !nomPolice(p))) {
+					throw new Refus(
+						`« ${k} : ${p} » : information ou police inconnue. Voir list_invitation_options.`,
+					);
+				}
+			}
+			if (a.testimonials?.length && ton(t.e) !== "hommage") {
+				throw new Refus("Les témoignages ne paraissent que sur un hommage.");
+			}
 			const style = ecrireStyle(
 				nettoyer({
 					...s,
+					polices: { ...s.polices, ...a.text_fonts },
+					grandTitre: a.main_title ?? s.grandTitre,
+					temoignages:
+						a.testimonials?.map((x) => ({ nom: x.name, lien: x.relation, texte: x.text })) ??
+						s.temoignages,
 					palette: a.custom_colors ? "libre" : (a.palette ?? s.palette),
 					couleurs: a.custom_colors
 						? {

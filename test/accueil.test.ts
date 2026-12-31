@@ -196,7 +196,7 @@ describe("exemples de cartons", () => {
 				page.replaceAll(/ aria-label="[^"]*"/g, ""),
 			)!;
 		// La photo, le nom et la date. Sur les modèles d'aujourd'hui, la phrase d'invitation vient juste dessous.
-		expect(premiere).toMatch(new RegExp(`href="/premieres/${x}(-seule)?\\.webp"`));
+		expect(premiere).toMatch(/href="\/(premieres\/[a-z-]+|modeles\/[a-z-]+-exemple)\.webp"/);
 		const phrase = page.split('data-rubrique="invitation"')[1]?.split("</section>")[0] ?? "";
 		expect(phrase.includes(e.phrase)).toBe(phraseDessous(e.modele));
 		expect(page.indexOf('data-rubrique="invitation"')).toBeLessThan(
@@ -218,8 +218,8 @@ describe("exemples de cartons", () => {
 	});
 	it("n'enregistrent rien et n'existent pas sous un autre nom", async () => {
 		const n = new Navigateur();
-		expect(await n.lire("/exemples/vanessa")).toContain("data-essai=");
-		expect((await n.envoyer("/exemples/vanessa", { reponse: "oui", nom: "Awa" })).status).toBe(404);
+		expect(await n.lire("/exemples/alissa")).toContain("data-essai=");
+		expect((await n.envoyer("/exemples/alissa", { reponse: "oui", nom: "Awa" })).status).toBe(404);
 		for (const x of ["inconnu", "constructor", "__proto__"]) {
 			expect((await n.aller(`/exemples/${x}`)).status).toBe(404);
 		}
@@ -228,7 +228,7 @@ describe("exemples de cartons", () => {
 
 describe("nouveau carton", () => {
 	it("commence par la fête et la photo du client, puis les premières pages", async () => {
-		const page = await (await organisateur()).lire("/evenements/nouveau");
+		const page = await (await organisateur()).lire("/evenements/nouveau?type=mariage");
 		const suite = ['name="type"', 'id="fichier-photo"', 'name="modele"', 'name="titre"'].map((x) =>
 			page.indexOf(x),
 		);
@@ -259,7 +259,7 @@ describe("nouveau carton", () => {
 	it("montre quelqu'un d'autre jusqu'à la photo du client, et le dit", async () => {
 		const n = await organisateur();
 		for (const [type, image] of [
-			["mariage", "clarisse-et-boris"],
+			["mariage", "larissa-et-cedric"],
 			["naissance", "eden"],
 			["hommage", "bougie"],
 		]) {
@@ -326,8 +326,8 @@ describe("nouveau carton", () => {
 		const n = await organisateur();
 		for (const x of ["comme=drape", "type=inconnu", "type=constructor"]) {
 			const page = await n.lire(`/evenements/nouveau?${x}`);
-			expect(page).toContain("Nouveau carton");
-			expect(formulaire(page).coche("modele")).toEqual(["photo-arche"]);
+			expect(page).toContain("Quel événement préparez-vous");
+			expect(page).not.toContain('id="editeur"');
 		}
 		const r = await n.envoyer("/evenements/nouveau", carton({ modele: "affiche-drape" }));
 		expect(r.status).toBe(422);

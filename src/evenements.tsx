@@ -95,6 +95,7 @@ import { invitesDe } from "./vues/forfait.tsx";
 import type { Depasse } from "./vues/forfait.tsx";
 import { qrCode } from "./vues/reponse.tsx";
 import { decouverte } from "./decouverte.tsx";
+import { ChoixFete } from "./vues/choix.tsx";
 import { FINIR } from "./vues/compte.tsx";
 import { Attendre } from "./vues/decouverte.tsx";
 import { validation } from "./validation.tsx";
@@ -226,6 +227,17 @@ evenements.post("/apercu", async (c) => {
 	);
 });
 
+/** L'événement choisi, donné par l'adresse. */
+function typeVoulu(c: C): string | undefined {
+	const type = c.req.query("type") ?? "";
+	return Object.hasOwn(TYPES, type) ? type : undefined;
+}
+/** Avant le formulaire, le client choisit ce qu'il fête. */
+const choisirFete = (c: C) =>
+	afficher(
+		c,
+		<ChoixFete invites={lireNombre(c.req.query("invites") ?? "")} visiteur={!c.var.utilisateur} />,
+	);
 /** Le formulaire s'ouvre sans compte. Reprendre un ancien carton, ou enregistrer le nouveau, en demande un. */
 evenements.get("/nouveau", async (c, next) => {
 	c.header("Cache-Control", "private, no-store");
@@ -236,14 +248,17 @@ evenements.get("/nouveau", async (c, next) => {
 	if (finir) {
 		return c.redirect(`/compte/inscription?suite=${encodeURIComponent(FINIR)}`);
 	}
+	if (!typeVoulu(c) && c.req.query("reprendre") === undefined) {
+		return choisirFete(c);
+	}
 	const [grille, { photo_max: poidsMax }] = await Promise.all([lireGrille(), lireReglages()]),
-		type = c.req.query("type") ?? "";
+		nombre = lireNombre(c.req.query("invites") ?? "");
 	return afficher(
 		c,
 		<Editeur
-			e={commencer(Object.hasOwn(TYPES, type) ? type : undefined)}
+			e={commencer(typeVoulu(c))}
 			grille={grille}
-			nombre={lireNombre(c.req.query("invites") ?? "") ?? undefined}
+			nombre={nombre ?? undefined}
 			album={{ places: [], avant: "", poidsMax }}
 			visiteur
 		/>,
@@ -271,11 +286,13 @@ evenements.get("/nouveau", exigerCompte, async (c) => {
 	if (copie && !source) {
 		return c.notFound();
 	}
-	const type = c.req.query("type") ?? "";
+	if (!source && !typeVoulu(c)) {
+		return choisirFete(c);
+	}
 	return afficher(
 		c,
 		<Editeur
-			e={source ? reprendre(source) : commencer(Object.hasOwn(TYPES, type) ? type : undefined)}
+			e={source ? reprendre(source) : commencer(typeVoulu(c))}
 			grille={forfaits(regles)}
 			nombre={lireNombre(c.req.query("invites") ?? "") ?? undefined}
 			reprise={source?.titre}

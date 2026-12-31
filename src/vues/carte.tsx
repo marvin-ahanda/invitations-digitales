@@ -54,6 +54,7 @@ export function Carte({
 	leger,
 	essai = false,
 	repere,
+	edition = false,
 }: {
 	e: Evenement;
 	invite?: string;
@@ -64,6 +65,8 @@ export function Carte({
 	mini?: boolean;
 	/** Dans une longue liste, une affiche se réduit à son fond et à son titre : la dessiner prend une milliseconde. */
 	leger?: boolean;
+	/** Dans le formulaire, chaque texte de la première page se touche. */
+	edition?: boolean;
 }) {
 	const cle = cleAffiche(e.modele),
 		page = clePremiere(e.modele);
@@ -110,6 +113,7 @@ export function Carte({
 						e={e}
 						cle={page}
 						cadrage={null}
+						edition={edition}
 						repere={repere ?? (mini ? "v" : "p")}
 						{...portrait}
 					/>

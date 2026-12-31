@@ -32,7 +32,7 @@ describe("sans compte", () => {
 		expect(page).toContain("Enregistrer et voir mon invitation");
 	});
 	it("n'est pas le formulaire d'un client connecté", async () => {
-		const page = await (await organisateur()).lire("/evenements/nouveau");
+		const page = await (await organisateur()).lire("/evenements/nouveau?type=mariage");
 		expect(page).not.toContain("data-visiteur");
 	});
 	it("dessine l'aperçu et contrôle les champs, sans rien garder", async () => {

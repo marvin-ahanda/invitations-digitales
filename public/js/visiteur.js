@@ -10,6 +10,7 @@ const LIEUX = {
 	galerie: "#galerie",
 	programme: "#etapes",
 	couleurs: ".theme",
+	temoignages: "#temoins",
 	ouverture: ".essayer",
 };
 const alea = () =>
@@ -70,13 +71,18 @@ export function installerVisiteur(form) {
 				? Map.groupBy(champs, ([nom]) => nom)
 				: champs.reduce((m, x) => m.set(x[0], [...(m.get(x[0]) ?? []), x]), new Map()),
 			lire1 = (nom) => (valeurs.get(nom) ?? []).map(([, v]) => v);
-		const lignes = () => form.querySelectorAll(".etape");
-		while (lignes().length < lire1("etape_titre[]").length) {
-			document.getElementById("ajouter-etape").click();
-		}
-		for (const nom of ["etape_heure[]", "etape_titre[]", "etape_lieu[]"]) {
-			for (const [n, v] of lire1(nom).entries()) {
-				form.querySelectorAll(`[name="${nom}"]`)[n].value = v;
+		for (const [ajouter, ...noms] of [
+			["ajouter-etape", "etape_titre[]", "etape_heure[]", "etape_lieu[]"],
+			["ajouter-temoin", "temoin_texte[]", "temoin_nom[]", "temoin_lien[]", "temoin_autre[]"],
+		]) {
+			const places = (nom) => form.querySelectorAll(`[name="${nom}"]`);
+			while (places(noms[0]).length < lire1(noms[0]).length) {
+				document.getElementById(ajouter).click();
+			}
+			for (const nom of noms) {
+				for (const [n, v] of lire1(nom).entries()) {
+					places(nom)[n].value = v;
+				}
 			}
 		}
 		for (const c of form.querySelectorAll('[name="couleurs[]"]')) {
@@ -153,8 +159,18 @@ export function installerVisiteur(form) {
 		suivre,
 		/** Le carton commencé une autre fois : ses champs, les adresses de ses images et les couleurs de sa photo. */
 		async reprendre() {
-			const b = await lire();
+			const b = await lire(),
+				adresse = new URLSearchParams(location.search);
 			if (!b || b.envoye) {
+				if (adresse.has("reprendre")) {
+					location.replace(location.pathname);
+				}
+				return null;
+			}
+			// Il vient de choisir une autre fête : le nouveau carton ne prend pas les mots de l'ancien.
+			const type = new Map(b.champs).get("type");
+			if (adresse.has("type") && adresse.get("type") !== type) {
+				document.getElementById("carton-autre").hidden = false;
 				return null;
 			}
 			for (const [id, x] of Object.entries(b.images)) {

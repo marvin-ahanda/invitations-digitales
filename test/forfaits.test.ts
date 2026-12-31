@@ -205,7 +205,7 @@ describe("page des tarifs", () => {
 	});
 	it("n'est jamais annoncé dans le formulaire d'un nouveau carton", async () => {
 		for (const n of [new Navigateur(), await organisateur()]) {
-			const page = await n.lire("/evenements/nouveau?invites=101"),
+			const page = await n.lire("/evenements/nouveau?type=mariage&invites=101"),
 				formulaire = page.slice(page.indexOf('id="editeur"'));
 			expect(formulaire).not.toMatch(/forfait|FCFA|tarif|payer|payant|gratuit/i);
 			expect(formulaire).not.toContain("Nombre d&#39;invités");

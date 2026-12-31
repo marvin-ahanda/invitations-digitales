@@ -57,6 +57,17 @@ const FIGURANTS = {
 		d: [0, 0, 1],
 		f: 1,
 	},
+	"clarisse-et-boris": {
+		l: 1080,
+		h: 729,
+		p: [122, 180, 952, 728],
+		t: [542, 310],
+		v: [0, 180, 222, 310],
+		c: ["#746e6d", "#aab5b2", "#cedbdc", "#c2c7c1", "#777471"],
+		b: "#be98c7",
+		d: [0, 0, 1],
+		f: 1,
+	},
 	garcon: {
 		l: 1080,
 		h: 1918,
@@ -99,7 +110,9 @@ export const poser = (nom) => ({
 	cadrage: JSON.stringify(FIGURANTS[nom]),
 });
 
+/** Le mariage coutumier garde son couple. */
 const DOT = {
+	...poser("clarisse-et-boris"),
 	type: "dot",
 	modele: "photo-roses-grises",
 	titre: "Aïcha & Samuel",
@@ -141,14 +154,6 @@ const FETES = {
 		titre: "Noah",
 		date: "2027-03-06",
 		lieu: "Yaoundé",
-	},
-	"fete-diplome": {
-		type: "diplome",
-		modele: "photo-parchemins",
-		titre: "Cédric",
-		date: "2027-07-17",
-		lieu: "Buea",
-		...poser("homme"),
 	},
 	"fete-soiree": {
 		type: "soiree",

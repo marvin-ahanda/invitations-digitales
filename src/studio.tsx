@@ -413,7 +413,8 @@ studio.post(
 	"/:code/style/apercu",
 	avec(async (c, a, f) => {
 		const images = `${base(a)}/image`,
-			x = { ...travail(a), style: lireSaisieStyle(f) };
+			avant = travail(a),
+			x = { ...avant, style: lireSaisieStyle(f, avant.style) };
 		return apercevoir(
 			c,
 			habiller(a.e, x, images),
@@ -424,7 +425,7 @@ studio.post(
 studio.post(
 	"/:code/style",
 	avec(async (c, a, f) => {
-		const style = lireSaisieStyle(f);
+		const style = lireSaisieStyle(f, travail(a).style);
 		if (style === travail(a).style) {
 			return "Rien n'a changé.";
 		}

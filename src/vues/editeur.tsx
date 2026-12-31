@@ -22,17 +22,18 @@ import { CLES, lireOuverture, Ouverture } from "../ouvertures/index.tsx";
 import type { Forfait } from "../forfaits.ts";
 import { peut } from "../forfaits.ts";
 import type { Erreurs } from "../saisie.ts";
-import { allure, corriger, lireStyle, PALETTES } from "../style.ts";
+import { allure, corriger, lireStyle, MAX_GRAND_TITRE, PALETTES } from "../style.ts";
 import type { Style } from "../style.ts";
 import { CATALOGUE } from "../premiere/modeles/catalogue.ts";
 import { INTITULES } from "../premiere/modeles/mots.ts";
 import { clePremiere, CONSEILS, MODELES } from "../themes.ts";
 import { Carte } from "./carte.tsx";
-import { FINIR } from "./compte.tsx";
+import { CartonEnAttente, REPRENDRE } from "./choix.tsx";
 import { ChoixGalerie } from "./galerie.tsx";
 import type { AlbumSaisi } from "./galerie.tsx";
 import { Ecritures, MesCouleurs, Palettes } from "./habits.tsx";
 import { Champ, Page } from "./page.tsx";
+import { Atelier, ChoixPolices, Temoins, TextesPage } from "./retouches.tsx";
 import { BoutonPhoto, ChoixPhoto, ChoixSeconde, FenetrePhoto, PhotoGardee } from "./photo.tsx";
 
 /** Suggestions sous le champ qui nomme un événement « Autre ». */
@@ -144,7 +145,7 @@ const LigneEtape = ({ x }: { x?: Etape }) => (
 			placeholder="Lieu, s'il est différent"
 			aria-label="Lieu de l'étape"
 		/>
-		<button type="button" class="lien" data-retirer-etape>
+		<button type="button" class="lien" data-retirer-ligne>
 			Retirer
 		</button>
 	</div>
@@ -195,9 +196,9 @@ export function Apercu({ e }: { e: Evenement }) {
 		exemplaire = vide && MODELES.includes(e.modele);
 	return (
 		<>
-			<Carte e={exemplaire ? { ...x, ...figurant(e.type) } : x} essai />
+			<Carte e={exemplaire ? { ...x, ...figurant(e.type) } : x} essai edition />
 			{vide && <BoutonPhoto exemple={exemplaire} />}
-			<template>
+			<template data-ton={ton(e)}>
 				<Ouverture e={x} invite={{ nom: "Nom de l'invité", jeton: "" }} />
 			</template>
 		</>
@@ -227,7 +228,7 @@ const nombreDe = (type: string) =>
 	Object.keys(CATALOGUE).filter((cle) => seProposeA(cle, type)).length;
 /** La première page : les modèles de la fête choisie. public/js/editeur.js y met la photo du client. */
 const ChoixPage = ({ e }: { e: Evenement }) => {
-	const { langue } = lireStyle(e),
+	const { langue, grandTitre } = lireStyle(e),
 		titres = INTITULES[e.type];
 	return (
 		<fieldset class="choix-page" data-titres={TITRES}>
@@ -298,6 +299,14 @@ const ChoixPage = ({ e }: { e: Evenement }) => {
 					</label>
 				))}
 			</div>
+			<Champ
+				nom="grand_titre"
+				label="Ou votre propre grand titre"
+				value={grandTitre}
+				maxlength={MAX_GRAND_TITRE}
+				placeholder="Le grand jour, Merci Seigneur, On fête ça !"
+				aide="Facultatif. Il prend la place du grand titre du modèle."
+			/>
 		</fieldset>
 	);
 };
@@ -339,13 +348,6 @@ const DejaUnCarton = ({ e, d }: { e: Evenement; d: Semblable & { ouvrir: boolean
 			</a>
 		</p>
 	</div>
-);
-
-/** Un carton commencé sans compte attend encore dans ce navigateur (public/js/reprise.js). */
-export const CartonEnAttente = () => (
-	<p class="message" id="carton-en-attente" hidden>
-		Un carton commencé sur cet appareil vous attend. <a href={FINIR}>Le terminer</a>
-	</p>
 );
 
 export function Editeur({
@@ -403,7 +405,12 @@ export function Editeur({
 		<Page
 			titre={modifier ? "Modifier le carton" : "Nouveau carton"}
 			scripts={["editeur", ...(neuf && !visiteur ? ["reprise"] : [])]}
-			tete={<link rel="stylesheet" href="/ouvertures.css" />}
+			tete={
+				<>
+					<link rel="stylesheet" href="/ouvertures.css" />
+					<link rel="stylesheet" href="/atelier.css" />
+				</>
+			}
 		>
 			<div class="editeur">
 				<form
@@ -438,6 +445,12 @@ export function Editeur({
 							<button type="button" class="lien">
 								Repartir de zéro
 							</button>
+						</p>
+					)}
+					{visiteur && (
+						<p class="message" id="carton-autre" hidden>
+							Un autre carton commencé sur cet appareil vous attend.{" "}
+							<a href={REPRENDRE}>Le reprendre</a>. Si vous continuez ici, celui-ci le remplacera.
 						</p>
 					)}
 					{neuf && !visiteur && <CartonEnAttente />}
@@ -514,6 +527,7 @@ export function Editeur({
 							<PhotoGardee e={e} />
 						</>
 					)}
+					<TextesPage />
 					{album && (
 						<ChoixGalerie
 							album={album}
@@ -627,6 +641,8 @@ export function Editeur({
 						)}
 					</fieldset>
 
+					<ChoixPolices s={style} />
+
 					<fieldset>
 						<legend>L'ouverture</legend>
 						<p>
@@ -718,6 +734,8 @@ export function Editeur({
 						</div>
 					</fieldset>
 
+					<Temoins s={style} montre={ton(e) === "hommage"} erreur={erreurs["temoignages"]} />
+
 					{!modifier && <input type="hidden" name="nombre" value={nombre ?? ""} />}
 
 					<fieldset class="grille">
@@ -782,6 +800,7 @@ export function Editeur({
 					</button>
 				</FenetrePhoto>
 			)}
+			<Atelier />
 			<dialog id="essai" aria-label="Essai de l'ouverture">
 				<form method="dialog">
 					<button class="bouton second petit">Fermer</button>

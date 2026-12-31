@@ -2,21 +2,25 @@
  * La première page d'un carton : la photo du client en grand, et seulement l'essentiel (le nom, l'âge, une phrase, la date).
  * Le grand titre passe derrière la personne, grâce à la silhouette de sa photo. Tout le reste se lit plus bas sur la page.
  */
+import { useContext } from "hono/jsx";
 import type { Child } from "hono/jsx";
 import { CAPITALES } from "../affiches/chasses.ts";
 import { donnees } from "../affiches/donnees.ts";
 import type { Donnees } from "../affiches/donnees.ts";
-import { H, L, Ligne, Marque } from "../affiches/pieces.tsx";
+import { H, L, Ligne as LigneNue, Marque } from "../affiches/pieces.tsx";
+import { ContexteRetouches, retoucher } from "../affiches/retouches.ts";
+import type { Retouches } from "../affiches/retouches.ts";
 import { ajuster, couper, mesure } from "../affiches/texte.ts";
 import type { Police } from "../affiches/texte.ts";
 import { BLANC, clarte, contraste, melanger, NOIR } from "../couleur.ts";
 import { titreComplet } from "../modele.ts";
+import { estLiee } from "../polices.ts";
 import type { Evenement } from "../modele.ts";
 import { allure, ecritureDe, lireStyle } from "../style.ts";
 import { poser } from "./cadrage.ts";
 import type { Cadrage, Pose } from "./cadrage.ts";
 import { CATALOGUE } from "./modeles/catalogue.ts";
-import { CLAIRS, DESSINS } from "./modeles/index.tsx";
+import { CLAIRS, DESSINS, SIGNATURES } from "./modeles/index.tsx";
 import { motsDe } from "./modeles/mots.ts";
 import type { Portrait } from "./modeles/moteur.tsx";
 
@@ -41,6 +45,28 @@ interface Page {
 	derriere: string;
 	/** Distingue les dessins d'une même page web. */
 	id: string;
+}
+
+/** Une ligne, avec ce que le client y a changé. */
+function Ligne({
+	children,
+	info,
+	...s
+}: Omit<Parameters<typeof LigneNue>[0], "children"> & { children: string; info?: string }) {
+	const r = retoucher(useContext(ContexteRetouches), children, s.p, info);
+	if (!r) {
+		return null;
+	}
+	const change = r.p !== s.p || r.t !== children,
+		corps = s.c * r.k,
+		tient = change ? Math.min(1, 980 / Math.max(1, mesure(r.t, r.p, corps))) : 1;
+	return (
+		<g {...r.attributs}>
+			<LigneNue {...s} p={r.p} c={corps * tient} e={r.p === s.p ? (s.e ?? 0) : 0}>
+				{r.t}
+			</LigneNue>
+		</g>
+	);
 }
 
 const arrondi = (n: number) => Math.round(n * 10) / 10;
@@ -416,9 +442,9 @@ function Nom({ page }: { page: Page }) {
 			{ageIci && (
 				<g>
 					<clipPath id={`${id}a`}>
-						<Ligne x={arrondi(cx)} y={arrondi(pied)} p={p} c={arrondi(chiffre)} f="#000">
+						<LigneNue x={arrondi(cx)} y={arrondi(pied)} p={p} c={arrondi(chiffre)} f="#000">
 							{d.age}
-						</Ligne>
+						</LigneNue>
 					</clipPath>
 					<g clip-path={`url(#${id}a)`}>
 						<rect
@@ -507,7 +533,7 @@ function Age({ page, plus }: { page: Page; plus?: boolean }) {
 			<Fond page={page} pose={pose}>
 				<Derriere page={page}>
 					{glyphes.map((g) => (
-						<Ligne x={arrondi(g.x)} y={arrondi(pied)} p={p} c={arrondi(g.c)} f={teinte}>
+						<Ligne info="age" x={arrondi(g.x)} y={arrondi(pied)} p={p} c={arrondi(g.c)} f={teinte}>
 							{g.t}
 						</Ligne>
 					))}
@@ -647,9 +673,9 @@ const initiales = (noms: Array<string>) =>
 		(/\p{L}|\d/u.exec(t)?.[0] ?? "").toUpperCase(),
 	);
 /** Le grand titre d'un modèle d'aujourd'hui, sans photo pour le dessiner. Un événement nommé par le client a déjà le sien. */
-const enUneLigne = (d: Donnees, langue: string) => {
-	const { a, the, b } = motsDe(d, langue);
-	return d.type === "autre" ? "" : [a, the, b].filter(Boolean).join(" ");
+const enUneLigne = (d: Donnees, langue: string, sien: string) => {
+	const { a, the, b } = motsDe(d, langue, sien);
+	return d.type === "autre" && !sien ? "" : [a, the, b].filter(Boolean).join(" ");
 };
 /** Sans photo : une arche porte l'âge ou les initiales, et le nom vient dessous. */
 function Sans({ page, titre }: { page: Page; titre: string | null }) {
@@ -793,6 +819,10 @@ const VIDE: Cadrage = {
 	b: "#808080",
 	d: [0, 0, 1],
 };
+/** Les textes que le client a retirés : il peut les remettre. */
+const Retires = () => (
+	<metadata data-retires={JSON.stringify(useContext(ContexteRetouches)?.retires ?? [])} />
+);
 let compte = 0;
 /** Deux cartons d'une même page web ne partagent pas leurs masques. */
 const suivant = () => (compte = (compte + 1) % 1_000_000);
@@ -817,8 +847,11 @@ export function Premiere({
 	cadrage,
 	seconde,
 	repere = "p",
+	edition = false,
 }: {
 	e: Evenement;
+	/** Dans le formulaire : chaque texte se touche pour se changer (public/js/retouches.js). */
+	edition?: boolean;
 	cle: string;
 	photo?: string;
 	silhouette?: string;
@@ -830,7 +863,21 @@ export function Premiere({
 }) {
 	const d = donnees(e),
 		id = `${repere}${suivant()}`,
-		Nouveau = DESSINS[cle];
+		Nouveau = DESSINS[cle],
+		s = lireStyle(e),
+		mots = motsDe(d, s.langue, s.grandTitre),
+		retouches: Retouches | null =
+			edition || Object.keys(s.polices).length || Object.keys(s.retouches).length
+				? {
+						d,
+						polices: s.polices,
+						textes: s.retouches,
+						titre: mots.titre.toLowerCase(),
+						liee: estLiee,
+						edition,
+						retires: [],
+					}
+				: null;
 	let dessin: Child;
 	if (Nouveau && photo && cadrage) {
 		const un = portrait({ photo, silhouette, cadrage }, id);
@@ -839,7 +886,7 @@ export function Premiere({
 				<Nouveau
 					s={{
 						d,
-						m: motsDe(d, lireStyle(e).langue),
+						m: mots,
 						un,
 						deux: seconde ? portrait(seconde, id) : un,
 						paire: !!seconde && !!CATALOGUE[cle].deux,
@@ -847,7 +894,7 @@ export function Premiere({
 						decor: `/modeles/${cle}`,
 					}}
 				/>
-				<Marque x={L / 2} y={1890} h={30} sombre={CLAIRS.has(cle)} />
+				<Marque {...(SIGNATURES[cle] ?? { x: L / 2, y: 1890, h: 30, sombre: CLAIRS.has(cle) })} />
 			</>
 		);
 	} else {
@@ -873,7 +920,7 @@ export function Premiere({
 			dessin = (
 				<Sans
 					page={page}
-					titre={Object.hasOwn(DESSINS, cle) ? enUneLigne(d, lireStyle(e).langue) : null}
+					titre={Object.hasOwn(DESSINS, cle) ? enUneLigne(d, s.langue, s.grandTitre) : null}
 				/>
 			);
 		}
@@ -885,7 +932,10 @@ export function Premiere({
 			role="img"
 			aria-label={`${titreComplet(e)}, ${d.date}, ${d.heure}, ${d.lieu}`}
 		>
-			{dessin}
+			<ContexteRetouches.Provider value={retouches}>
+				{dessin}
+				{edition && <Retires />}
+			</ContexteRetouches.Provider>
 		</svg>
 	);
 }

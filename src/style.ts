@@ -4,9 +4,11 @@
  */
 import type { Police } from "./affiches/texte.ts";
 import { BLANC, clarte, contraste, lisible, melanger, NOIR } from "./couleur.ts";
+import type { Textes } from "./affiches/retouches.ts";
 import { corpsDe, ECRITURES, habitDe } from "./ecritures.ts";
 import { sobre } from "./modele.ts";
 import type { Evenement } from "./modele.ts";
+import { estPolice, INFORMATIONS } from "./polices.ts";
 import { cleAffiche, clePremiere, lireDecor, lireModele, PREMIERES } from "./themes.ts";
 import type { Allure, Theme, Variante } from "./themes.ts";
 
@@ -110,6 +112,8 @@ export const RUBRIQUES: Record<string, { nom: string; titre?: string; fixe?: boo
 	date: { nom: "Date et heure" },
 	compte: { nom: "Compte à rebours" },
 	mot: { nom: "Mot aux invités" },
+	// Pour un hommage seulement : ce que disent les proches, avec leur nom et leur lien.
+	temoignages: { nom: "Témoignages", titre: "Témoignages" },
 	programme: { nom: "Programme", titre: "Programme" },
 	theme: { nom: "Thème vestimentaire", titre: "Thème" },
 	rendezvous: { nom: "Lieu et plan", titre: "Le lieu" },
@@ -127,7 +131,21 @@ export const titreRubrique = (e: Evenement, k: string) =>
 const CLES = Object.keys(RUBRIQUES);
 export const LIBRES = CLES.filter((k) => k.startsWith("libre"));
 export const MAX_TITRE_RUBRIQUE = 40,
-	MAX_TEXTE_RUBRIQUE = 800;
+	MAX_TEXTE_RUBRIQUE = 800,
+	MAX_GRAND_TITRE = 40,
+	MAX_TEMOIGNAGES = 8,
+	/** Longueurs d'un témoignage. */
+	TEMOIN = { nom: 60, lien: 40, texte: 700 } as const,
+	/** Un texte réécrit sur la première page. */
+	MAX_RETOUCHE = 90;
+const MAX_RETOUCHES = 40;
+
+/** Ce que dit un proche, signé de son nom et de son lien avec la personne honorée. */
+export interface Temoignage {
+	nom: string;
+	lien: string;
+	texte: string;
+}
 
 export interface Style {
 	palette: string;
@@ -147,6 +165,13 @@ export interface Style {
 	caches: Array<string>;
 	titres: Record<string, string>;
 	textes: Record<string, string>;
+	/** La police choisie pour chaque information (src/polices.ts). */
+	polices: Record<string, Police>;
+	/** Textes de la première page réécrits ou retirés (src/affiches/retouches.ts). */
+	retouches: Textes;
+	/** Le grand titre écrit par le client, à la place de celui du modèle. */
+	grandTitre: string;
+	temoignages: Array<Temoignage>;
 }
 export const ORIGINE: Style = {
 	palette: "",
@@ -163,6 +188,10 @@ export const ORIGINE: Style = {
 	caches: [],
 	titres: {},
 	textes: {},
+	polices: {},
+	retouches: {},
+	grandTitre: "",
+	temoignages: [],
 };
 
 const TEINTE = /^#[\da-f]{6}$/;
@@ -179,6 +208,38 @@ const autre = (x: unknown, liste: object) => {
 };
 const ligne = (x: unknown, max: number) =>
 	typeof x === "string" ? x.replaceAll("\r\n", "\n").trim().slice(0, max) : "";
+
+/** Une seule ligne, sans caractère invisible. */
+const simple = (x: unknown, max: number) =>
+	ligne(x, 1000)
+		.replaceAll(/[\s\p{Cc}]+/gu, " ")
+		.trim()
+		.slice(0, max);
+function lireRetouches(x: unknown): Textes {
+	const garde: Array<[string, readonly [string, string]]> = [];
+	for (const [signe, v] of Object.entries(objet(x)).slice(0, MAX_RETOUCHES)) {
+		if (Array.isArray(v) && signe && signe.length <= 200 && signe !== "__proto__") {
+			const origine = typeof v[1] === "string" ? v[1].slice(0, 200) : "",
+				texte = simple(v[0], MAX_RETOUCHE);
+			if (origine && texte !== origine) {
+				garde.push([signe, [texte, origine]]);
+			}
+		}
+	}
+	return Object.fromEntries(garde);
+}
+const lireTemoignages = (x: unknown): Array<Temoignage> =>
+	(Array.isArray(x) ? x : [])
+		.map((t) => {
+			const o = objet(t);
+			return {
+				nom: simple(o["nom"], TEMOIN.nom),
+				lien: simple(o["lien"], TEMOIN.lien),
+				texte: ligne(o["texte"], TEMOIN.texte),
+			};
+		})
+		.filter((t) => t.nom || t.texte)
+		.slice(0, MAX_TEMOIGNAGES);
 
 /** Ne garde que ce qui existe : rien d'autre que ces choix n'entre dans une page. */
 export function nettoyer(brut: unknown): Style {
@@ -227,6 +288,15 @@ export function nettoyer(brut: unknown): Style {
 		caches: CLES.filter((k) => !RUBRIQUES[k].fixe && mots(x["caches"]).includes(k)),
 		titres: Object.fromEntries(reecrits),
 		textes: Object.fromEntries(ecrits),
+		polices: Object.fromEntries(
+			Object.keys(INFORMATIONS).flatMap((k) => {
+				const p = objet(x["polices"])[k];
+				return estPolice(p) ? [[k, p]] : [];
+			}),
+		),
+		retouches: lireRetouches(x["retouches"]),
+		grandTitre: simple(x["grandTitre"], MAX_GRAND_TITRE),
+		temoignages: lireTemoignages(x["temoignages"]),
 	};
 }
 type AvecStyle = Pick<Evenement, "modele"> & { style?: string | undefined };
@@ -325,6 +395,14 @@ export function styleNom(e: AvecStyle & Pick<Evenement, "titre">): StyleNom | nu
 		: null;
 }
 
+/** Ce que le client a écrit, et non choisi : revenir au style du modèle ne l'efface pas. */
+export const ecrits = ({ langue, grandTitre, retouches, temoignages }: Style) => ({
+	langue,
+	grandTitre,
+	retouches,
+	temoignages,
+});
+
 /** « Couleurs : Sauge. Écriture : Plume. » : ce qui distingue ce carton de son modèle. */
 export function resumeStyle(e: { style?: string | undefined }): string {
 	const s = lireStyle(e),
@@ -332,6 +410,14 @@ export function resumeStyle(e: { style?: string | undefined }): string {
 			s.palette &&
 				`couleurs ${s.palette === "libre" ? "libres" : `« ${PALETTES[s.palette].nom} »`}`,
 			s.ecriture && `écriture « ${ECRITURES[s.ecriture].nom} »`,
+			Object.keys(s.polices).length > 0 &&
+				`polices de ${Object.keys(s.polices)
+					.map((k) => `« ${INFORMATIONS[k].toLowerCase()} »`)
+					.join(", ")}`,
+			s.grandTitre && `grand titre « ${s.grandTitre} »`,
+			Object.keys(s.retouches).length > 0 && "textes de la première page",
+			s.temoignages.length > 0 &&
+				`${s.temoignages.length} témoignage${s.temoignages.length > 1 ? "s" : ""}`,
 			s.grand && "textes plus grands",
 			s.apparition && `apparition « ${APPARITIONS[s.apparition]} »`,
 			s.ambiance && AMBIANCES[s.ambiance].nom.toLowerCase(),

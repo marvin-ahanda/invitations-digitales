@@ -109,6 +109,7 @@ export function PageStyle({
 		...(e.mot ? null : { mot: "Vide pour l'instant" }),
 		...(programme(e).length ? null : { programme: "Vide pour l'instant" }),
 		...(e.tenue || couleursTheme(e).length ? null : { theme: "Vide pour l'instant" }),
+		...(s.temoignages.length ? null : { temoignages: "Vide pour l'instant" }),
 		...(e.contact ? null : { contact: "Vide pour l'instant" }),
 		...(sobre ? { compte: "Jamais montré pour un hommage" } : null),
 		...(photos && e.galerie_active && galerie
@@ -251,55 +252,57 @@ export function PageStyle({
 							/>
 							<p>Changez leur ordre avec les flèches. Décochez celles que vous ne voulez pas.</p>
 							<ul class="liste-rubriques">
-								{s.ordre.map((k) => {
-									const r = RUBRIQUES[k],
-										libre = LIBRES.includes(k);
-									return (
-										<li
-											data-cle={k}
-											data-vide={k in vides ? "" : undefined}
-											hidden={libre && !libres.includes(k)}
-										>
-											<input type="hidden" name="ordre[]" value={k} />
-											<input
-												type="checkbox"
-												name="visible[]"
-												value={k}
-												aria-label={`Montrer : ${r.nom}`}
-												checked={!s.caches.includes(k)}
-												disabled={!!r.fixe}
-											/>
-											<div>
-												<b>{r.nom}</b>
-												{vides[k] && <small>{vides[k]}</small>}
-												{(r.titre || libre) && (
-													<input
-														name={`titre_${k}`}
-														value={s.titres[k] ?? r.titre ?? ""}
-														maxlength={MAX_TITRE_RUBRIQUE}
-														aria-label={`Titre de la rubrique ${r.nom}`}
-														placeholder={libre ? "Liste de mariage, hébergement…" : r.titre}
-													/>
-												)}
-												{libre && (
-													<textarea
-														name={`texte_${k}`}
-														rows={3}
-														maxlength={MAX_TEXTE_RUBRIQUE}
-														aria-label="Texte de la rubrique"
-														placeholder="Ce que vos invités doivent savoir"
-													>
-														{s.textes[k] ?? ""}
-													</textarea>
-												)}
-											</div>
-											<div class="fleches">
-												<Deplacer sens="haut" nom={r.nom} />
-												<Deplacer sens="bas" nom={r.nom} />
-											</div>
-										</li>
-									);
-								})}
+								{s.ordre
+									.filter((k) => k !== "temoignages" || ton(e) === "hommage")
+									.map((k) => {
+										const r = RUBRIQUES[k],
+											libre = LIBRES.includes(k);
+										return (
+											<li
+												data-cle={k}
+												data-vide={k in vides ? "" : undefined}
+												hidden={libre && !libres.includes(k)}
+											>
+												<input type="hidden" name="ordre[]" value={k} />
+												<input
+													type="checkbox"
+													name="visible[]"
+													value={k}
+													aria-label={`Montrer : ${r.nom}`}
+													checked={!s.caches.includes(k)}
+													disabled={!!r.fixe}
+												/>
+												<div>
+													<b>{r.nom}</b>
+													{vides[k] && <small>{vides[k]}</small>}
+													{(r.titre || libre) && (
+														<input
+															name={`titre_${k}`}
+															value={s.titres[k] ?? r.titre ?? ""}
+															maxlength={MAX_TITRE_RUBRIQUE}
+															aria-label={`Titre de la rubrique ${r.nom}`}
+															placeholder={libre ? "Liste de mariage, hébergement…" : r.titre}
+														/>
+													)}
+													{libre && (
+														<textarea
+															name={`texte_${k}`}
+															rows={3}
+															maxlength={MAX_TEXTE_RUBRIQUE}
+															aria-label="Texte de la rubrique"
+															placeholder="Ce que vos invités doivent savoir"
+														>
+															{s.textes[k] ?? ""}
+														</textarea>
+													)}
+												</div>
+												<div class="fleches">
+													<Deplacer sens="haut" nom={r.nom} />
+													<Deplacer sens="bas" nom={r.nom} />
+												</div>
+											</li>
+										);
+									})}
 							</ul>
 							<div class="actions">
 								<button

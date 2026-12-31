@@ -1,18 +1,21 @@
 /** Les modèles « Save the date » : mariages, dots, fiançailles. */
 import type { Donnees } from "../../affiches/donnees.ts";
-import { Cercle, Coeur, COEUR, Courbe, H, L } from "../../affiches/pieces.tsx";
-import type { Lettrage } from "../../affiches/pieces.tsx";
+import { Coeur, COEUR, H, L } from "../../affiches/pieces.tsx";
+import type { Lettrage as Lettres } from "../../affiches/pieces.tsx";
 import { mesure } from "../../affiches/texte.ts";
 import type { Police } from "../../affiches/texte.ts";
 import {
 	arrondi,
 	Cadre,
+	Cercle,
+	Courbe,
 	chiffres,
 	contour,
 	corpsPour,
 	Decor,
 	Degrade,
 	deuxNoms,
+	exempleDe,
 	Fonte,
 	Gris,
 	jourMois,
@@ -22,9 +25,14 @@ import {
 	Paragraphe,
 	PLEIN,
 	Qui,
+	Support,
+	Tenant,
 	Texte,
+	useRetouche,
 	Voile,
 } from "./moteur.tsx";
+import { SAVE_THE_DATE } from "./lettrages.ts";
+import { partager } from "./mots.ts";
 import type { Modele, Scene } from "./moteur.tsx";
 
 /** Deux noms, et le signe qui les relie quand ce sont deux personnes. */
@@ -73,7 +81,7 @@ function Trio({
 		</>
 	);
 }
-type Mot = Lettrage & {
+type Mot = Lettres & {
 	x: number;
 	y: number;
 	l?: number;
@@ -100,21 +108,32 @@ function Lettrines({
 	q: Police;
 	f: string;
 }) {
-	const bouts = liste.flatMap((t, n) =>
-		t === "&"
-			? [{ t, p, k: 1.05, apres: 0.16 }]
-			: [
-					{ t: t.charAt(0).toUpperCase(), p, k: 1.5, apres: -0.06 },
-					{ t: maj(t.slice(1)), p: q, k: 1, apres: n < liste.length - 1 ? 0.16 : 0 },
-				],
-	);
+	const sien = useRetouche(liste.join(" "), q, "nom"),
+		bouts = liste.flatMap((t, n) =>
+			t === "&"
+				? [{ t, p, k: 1.05, apres: 0.16 }]
+				: [
+						{ t: t.charAt(0).toUpperCase(), p, k: 1.5, apres: -0.06 },
+						{ t: maj(t.slice(1)), p: q, k: 1, apres: n < liste.length - 1 ? 0.16 : 0 },
+					],
+		);
 	const large = (b: (typeof bouts)[number]) => mesure(b.t, b.p, b.k) + b.apres,
 		total = bouts.reduce((n, b) => n + large(b), 0),
 		corps = Math.min(c, l / total);
 	const debut = (n: number) =>
 		L / 2 + corps * (bouts.slice(0, n).reduce((x, b) => x + large(b), 0) - total / 2);
-	return (
-		<>
+	if (!sien) {
+		return null;
+	}
+	return sien.p !== q || sien.t !== liste.join(" ") ? (
+		// Une autre police, ou un autre texte : le nom s'écrit d'une seule façon.
+		<Tenant r={sien}>
+			<Texte x={L / 2} y={y} p={sien.p} c={c * 1.25} f={f} l={l}>
+				{sien.t}
+			</Texte>
+		</Tenant>
+	) : (
+		<Tenant r={sien}>
 			{bouts.map((b, n) => (
 				<Texte
 					x={arrondi(debut(n))}
@@ -128,7 +147,7 @@ function Lettrines({
 					{b.t}
 				</Texte>
 			))}
-		</>
+		</Tenant>
 	);
 }
 
@@ -203,16 +222,17 @@ const GrandsChiffres: Modele = ({ s }) => {
 				<stop offset="1" stop-color="#f59a1c" stop-opacity="0" />
 			</radialGradient>
 			<rect {...PLEIN} fill="#ffffff" />
-			<text
-				font-family="playfair-display"
-				font-size={corpsPour(jour, "playfair-display", 1180, 1240)}
+			<Texte
 				x={540}
 				y={1230}
-				text-anchor="middle"
-				fill={`url(#${id}n)`}
+				p="playfair-display"
+				c={corpsPour(jour, "playfair-display", 1180, 1240)}
+				f={`url(#${id}n)`}
+				l={1300}
+				info="date"
 			>
 				{jour}
-			</text>
+			</Texte>
 			<Trio
 				s={s}
 				casse={maj}
@@ -238,7 +258,9 @@ const GrandsChiffres: Modele = ({ s }) => {
 				l={210}
 				h={193}
 			/>
-			<rect x={320} y={1640} width={440} height={124} fill="#000000" />
+			<Support t={[chiffres(d, ":")]}>
+				<rect x={320} y={1640} width={440} height={124} fill="#000000" />
+			</Support>
 			<Texte x={540} y={1724} p="marcellus" c={74} f="#ffffff" e={3}>
 				{chiffres(d, ":")}
 			</Texte>
@@ -326,7 +348,9 @@ const Stores: Modele = ({ s }) => {
 			<Texte x={540} y={1486} p="montserrat-500" c={42} f="#ffe9c4" e={6} l={560}>
 				{maj(d.fete)}
 			</Texte>
-			<path d="M96 1471h130M854 1471h130" stroke="#d9a14b" stroke-width="3" />
+			<Support t={[maj(date(d))]}>
+				<path d="M96 1471h130M854 1471h130" stroke="#d9a14b" stroke-width="3" />
+			</Support>
 			<Texte x={540} y={1600} p="montserrat-700" c={58} f="#ffe9c4" l={900}>
 				{maj(date(d))}
 			</Texte>
@@ -364,7 +388,9 @@ const CoeurVert: Modele = ({ s }) => {
 			<Coeur x={540} y={1282} t={210} fill={vert} />
 			<Coeur x={170} y={340} t={100} fill={vert} />
 			<Coeur x={905} y={470} t={62} fill={vert} />
-			<path d="M330 -7h420v66a34 34 0 0 1-34 34H364a34 34 0 0 1-34-34z" fill={vert} />
+			<Support t={[[s.m.a, s.m.the, s.m.b].filter(Boolean).join(" ")]}>
+				<path d="M330 -7h420v66a34 34 0 0 1-34 34H364a34 34 0 0 1-34-34z" fill={vert} />
+			</Support>
 			<Texte x={540} y={66} p="bebas-neue" c={60} f="#ffffff" l={370}>
 				{[s.m.a, s.m.the, s.m.b].filter(Boolean).join(" ")}
 			</Texte>
@@ -377,7 +403,9 @@ const CoeurVert: Modele = ({ s }) => {
 			<Texte x={540} y={1622} p="michroma" c={78} f="#5e7212" l={880}>
 				{b}
 			</Texte>
-			<rect x="-4" y="1668" width={L + 8} height="82" fill={vert} />
+			<Support t={[maj(`${d.date} | ${d.heure}`)]}>
+				<rect x="-4" y="1668" width={L + 8} height="82" fill={vert} />
+			</Support>
 			<Texte x={540} y={1724} p="montserrat-700" c={42} f="#ffffff" l={1000}>
 				{maj(`${d.date} | ${d.heure}`)}
 			</Texte>
@@ -462,55 +490,85 @@ const Arche: Modele = ({ s }) => {
 	);
 };
 
-/** Un cadre de bois doré, vu de face. */
-const CadreOr = ({ id, ...c }: Parameters<typeof Cadre>[0] & { id: string }) => (
-	<>
-		<rect
-			x={c.x - 26}
-			y={c.y - 26}
-			width={c.l + 52}
-			height={c.h + 52}
-			fill={`url(#${id})`}
-			stroke="#b87a0c"
-			stroke-width="2"
-		/>
-		<Cadre {...c} bord="#a86c08" epais={5} />
-	</>
-);
+/** Les photos des trois cadres : milieu, largeur, hauteur, inclinaison. */
+const TROIS_CADRES = [
+	{ x: 933, y: 411, l: 160, h: 200, de: -7, deux: true },
+	{ x: 177, y: 467, l: 74, h: 98, de: 15, deux: false },
+	{ x: 188, y: 989, l: 228, h: 300, de: -7, deux: true },
+];
 const CadresOr: Modele = ({ s }) => {
-	const { d, id } = s,
-		or = `url(#${id}o)`;
+	const { d, id, m } = s,
+		titre = useRetouche(m.titre, "damion", "titre"),
+		// Le lettrage dit « Save The Date ». Un autre titre, ou une autre police, s'écrit sur deux lignes.
+		lettrage = titre?.t.toLowerCase() === "save the date" && titre.p === "damion",
+		[haut, bas] = titre ? partager(titre.t, 2) : [];
 	return (
 		<>
-			<Degrade id={`${id}o`} c={["#ffdf5e", "#e0980f", "#ffd84a", "#c9850b"]} sens="biais" />
-			<Degrade id={`${id}t`} c={["#ffc21f", "#ef8a0c"]} />
-			<Decor s={s} />
-			<Ombre id={`${id}s`} x={6} y={16} r={14} c="#5b3b00" o={0.4} />
-			<g filter={`url(#${id}s)`} transform="rotate(4 910 420)">
-				<CadreOr id={`${id}o`} p={s.deux} x={810} y={310} l={190} h={230} />
-			</g>
-			<g filter={`url(#${id}s)`} transform="rotate(-5 190 1150)">
-				<CadreOr id={`${id}o`} p={s.deux} x={24} y={960} l={300} h={360} serre={1.15} />
-			</g>
-			<g transform="rotate(7 120 500)" opacity=".85">
-				<CadreOr id={`${id}o`} p={s.un} x={78} y={446} l={84} h={104} />
-			</g>
-			<Trio
-				s={s}
-				suite
-				a={{ x: 480, y: 260, p: "damion", c: 180, l: 560, f: `url(#${id}t)` }}
-				b={{ x: 500, y: 430, p: "damion", c: 250, l: 620, f: `url(#${id}t)` }}
+			<Degrade
+				id={`${id}t`}
+				unite={[130, 400]}
+				c={[
+					["#fbd512", 0],
+					["#fbbe08", 0.45],
+					["#f69a14", 1],
+				]}
 			/>
-			<Coeur x={250} y={400} t={50} fill={or} transform-origin="center" />
-			<Qui p={s.un} x={560} haut={520} bas={1760} tete={[250, 380]} large={860} />
-			<Voile id={`${id}v`} c="#fffaf0" y={1240} fin={1640} o={0.98} />
-			<Texte x={540} y={1640} p="damion" c={190} f={`url(#${id}t)`} l={980}>
+			<Degrade id={`${id}n`} c={["#f0a50c", "#d97f06"]} />
+			<Ombre id={`${id}s`} x={2} y={5} r={5} c="#8a6a2c" o={0.22} />
+			{exempleDe(s) === "larissa-et-cedric" ? (
+				<image href={`${s.decor}-exemple.webp`} {...PLEIN} />
+			) : (
+				<>
+					<Decor s={s} />
+					{TROIS_CADRES.map((c) => (
+						<g transform={`rotate(${c.de} ${c.x} ${c.y})`}>
+							<Cadre
+								p={c.deux ? s.deux : s.un}
+								x={c.x - c.l / 2}
+								y={c.y - c.h / 2}
+								l={c.l}
+								h={c.h}
+								serre={1.1}
+							/>
+						</g>
+					))}
+					<Decor s={s} avant />
+					<Fonte id={`${id}m`} y={1200} fin={1352} />
+					<g mask={`url(#${id}m)`}>
+						<Qui p={s.un} x={560} haut={434} bas={1356} tete={[215, 380]} large={860} />
+					</g>
+				</>
+			)}
+			{titre && (
+				<Tenant r={titre}>
+					<g filter={`url(#${id}s)`}>
+						{lettrage ? (
+							<path d={SAVE_THE_DATE} fill={`url(#${id}t)`} />
+						) : (
+							[haut, bas].map((t, n) => (
+								<Texte
+									x={520}
+									y={bas ? [232, 384][n] : 320}
+									p={titre.p}
+									c={bas ? [150, 190][n] : 220}
+									f={`url(#${id}t)`}
+									l={560}
+								>
+									{t ?? ""}
+								</Texte>
+							))
+						)}
+					</g>
+				</Tenant>
+			)}
+			<Texte x={540} y={1530} p="damion" c={170} f={`url(#${id}n)`} l={960}>
 				{paire(d)}
 			</Texte>
-			<Texte x={540} y={1728} p="montserrat-700" c={46} f="#7a4a06" e={5} l={940}>
-				{maj(date(d))}
+			<Texte x={540} y={1652} p="montserrat-600" c={42} f="#6b4408" e={6} l={920}>
+				{maj(d.date)}
 			</Texte>
-			<Texte x={540} y={1798} p="montserrat-500" c={36} f="#7a4a06" l={940}>
+			<path d="M440 1690H640" stroke="#f0a50c" stroke-width="3" />
+			<Texte x={540} y={1754} p="montserrat-500" c={38} f="#6b4408" l={920}>
 				{[d.heure, d.lieu].filter(Boolean).join(" · ")}
 			</Texte>
 		</>
@@ -638,7 +696,9 @@ const Escaliers: Modele = ({ s }) => {
 					{paire(d)}
 				</Texte>
 			)}
-			<path d="M180 1580h720M180 1680h720" stroke="#6b5a35" stroke-width="2" />
+			<Support t={[maj(date(d))]}>
+				<path d="M180 1580h720M180 1680h720" stroke="#6b5a35" stroke-width="2" />
+			</Support>
 			<Texte x={540} y={1648} p="montserrat-500" c={50} f="#151515" l={700}>
 				{maj(date(d))}
 			</Texte>
@@ -880,7 +940,9 @@ const Vignettes: Modele = ({ s }) => {
 					</Texte>
 				</>
 			)}
-			<path d="M120 1672h840M120 1770h840" stroke="#ffffff" stroke-width="2" opacity=".5" />
+			<Support t={[d.date, [d.heure, d.lieu].filter(Boolean).join(" · ")]}>
+				<path d="M120 1672h840M120 1770h840" stroke="#ffffff" stroke-width="2" opacity=".5" />
+			</Support>
 			<Texte x={540} y={1738} p="montserrat-700" c={48} f="#ffffff" l={840}>
 				{d.date}
 			</Texte>
@@ -911,7 +973,9 @@ const RosesGrises: Modele = ({ s }) => {
 				the={{ x: 440, y: 380, p, c: 130, f: "#ffffff" }}
 				b={{ x: 720, y: 430, p, c: 270, l: 560, f: "#ffffff" }}
 			/>
-			<path d="M330 478h420M330 552h420" stroke={creme} stroke-width="2" />
+			<Support t={[maj(date(d))]}>
+				<path d="M330 478h420M330 552h420" stroke={creme} stroke-width="2" />
+			</Support>
 			<Texte x={540} y={530} p="montserrat-600" c={42} f={creme} l={400}>
 				{maj(date(d))}
 			</Texte>
@@ -1074,7 +1138,7 @@ const Foret: Modele = ({ s }) => {
 };
 
 const Tuile = ({ x, y, t }: { x: number; y: number; t: Array<string> }) => (
-	<>
+	<Support t={t}>
 		<rect x={x} y={y} width="134" height="118" rx="28" fill="#c9c7c7" opacity=".94" />
 		{t.map((u, n) => (
 			<Texte
@@ -1083,11 +1147,12 @@ const Tuile = ({ x, y, t }: { x: number; y: number; t: Array<string> }) => (
 				p="archivo-black"
 				c={t.length > 1 ? 50 : 66}
 				f="#141414"
+				info="date"
 			>
 				{u}
 			</Texte>
 		))}
-	</>
+	</Support>
 );
 const Coeurs3d: Modele = ({ s }) => {
 	const { d, id } = s,
@@ -1144,7 +1209,9 @@ const Coeurs3d: Modele = ({ s }) => {
 			<Qui p={s.un} x={540} haut={690} bas={1740} tete={[240, 370]} large={980} />
 			<Objet n="coeur-3d" x={900} y={1010} l={130} h={135} tourne={14} />
 			<Voile id={`${id}v`} c="#101012" y={1240} fin={1660} o={0.95} />
-			<circle cx="540" cy="1330" r="112" fill="#d3101a" stroke="#ffffff" stroke-width="8" />
+			<Support t={[et ? `${maj(a)} &` : maj(paire(d)), et ? maj(b) : ""]}>
+				<circle cx="540" cy="1330" r="112" fill="#d3101a" stroke="#ffffff" stroke-width="8" />
+			</Support>
 			<Texte x={540} y={et ? 1318 : 1342} p="montserrat-800" c={46} f="#ffffff" l={190}>
 				{et ? `${maj(a)} &` : maj(paire(d))}
 			</Texte>
@@ -1212,17 +1279,19 @@ const Agenda = ({
 	q: Police;
 }) => (
 	<>
-		<rect
-			x="250"
-			y={y - 46}
-			width="580"
-			height="92"
-			rx="46"
-			fill="none"
-			stroke={c}
-			stroke-width="4"
-		/>
-		<rect x="452" y={y - 86} width="176" height="172" rx="34" fill={fond} />
+		<Support t={[maj(d.mois), d.jour, d.annee, maj(d.jourSemaine)]}>
+			<rect
+				x="250"
+				y={y - 46}
+				width="580"
+				height="92"
+				rx="46"
+				fill="none"
+				stroke={c}
+				stroke-width="4"
+			/>
+			<rect x="452" y={y - 86} width="176" height="172" rx="34" fill={fond} />
+		</Support>
 		<Texte x={540} y={y - 32} p={q} c={46} f="#ffffff" l={150}>
 			{maj(d.mois)}
 		</Texte>

@@ -35,7 +35,7 @@ const MOTS = {
 const SEULS = {
 	mariage: [
 		["couple", "Naomi & Patrick"],
-		["", "Clarisse & Boris"],
+		["clarisse-et-boris", "Clarisse & Boris"],
 	],
 	anniversaire: [
 		["", "Vanessa"],
@@ -46,10 +46,12 @@ const SEULS = {
 	hommage: [["", "Papa Emmanuel Tchoumi"]],
 };
 const PAIRES = {
-	mariage: ["", "couple-2", "Clarisse & Boris"],
+	mariage: ["clarisse-et-boris", "couple-2", "Clarisse & Boris"],
 	anniversaire: ["homme", "homme-2", "Cédric"],
 	hommage: ["", "bougie-2", "Papa Emmanuel Tchoumi"],
 };
+/** Les modèles d'un exemple de l'accueil le montrent tel quel. */
+const DES_EXEMPLES = { "cadres-or": "larissa-et-cedric", "toge-ciel": "alissa" };
 /** Des modèles pensés pour un enfant. */
 const ENFANTS = { echecs: "Ryan", turquoise: "Ryan" };
 
@@ -61,7 +63,7 @@ const equipe = await Promise.all(
 			return atelier(coin, { largeur: 540 }).then((a) => ({ ...a, coin }));
 		}),
 	),
-	[{ CATALOGUE, figurant }] = equipe,
+	[{ CATALOGUE, EXEMPLES, figurant }] = equipe,
 	voulus = process.argv.slice(2),
 	rang = {},
 	taches = [];
@@ -74,13 +76,15 @@ for (const [cle, { types, deux }] of Object.entries(CATALOGUE)) {
 			: deux
 				? [PAIRES[type][0], PAIRES[type][2]]
 				: liste[Math.max(n, 0) % liste.length],
-		x = {
-			type,
-			...MOTS[type],
-			titre,
-			modele: `photo-${cle}`,
-			...(qui ? poser(qui) : figurant(type)),
-		};
+		x = DES_EXEMPLES[cle]
+			? EXEMPLES[DES_EXEMPLES[cle]].e
+			: {
+					type,
+					...MOTS[type],
+					titre,
+					modele: `photo-${cle}`,
+					...(qui ? poser(qui) : figurant(type)),
+				};
 	if (voulus.length && !voulus.includes(cle)) {
 		continue;
 	}

@@ -2,6 +2,7 @@
 import { capaciteLisible, nombreLisible } from "../forfaits.ts";
 import type { Forfait } from "../forfaits.ts";
 import type { Evenement } from "../modele.ts";
+import { REPRENDRE } from "./choix.tsx";
 import { AvecGoogle, FINIR, Formulaire } from "./compte.tsx";
 import { invitesDe, POPULAIRE } from "./forfait.tsx";
 import { AccordLegal } from "./legal.tsx";
@@ -33,7 +34,7 @@ const Connexion = () => (
 		</div>
 		<p class="liens">
 			<a href={`/compte/connexion${SUITE}`}>J'ai déjà un compte</a>
-			<a href="/evenements/nouveau">Modifier mon invitation</a>
+			<a href={REPRENDRE}>Modifier mon invitation</a>
 		</p>
 	</>
 );
@@ -93,7 +94,7 @@ export const Decouverte = ({ e, d }: { e: Evenement; d: ADecouvrir }) => {
 					</svg>
 					Partager sur WhatsApp
 				</button>
-				<a href={client ? base : "/evenements/nouveau"}>{client ? "Gérer" : "Modifier"}</a>
+				<a href={client ? base : REPRENDRE}>{client ? "Gérer" : "Modifier"}</a>
 			</nav>
 			<dialog
 				id="arret"

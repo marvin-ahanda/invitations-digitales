@@ -17,6 +17,8 @@ import {
 import type { Evenement, Invite } from "../modele.ts";
 import { Ouverture, styleOuverture } from "../ouvertures/index.tsx";
 import type { Erreurs } from "../saisie.ts";
+import { stylePolice } from "../polices.ts";
+import type { Temoignage } from "../style.ts";
 import { AMBIANCES, LIBRES, lireStyle, titreRubrique } from "../style.ts";
 import { clePremiere, phraseDessous } from "../themes.ts";
 import { Carte, styleTheme } from "./carte.tsx";
@@ -44,13 +46,13 @@ const Ambiance = ({ cle }: { cle: string }) => (
 );
 
 /** La date en grand : le jour, son numéro, l'heure. */
-const Quand = ({ e }: { e: Evenement }) => {
+const Quand = ({ e, police }: { e: Evenement; police: (info: string) => string | undefined }) => {
 	const d = new Date(`${e.date}T12:00Z`),
 		n = d.getUTCDate();
 	return (
-		<time class="grande-date" datetime={`${e.date}T${e.heure}`}>
+		<time class="grande-date" datetime={`${e.date}T${e.heure}`} style={police("date")}>
 			<span>{JOURS[d.getUTCDay()]} </span>
-			<b>
+			<b style={police("date")}>
 				{n}
 				{n === 1 && <sup>er</sup>}
 			</b>
@@ -58,10 +60,34 @@ const Quand = ({ e }: { e: Evenement }) => {
 				{" "}
 				{MOIS[d.getUTCMonth()]} {d.getUTCFullYear()}{" "}
 			</i>
-			<span>{heureLongue(e.heure)}</span>
+			<span style={police("heure")}>{heureLongue(e.heure)}</span>
 		</time>
 	);
 };
+
+/** Ce que disent les proches, chacun signé de sa main, avec son lien. */
+const Temoignages = ({
+	liste,
+	titre,
+	police,
+}: {
+	liste: Array<Temoignage>;
+	titre: Child;
+	police: string | undefined;
+}) => (
+	<section class="temoignages" data-rubrique="temoignages">
+		{titre}
+		{liste.map((t) => (
+			<figure>
+				<blockquote style={police}>{t.texte}</blockquote>
+				<figcaption>
+					<b>{t.nom}</b>
+					{t.lien && <span>{t.lien}</span>}
+				</figcaption>
+			</figure>
+		))}
+	</section>
+);
 
 export function Carton({
 	e,
@@ -111,19 +137,27 @@ export function Carton({
 		calme = sobre(e);
 	const s = lireStyle(e),
 		visibles = s.ordre.filter((k) => !s.caches.includes(k)),
-		titre = (k: string) => s.titres[k] ?? titreRubrique(e, k);
+		police = (info: string) => stylePolice(s.polices, info),
+		titre = (k: string) => s.titres[k] ?? titreRubrique(e, k),
+		entete = (k: string) => <h2 style={police("rubriques")}>{titre(k)}</h2>;
 	const resume = `${dateLongue(e.date)}, ${heureLongue(e.heure)}. ${e.lieu}.`;
 	const rubriques: Record<string, Child> = {
 		invitation: phraseDessous(e.modele) && (e.surtitre || e.phrase) && (
 			<section class="invitation" data-rubrique="invitation">
-				{e.surtitre && <p class="qui">{e.surtitre}</p>}
-				{e.phrase && <p>{e.phrase}</p>}
-				<p class="noms">{e.titre}</p>
+				{e.surtitre && (
+					<p class="qui" style={police("qui")}>
+						{e.surtitre}
+					</p>
+				)}
+				{e.phrase && <p style={police("phrase")}>{e.phrase}</p>}
+				<p class="noms" style={police("nom")}>
+					{e.titre}
+				</p>
 			</section>
 		),
 		date: (
 			<section class="jour" data-rubrique="date">
-				<Quand e={e} />
+				<Quand e={e} police={police} />
 				{!demo && !!e.code && (
 					<div class="boutons">
 						<a href={`/i/${e.code}/agenda.ics`}>Ajouter à mon agenda</a>
@@ -148,18 +182,25 @@ export function Carton({
 			</div>
 		),
 		mot: e.mot && (
-			<p class="mot" data-rubrique="mot">
+			<p class="mot" data-rubrique="mot" style={police("mot")}>
 				{e.mot}
 			</p>
 		),
+		temoignages: hommage && s.temoignages.length > 0 && (
+			<Temoignages
+				liste={s.temoignages}
+				titre={entete("temoignages")}
+				police={police("temoignages")}
+			/>
+		),
 		programme: etapes.length > 0 && (
 			<section data-rubrique="programme">
-				<h2>{titre("programme")}</h2>
+				{entete("programme")}
 				<ol class="programme">
 					{etapes.map((x) => (
 						<li>
 							<time>{heureLongue(x.heure)}</time>
-							<p>
+							<p style={police("programme")}>
 								{x.titre}
 								{x.lieu && <small>{x.lieu}</small>}
 							</p>
@@ -170,8 +211,12 @@ export function Carton({
 		),
 		theme: (e.tenue || couleurs.length > 0) && (
 			<section class="infos" data-rubrique="theme">
-				<h2>{titre("theme")}</h2>
-				{e.tenue && <p class="fort">{e.tenue}</p>}
+				{entete("theme")}
+				{e.tenue && (
+					<p class="fort" style={police("tenue")}>
+						{e.tenue}
+					</p>
+				)}
 				{couleurs.length > 0 && (
 					<ul class="tons">
 						{couleurs.map((x) => (
@@ -191,9 +236,11 @@ export function Carton({
 		),
 		rendezvous: (
 			<section class="infos lieu" data-rubrique="rendezvous">
-				<h2>{titre("rendezvous")}</h2>
-				<p class="fort">{e.lieu}</p>
-				{e.adresse && <p>{e.adresse}</p>}
+				{entete("rendezvous")}
+				<p class="fort" style={police("lieu")}>
+					{e.lieu}
+				</p>
+				{e.adresse && <p style={police("lieu")}>{e.adresse}</p>}
 				<Plan e={e} />
 			</section>
 		),
@@ -202,8 +249,8 @@ export function Carton({
 		),
 		contact: e.contact && (
 			<section class="infos" data-rubrique="contact">
-				<h2>{titre("contact")}</h2>
-				<p>{e.contact}</p>
+				{entete("contact")}
+				<p style={police("contact")}>{e.contact}</p>
 			</section>
 		),
 		reponse: (
@@ -233,7 +280,7 @@ export function Carton({
 			nom = s.titres[k];
 		rubriques[k] = (texte || nom) && (
 			<section class="infos libre" data-rubrique={k}>
-				{nom && <h2>{nom}</h2>}
+				{nom && <h2 style={police("rubriques")}>{nom}</h2>}
 				{texte && <p>{texte}</p>}
 			</section>
 		);

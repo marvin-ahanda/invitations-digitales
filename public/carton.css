@@ -728,6 +728,41 @@ form small {
 	font-size: 16px;
 }
 
+/* Un hommage : ce que disent les proches, signé de leur main. */
+.temoignages figure {
+	margin: 0;
+	padding: 34px 4px 0;
+}
+.temoignages figure + figure {
+	margin-top: 34px;
+	border-top: 1.5px solid var(--filet);
+}
+.temoignages blockquote {
+	margin: 0;
+	white-space: pre-line;
+	font-size: 21px;
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+	text-wrap: pretty;
+}
+.temoignages figcaption {
+	display: grid;
+	justify-items: center;
+	gap: 4px;
+	margin-top: 18px;
+}
+.temoignages figcaption b {
+	font:
+		400 40px/1.15 "mr-de-haviland",
+		cursive;
+	color: var(--accent);
+	overflow-wrap: anywhere;
+}
+.temoignages figcaption span {
+	font-size: 17px;
+	opacity: 0.85;
+}
+
 /* Le livre d'or : on écrit, puis on lit les mots choisis par les hôtes. */
 .livre ul {
 	list-style: none;

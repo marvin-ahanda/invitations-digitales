@@ -12,21 +12,25 @@ import { afficher, message } from "./rendu.tsx";
 import type { Env } from "./rendu.tsx";
 import { liste, texte } from "./saisie.ts";
 import type { Formulaire } from "./saisie.ts";
-import { ecrireStyle, nettoyer, ORIGINE, RUBRIQUES } from "./style.ts";
+import { ecrireStyle, ecrits, lireStyle, nettoyer, ORIGINE, RUBRIQUES } from "./style.ts";
 import { Carton } from "./vues/carton.tsx";
 import { PageStyle } from "./vues/personnaliser.tsx";
 
 type C = Context<Env>;
 
 /** Le formulaire, ramené à ce qui existe. « origine » remet le style du modèle. */
-export function lireSaisieStyle(f: Formulaire): string {
+export function lireSaisieStyle(f: Formulaire, style: string): string {
+	const avant = lireStyle({ style });
 	if (texte(f, "origine")) {
-		return ecrireStyle(ORIGINE);
+		return ecrireStyle({ ...ORIGINE, ...ecrits(avant) });
 	}
 	const cles = Object.keys(RUBRIQUES),
-		visibles = new Set(liste(f, "visible[]"));
+		visibles = new Set(liste(f, "visible[]")),
+		montrees = new Set(liste(f, "ordre[]"));
 	return ecrireStyle(
 		nettoyer({
+			...ecrits(avant),
+			polices: avant.polices,
 			...Object.fromEntries(
 				[
 					"palette",
@@ -44,7 +48,8 @@ export function lireSaisieStyle(f: Formulaire): string {
 			grand: !!texte(f, "grand"),
 			ordre: liste(f, "ordre[]"),
 			// Sans les lignes des rubriques, le formulaire est incomplet : rien ne se cache par accident.
-			caches: f["ordre[]"] === undefined ? [] : cles.filter((k) => !visibles.has(k)),
+			caches:
+				f["ordre[]"] === undefined ? [] : cles.filter((k) => montrees.has(k) && !visibles.has(k)),
 			titres: Object.fromEntries(cles.map((k) => [k, texte(f, `titre_${k}`)])),
 			textes: Object.fromEntries(cles.map((k) => [k, texte(f, `texte_${k}`)])),
 		}),
@@ -99,7 +104,7 @@ personnaliser.post(
 			places = await lirePlaces(e.id);
 		return apercevoir(
 			c,
-			{ ...e, style: lireSaisieStyle(f) },
+			{ ...e, style: lireSaisieStyle(f, e.style) },
 			places.flatMap((id) => (id ? [`/i/${e.code}/galerie/${id}`] : [])),
 		);
 	}),
@@ -107,7 +112,7 @@ personnaliser.post(
 personnaliser.post(
 	"/",
 	avec(async (c, e) => {
-		const style = lireSaisieStyle((await c.req.parseBody()) as Formulaire),
+		const style = lireSaisieStyle((await c.req.parseBody()) as Formulaire, e.style),
 			le = Date.now();
 		// L'image que montre WhatsApp dépend de ce style : une nouvelle date la fait redessiner.
 		await env.DB.prepare("UPDATE evenements SET style = ?, modifie_le = ? WHERE id = ?")

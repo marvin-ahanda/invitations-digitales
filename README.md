@@ -213,7 +213,7 @@ Toute page de gestion lit l'événement par `lireGere` ou `monCarton` (`src/acce
 
 ## Composer sans compte
 
-« Créer mon carton » ouvre le formulaire à tout le monde.
+« Créer mon carton » demande d'abord quel événement on prépare (`src/vues/choix.tsx`), puis ouvre le formulaire réglé pour lui, à tout le monde. Un carton commencé se reprend par `/evenements/nouveau?reprendre`.
 
 1. Le visiteur compose son carton. Ses textes et ses photos restent dans son navigateur 30 jours (`public/js/brouillon.js`). Seul le détourage passe par le site, sans rien y garder : 20 photos par minute et par adresse IP, 100 par jour pour tous les visiteurs (`DETOURAGES_PAR_JOUR`, `src/portrait.ts`).
 2. « Enregistrer et voir mon invitation » montre le vrai carton (`src/decouverte.tsx`). Quand il touche l'ouverture, le serveur compte dix secondes (`DUREE`), sans rien afficher, puis la fenêtre de connexion apparaît et ne se ferme plus. Recharger la page n'en rend pas, corriger le carton si. « Partager sur WhatsApp » ouvre la fenêtre tout de suite.
@@ -278,7 +278,7 @@ Musique personnalisée, invitation vidéo et Pack Immersion : le guide est dans 
 | `src/admin-commandes.tsx`        | Administration : commandes et tarifs                              |
 | `src/modele.ts`                  | Règles métier : formules, dates, fuseaux, numéros WhatsApp        |
 | `src/saisie.ts`                  | Lecture et contrôle des formulaires et des listes importées       |
-| `src/premiere/modeles/`          | Les 59 modèles de première page : catalogue, mots et dessins      |
+| `src/premiere/modeles/`          | Les 60 modèles de première page : catalogue, mots et dessins      |
 | `src/premiere/`                  | La première page : photo, anciennes mises en page, sans photo     |
 | `src/portrait.ts`                | La photo de la première page, et la personne détachée             |
 | `src/ecritures.ts`               | Les écritures au choix                                            |
@@ -326,7 +326,10 @@ C'est un dessin SVG de 1080 × 1920, fait par le serveur : la photo, le nom et l
 - **Textes :** `src/affiches/texte.ts` mesure chaque ligne, puis la réduit pour qu'elle tienne. Les largeurs des lettres sont dans `src/affiches/chasses.ts` : une nouvelle police doit y être inscrite.
 - **Avant le paiement :** le client voit tout son carton, photo et galerie comprises. Lui seul.
 - **Modèles :** chacun a une fiche dans `src/premiere/modeles/catalogue.ts` (nom, fêtes, une ou deux photos, carré montré par WhatsApp, couleurs), un dessin dans `unions.tsx`, `fetes.tsx`, `fetes2.tsx` ou `hommages.tsx`, et ses images dans `public/modeles/`. Le formulaire ne montre que ceux de la fête choisie.
-- **Titre :** « Save the Date », « Happy Birthday »… ne se modifie pas. Le client choisit seulement l'anglais ou le français (`src/premiere/modeles/mots.ts`). « Qui invite » et la phrase d'invitation se lisent sous la première page.
+- **Titre :** « Save the Date », « Happy Birthday »… en anglais ou en français (`src/premiere/modeles/mots.ts`), ou le grand titre qu'écrit le client. « Qui invite » et la phrase d'invitation se lisent sous la première page.
+- **Textes du client :** sur la première page, il réécrit, retire ou remet chaque texte (`src/affiches/retouches.ts`). Chaque texte d'un modèle passe donc par `Texte`, `Bloc`, `Cercle`… de `moteur.tsx`, et un fond de pastille par `Support`, qui disparaît avec ses textes. L'interface est dans `src/vues/retouches.tsx` et `public/js/retouches.js`.
+- **Polices :** une par information, parmi celles de `src/polices.ts`. Pour en ajouter une : son fichier dans `public/polices/`, sa règle dans `public/carte.css`, ses largeurs dans `chasses.ts` et son nom dans `src/polices.ts`.
+- **Témoignages :** sur un hommage seulement, chacun signé d'un nom et d'un lien avec la personne honorée. Comme les textes et les polices, ils sont rangés dans la colonne `style` du carton.
 - **Anciens modèles :** les mises en page, les affiches et les décors d'avant ne se choisissent plus. Leur dessin reste dans `src/premiere/index.tsx`, `src/affiches/` et `public/decors/` pour les cartons déjà créés avec eux. Ne les supprimez pas.
 
 Pour changer la photo d'un exemple, préparez-la avec sa découpe, puis recopiez dans `src/exemples.ts` le cadrage affiché :

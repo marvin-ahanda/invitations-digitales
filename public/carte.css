@@ -1,4 +1,399 @@
 @font-face {
+	font-family: source-sans;
+	src: url(/polices/source-sans.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: ubuntu;
+	font-weight: 700;
+	src: url(/polices/ubuntu-700.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: oswald;
+	font-weight: 500;
+	src: url(/polices/oswald-500.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: poppins;
+	font-weight: 500;
+	src: url(/polices/poppins-500.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: caveat;
+	font-weight: 600;
+	src: url(/polices/caveat-600.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: dancing-script;
+	font-weight: 600;
+	src: url(/polices/dancing-script-600.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: bodoni-moda;
+	src: url(/polices/bodoni-moda.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: alfa-slab-one;
+	src: url(/polices/alfa-slab-one.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: orbitron;
+	src: url(/polices/orbitron.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: krona-one;
+	src: url(/polices/krona-one.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: ultra;
+	src: url(/polices/ultra.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: passion-one;
+	src: url(/polices/passion-one.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: bangers;
+	src: url(/polices/bangers.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: luckiest-guy;
+	src: url(/polices/luckiest-guy.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: limelight;
+	src: url(/polices/limelight.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: righteous;
+	src: url(/polices/righteous.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: monoton;
+	src: url(/polices/monoton.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: bungee;
+	src: url(/polices/bungee.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: fjalla-one;
+	src: url(/polices/fjalla-one.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: manrope;
+	src: url(/polices/manrope.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: syncopate;
+	src: url(/polices/syncopate.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: poiret-one;
+	src: url(/polices/poiret-one.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: comfortaa;
+	src: url(/polices/comfortaa.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: nunito;
+	src: url(/polices/nunito.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: dm-sans;
+	src: url(/polices/dm-sans.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: urbanist;
+	src: url(/polices/urbanist.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: tenor-sans;
+	src: url(/polices/tenor-sans.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: josefin-sans;
+	src: url(/polices/josefin-sans.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: quicksand;
+	src: url(/polices/quicksand.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: lato;
+	src: url(/polices/lato.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: raleway;
+	src: url(/polices/raleway.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: playfair-display-sc;
+	src: url(/polices/playfair-display-sc.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: cormorant-upright;
+	src: url(/polices/cormorant-upright.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: instrument-serif;
+	src: url(/polices/instrument-serif.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: libre-caslon-display;
+	src: url(/polices/libre-caslon-display.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: fraunces;
+	src: url(/polices/fraunces.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: bellefair;
+	src: url(/polices/bellefair.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: forum;
+	src: url(/polices/forum.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: prata;
+	src: url(/polices/prata.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: libre-baskerville;
+	src: url(/polices/libre-baskerville.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: lora;
+	src: url(/polices/lora.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: abril-fatface;
+	src: url(/polices/abril-fatface.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: dm-serif-display;
+	src: url(/polices/dm-serif-display.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: playball;
+	src: url(/polices/playball.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: indie-flower;
+	src: url(/polices/indie-flower.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: shadows-into-light;
+	src: url(/polices/shadows-into-light.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: nothing-you-could-do;
+	src: url(/polices/nothing-you-could-do.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: homemade-apple;
+	src: url(/polices/homemade-apple.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: grand-hotel;
+	src: url(/polices/grand-hotel.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: yellowtail;
+	src: url(/polices/yellowtail.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: lobster;
+	src: url(/polices/lobster.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: pacifico;
+	src: url(/polices/pacifico.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: courgette;
+	src: url(/polices/courgette.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: cookie;
+	src: url(/polices/cookie.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: satisfy;
+	src: url(/polices/satisfy.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: quintessential;
+	src: url(/polices/quintessential.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: fondamento;
+	src: url(/polices/fondamento.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: clicker-script;
+	src: url(/polices/clicker-script.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: lovers-quarrel;
+	src: url(/polices/lovers-quarrel.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: euphoria-script;
+	src: url(/polices/euphoria-script.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: arizonia;
+	src: url(/polices/arizonia.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: niconne;
+	src: url(/polices/niconne.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: bilbo-swash-caps;
+	src: url(/polices/bilbo-swash-caps.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: herr-von-muellerhoff;
+	src: url(/polices/herr-von-muellerhoff.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: corinthia;
+	src: url(/polices/corinthia.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: mea-culpa;
+	src: url(/polices/mea-culpa.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: birthstone;
+	src: url(/polices/birthstone.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: carattere;
+	src: url(/polices/carattere.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: ephesis;
+	src: url(/polices/ephesis.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: luxurious-script;
+	src: url(/polices/luxurious-script.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: imperial-script;
+	src: url(/polices/imperial-script.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: ballet;
+	src: url(/polices/ballet.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: monsieur-la-doulaise;
+	src: url(/polices/monsieur-la-doulaise.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: rouge-script;
+	src: url(/polices/rouge-script.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: petit-formal-script;
+	src: url(/polices/petit-formal-script.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: tangerine;
+	src: url(/polices/tangerine.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: italianno;
+	src: url(/polices/italianno.woff2);
+	font-display: swap;
+}
+@font-face {
+	font-family: parisienne;
+	src: url(/polices/parisienne.woff2);
+	font-display: swap;
+}
+@font-face {
 	font-family: elsie;
 	font-weight: 900;
 	src: url(/polices/elsie-900.woff2);

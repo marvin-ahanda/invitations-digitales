@@ -21,7 +21,7 @@ import { Equipe } from "./auxiliaires.tsx";
 import { Carte } from "./carte.tsx";
 import { PanneauCreations, StyleCreations } from "./creations.tsx";
 import { Depassement } from "./forfait.tsx";
-import { CartonEnAttente } from "./editeur.tsx";
+import { CartonEnAttente } from "./choix.tsx";
 import { DemandeWhatsapp } from "./compte.tsx";
 import type { Depasse } from "./forfait.tsx";
 import { Champ, Page } from "./page.tsx";

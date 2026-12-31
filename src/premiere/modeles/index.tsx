@@ -28,3 +28,7 @@ export const CLAIRS = new Set([
 	"pilule-rouge",
 	"ruban-or",
 ]);
+/** La signature du site, quand elle ne se met pas au milieu, en bas : milieu, ligne de base, hauteur. */
+export const SIGNATURES: Record<string, { x: number; y: number; h: number; sombre: boolean }> = {
+	"toge-ciel": { x: 872, y: 92, h: 40, sombre: true },
+};

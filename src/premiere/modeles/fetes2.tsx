@@ -1,9 +1,10 @@
 /** Les modèles d'anniversaire, seconde partie. Ils servent aussi aux autres fêtes heureuses. */
-import { Cercle, H, L } from "../../affiches/pieces.tsx";
+import { H, L } from "../../affiches/pieces.tsx";
 import {
 	appel,
 	Bloc,
 	Cadre,
+	Cercle,
 	cap,
 	chiffres,
 	contour,
@@ -26,6 +27,7 @@ import {
 	Posee,
 	Qui,
 	rendezVous,
+	Support,
 	Texte,
 	Voile,
 } from "./moteur.tsx";
@@ -83,12 +85,14 @@ const Chevrons: Modele = ({ s }) => {
 			))}
 			<Qui p={s.un} x={570} haut={300} bas={1840} tete={[290, 390]} large={980} />
 			<Voile id={`${id}v`} c="#4d2d17" y={1040} fin={1660} o={0.93} />
-			<path
-				d="M170 420H142V640H170M330 420H358V640H330"
-				fill="none"
-				stroke="#ffffff"
-				stroke-width="7"
-			/>
+			<Support t={[d.jour, maj(moisCourt(d)), d.annee]}>
+				<path
+					d="M170 420H142V640H170M330 420H358V640H330"
+					fill="none"
+					stroke="#ffffff"
+					stroke-width="7"
+				/>
+			</Support>
 			{[d.jour, maj(moisCourt(d)), d.annee].map((t, n) => (
 				<Texte x={250} y={490 + n * 62} p="outfit-600" c={60} f="#ffffff" l={170}>
 					{t}
@@ -111,7 +115,9 @@ const Chevrons: Modele = ({ s }) => {
 			</Texte>
 			{m.voeux.map((t, n) => (
 				<>
-					<rect x={96 + n * 306} y={1690} width={276} height={76} fill={teintes[n]} />
+					<Support t={[maj(t)]}>
+						<rect x={96 + n * 306} y={1690} width={276} height={76} fill={teintes[n]} />
+					</Support>
 					<Texte x={234 + n * 306} y={1741} p="montserrat-700" c={38} f="#ffffff" l={240}>
 						{maj(t)}
 					</Texte>
@@ -166,17 +172,19 @@ const RubanOrange: Modele = ({ s }) => {
 			</Texte>
 			<Qui p={s.un} x={550} haut={470} bas={2000} tete={[300, 400]} large={1040} />
 			<Voile id={`${id}v`} c="#1d0716" y={1160} fin={1680} o={0.95} />
-			<rect
-				x={846}
-				y={640}
-				width={180}
-				height={210}
-				rx={18}
-				fill="#1d0716"
-				fill-opacity=".45"
-				stroke="#c98a3a"
-				stroke-width="4"
-			/>
+			<Support t={[d.jour, maj(moisCourt(d))]}>
+				<rect
+					x={846}
+					y={640}
+					width={180}
+					height={210}
+					rx={18}
+					fill="#1d0716"
+					fill-opacity=".45"
+					stroke="#c98a3a"
+					stroke-width="4"
+				/>
+			</Support>
 			<Texte x={936} y={750} p="montserrat-800" c={110} f="#ffffff" l={160}>
 				{d.jour}
 			</Texte>
@@ -255,7 +263,9 @@ const Braise: Modele = ({ s }) => {
 			>
 				{b || (d.age ? `${d.age} ans` : d.fete)}
 			</Etiquette>
-			<circle cx={190} cy={1690} r={108} fill="#e3141b" />
+			<Support t={[d.jour, maj(d.mois)]}>
+				<circle cx={190} cy={1690} r={108} fill="#e3141b" />
+			</Support>
 			<Texte x={190} y={1692} p="montserrat-700" c={76} f="#ffffff" l={170}>
 				{d.jour}
 			</Texte>
@@ -350,7 +360,9 @@ const LettresPhoto: Modele = ({ s }) => {
 			>
 				{maj(coupable(m) ? m.a : d.fete)}
 			</Etiquette>
-			<path d="M80 130Q80 100 110 100H270V240Q270 280 230 280H80Z" fill="#f01c25" />
+			<Support t={[jour2(d), maj(moisCourt(d))]}>
+				<path d="M80 130Q80 100 110 100H270V240Q270 280 230 280H80Z" fill="#f01c25" />
+			</Support>
 			<Texte x={175} y={194} p="montserrat-800" c={82} f="#ffffff" l={150}>
 				{jour2(d)}
 			</Texte>
@@ -363,16 +375,18 @@ const LettresPhoto: Modele = ({ s }) => {
 					{nomEntier(d)}
 				</Texte>
 			</Penche>
-			<rect
-				x={110}
-				y={1692}
-				width={860}
-				height={138}
-				rx={28}
-				fill="none"
-				stroke="#ffffff"
-				stroke-width="3"
-			/>
+			<Support t={[maj(convier(d))]}>
+				<rect
+					x={110}
+					y={1692}
+					width={860}
+					height={138}
+					rx={28}
+					fill="none"
+					stroke="#ffffff"
+					stroke-width="3"
+				/>
+			</Support>
 			<Paragraphe
 				x={540}
 				y={1750}
@@ -460,7 +474,9 @@ const Monochrome: Modele = ({ s }) => {
 			<Texte x={300} y={300} p="mr-dafoe" c={190} f="#0c0c0c" l={420}>
 				{m.a}
 			</Texte>
-			<rect x={530} y={190} width={460} height={118} rx={59} fill="#f5123c" />
+			<Support t={[maj(`${d.jour} ${d.mois}`)]}>
+				<rect x={530} y={190} width={460} height={118} rx={59} fill="#f5123c" />
+			</Support>
 			<Texte x={760} y={270} p="bowlby-one" c={72} f="#ffffff" l={390}>
 				{maj(`${d.jour} ${d.mois}`)}
 			</Texte>
@@ -627,16 +643,18 @@ const HaloRouge: Modele = ({ s }) => {
 				{`${jourMois(d)} ${d.annee}`}
 			</Texte>
 			<Degrade id={`${id}p`} c={["#ffb31a", "#ef6a0a"]} sens="biais" />
-			<circle
-				cx={900}
-				cy={1150}
-				r={120}
-				fill="none"
-				stroke="#ffffff"
-				stroke-width="3"
-				stroke-dasharray="560 194"
-			/>
-			<circle cx={900} cy={1150} r={98} fill={`url(#${id}p)`} />
+			<Support t={[d.type === "anniversaire" ? "+1" : d.jour]}>
+				<circle
+					cx={900}
+					cy={1150}
+					r={120}
+					fill="none"
+					stroke="#ffffff"
+					stroke-width="3"
+					stroke-dasharray="560 194"
+				/>
+				<circle cx={900} cy={1150} r={98} fill={`url(#${id}p)`} />
+			</Support>
 			<Texte x={900} y={1186} p="montserrat-800" c={104} f="#ffffff" l={160}>
 				{d.type === "anniversaire" ? "+1" : d.jour}
 			</Texte>
@@ -722,7 +740,9 @@ const Didone: Modele = ({ s }) => {
 			<Qui p={s.un} x={550} haut={150} bas={1900} tete={[410, 520]} large={1180} />
 			<Voile id={`${id}v`} c="#070a14" y={900} fin={1560} o={0.96} />
 			<Degrade id={`${id}g`} c={["#f0bd4c", "#a86c12"]} sens="biais" />
-			<circle cx={190} cy={690} r={126} fill={`url(#${id}g)`} stroke="#d8dbe0" stroke-width="9" />
+			<Support t={[maj(`${d.jour} ${moisCourt(d)}`), d.annee]}>
+				<circle cx={190} cy={690} r={126} fill={`url(#${id}g)`} stroke="#d8dbe0" stroke-width="9" />
+			</Support>
 			<Texte x={190} y={682} p="gloock" c={60} f="#ffffff" l={210}>
 				{maj(`${d.jour} ${moisCourt(d)}`)}
 			</Texte>
@@ -804,8 +824,18 @@ const BleuGeant: Modele = ({ s }) => {
 			<Texte x={1000} y={1738} p="bebas-neue" c={112} f="#3c9df0" a="end" l={680}>
 				{maj(b)}
 			</Texte>
-			<rect x={80} y={1664} width={104} height={76} fill="#2f8fdb" />
-			<rect x={80} y={1664} width={208} height={76} fill="none" stroke="#2f8fdb" stroke-width="5" />
+			<Support t={[jour2(d), d.numeroMois]}>
+				<rect x={80} y={1664} width={104} height={76} fill="#2f8fdb" />
+				<rect
+					x={80}
+					y={1664}
+					width={208}
+					height={76}
+					fill="none"
+					stroke="#2f8fdb"
+					stroke-width="5"
+				/>
+			</Support>
 			<Texte x={132} y={1723} p="montserrat-800" c={58} f="#ffffff" l={92}>
 				{jour2(d)}
 			</Texte>
@@ -863,7 +893,16 @@ const Miroir: Modele = ({ s }) => {
 			/>
 			<Voile id={`${id}v`} c="#1d1e24" y={1330} fin={1800} o={0.95} />
 			<Degrade id={`${id}g`} c={["#2f3037", "#8a8b92"]} />
-			<circle cx={880} cy={1190} r={126} fill={`url(#${id}g)`} stroke="#ffffff" stroke-width="9" />
+			<Support t={[chiffres(d, ":").slice(0, 5)]}>
+				<circle
+					cx={880}
+					cy={1190}
+					r={126}
+					fill={`url(#${id}g)`}
+					stroke="#ffffff"
+					stroke-width="9"
+				/>
+			</Support>
 			<Texte x={880} y={1234} p="bebas-neue" c={124} f="#ffffff" l={220}>
 				{chiffres(d, ":").slice(0, 5)}
 			</Texte>
@@ -964,8 +1003,12 @@ const Tranches: Modele = ({ s }) => {
 				<g clip-path={`url(#${id}a)`}>{photo}</g>
 			</g>
 			<g clip-path={`url(#${id}b)`}>{photo}</g>
-			<circle cx={900} cy={1370} r={150} fill="#7a1145" />
-			<circle cx={900} cy={1370} r={122} fill="#ffffff" />
+			<Support t={[d.jour, maj(moisCourt(d)), d.annee]}>
+				<>
+					<circle cx={900} cy={1370} r={150} fill="#7a1145" />
+					<circle cx={900} cy={1370} r={122} fill="#ffffff" />
+				</>
+			</Support>
 			{[d.jour, maj(moisCourt(d)), d.annee].map((t, n) => (
 				<Texte x={900} y={1336 + n * 62} p="gloock" c={64} f="#7a1145" l={170}>
 					{t}
@@ -1158,15 +1201,17 @@ const Tulipes: Modele = ({ s }) => {
 				transform="translate(1080 0) scale(-1 1)"
 			/>
 			<Voile id={`${id}v`} c="#5a0202" y={1440} fin={1920} o={0.9} />
-			<circle
-				cx={936}
-				cy={1230}
-				r={92}
-				fill="#b80404"
-				fill-opacity=".55"
-				stroke="#ff9a72"
-				stroke-width="7"
-			/>
+			<Support t={[d.jour]}>
+				<circle
+					cx={936}
+					cy={1230}
+					r={92}
+					fill="#b80404"
+					fill-opacity=".55"
+					stroke="#ff9a72"
+					stroke-width="7"
+				/>
+			</Support>
 			<Texte x={936} y={1262} p="gilda-display" c={100} f="#ffffff" l={130}>
 				{d.jour}
 			</Texte>
@@ -1235,8 +1280,10 @@ const FeuillesOr: Modele = ({ s }) => {
 			)}
 			<Voile id={`${id}v`} c="#fbf7ee" y={1190} fin={1560} o={0.96} />
 			<Degrade id={`${id}g`} c={["#8a5a16", "#d9a24a", "#7a4a0e"]} sens="biais" />
-			<circle cx={190} cy={330} r={132} fill={`url(#${id}g)`} />
-			<circle cx={190} cy={330} r={116} fill="none" stroke="#ffffff" stroke-width="4" />
+			<Support t={[d.jour, maj(d.mois)]}>
+				<circle cx={190} cy={330} r={132} fill={`url(#${id}g)`} />
+				<circle cx={190} cy={330} r={116} fill="none" stroke="#ffffff" stroke-width="4" />
+			</Support>
 			<Texte x={190} y={330} p="bebas-neue" c={120} f="#ffffff" l={190}>
 				{d.jour}
 			</Texte>
@@ -1322,7 +1369,9 @@ const PetalesRoses: Modele = ({ s }) => {
 				coupe={{ x: 380, haut: 480, bas: 1900, tete: [290, 370], large: 890 }}
 			/>
 			<Voile id={`${id}v`} c="#fdf3f1" y={1180} fin={1620} o={0.96} />
-			<circle cx={910} cy={1150} r={112} fill="#fdf3f1" opacity=".86" />
+			<Support t={[d.jour, maj(moisCourt(d))]}>
+				<circle cx={910} cy={1150} r={112} fill="#fdf3f1" opacity=".86" />
+			</Support>
 			<Cercle
 				id={`${id}c`}
 				cx={910}

@@ -1,4 +1,4 @@
-/** Les mots des grands titres : ceux des modèles, en anglais ou en français. Le client choisit la langue, pas le texte. */
+/** Les mots des grands titres : ceux des modèles, en anglais ou en français. Le client choisit sa langue, ou écrit le sien. */
 import type { Donnees } from "../../affiches/donnees.ts";
 
 export type Langue = "fr" | "en";
@@ -14,6 +14,10 @@ export interface Mots {
 	/** Une ligne d'ouverture, au-dessus du titre. */
 	ouverture: string;
 	langue: Langue;
+	/** Le titre écrit par le client, d'une seule tenue. */
+	libre: string;
+	/** Le grand titre entier, sur une ligne. */
+	titre: string;
 }
 type Titre = readonly [a: string, the: string, b: string, sigle: string, ouverture: string];
 const TITRES: Record<string, Record<Langue, Titre>> = {
@@ -113,16 +117,63 @@ export const INTITULES: Record<string, { en: string; fr: string; origine: Langue
 			},
 		]),
 	);
-export function motsDe(d: Donnees, langue: string): Mots {
+/** « Bon anniversaire Maman » donne « BAM » ; un seul mot reste entier. */
+const initiales = (t: string) => {
+	const mots = t.split(/\s+/);
+	return (
+		mots.length < 2
+			? t
+			: mots
+					.map((m) => /[\p{L}\d]/u.exec(m)?.[0] ?? "")
+					.join("")
+					.slice(0, 4)
+	).toUpperCase();
+};
+/** Un titre libre dans les trois places d'un modèle. Les mots courts vont avec ce qui les suit. */
+function libre(t: string): [string, string, string] {
+	const mots = t.trim().split(/\s+/);
+	if (mots.length === 1) {
+		return ["", "", mots[0]];
+	}
+	// Deux lignes de longueurs voisines.
+	let coupe = 1,
+		ecart = Infinity;
+	for (let n = 1; n < mots.length; n++) {
+		const x = Math.abs(mots.slice(0, n).join(" ").length - mots.slice(n).join(" ").length);
+		if (x < ecart) {
+			ecart = x;
+			coupe = n;
+		}
+	}
+	return [mots.slice(0, coupe).join(" "), "", mots.slice(coupe).join(" ")];
+}
+/** Le titre écrit par le client, partagé entre les n places d'un modèle qui a le sien. */
+export function partager(t: string, n: number): Array<string> {
+	const mots = t.split(/\s+/),
+		places = Array.from({ length: n }, () => "");
+	if (n === 2) {
+		const [a, , b] = libre(t);
+		return a ? [a, b] : [b, ""];
+	}
+	for (const [k, m] of mots.entries()) {
+		const place = Math.min(n - 1, Math.floor((k * n) / Math.max(n, mots.length)));
+		places[place] = `${places[place]} ${m}`.trim();
+	}
+	return places;
+}
+export function motsDe(d: Donnees, langue: string, sien = ""): Mots {
 	// Un événement nommé par le client garde son nom : il n'a pas de langue à choisir.
 	const connu = Object.hasOwn(TITRES, d.type),
 		l: Langue = connu && (langue === "fr" || langue === "en") ? langue : langueDe(d.type),
-		[a, the, b, sigle, ouverture] = connu ? TITRES[d.type][l] : propres(d.fete);
+		[a, the, b, sigle, ouverture] = connu ? TITRES[d.type][l] : propres(d.fete),
+		[x, y, z] = sien ? libre(sien) : [a, the, b];
 	return {
-		a,
-		the,
-		b,
-		sigle: /^\d+$/.test(sigle) ? d.annee : sigle,
+		a: x,
+		the: y,
+		b: z,
+		libre: sien,
+		titre: [x, y, z].filter(Boolean).join(" "),
+		sigle: sien ? initiales(sien) : /^\d+$/.test(sigle) ? d.annee : sigle,
 		voeux: VOEUX[VOEUX_DE[d.type] ?? "fete"][l],
 		ouverture,
 		langue: l,

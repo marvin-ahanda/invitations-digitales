@@ -142,7 +142,7 @@ export const CONSEILS: Record<
 	string,
 	{ page: string; ouverture: string; palette: string; ecriture: string }
 > = {
-	mariage: { page: "arche", ouverture: "porte", palette: "", ecriture: "" },
+	mariage: { page: "cadres-or", ouverture: "porte", palette: "", ecriture: "" },
 	dot: { page: "roses-grises", ouverture: "ecrin", palette: "", ecriture: "" },
 	anniversaire: { page: "braise", ouverture: "ballons", palette: "", ecriture: "" },
 	bapteme: { page: "champagne", ouverture: "nuages", palette: "", ecriture: "" },

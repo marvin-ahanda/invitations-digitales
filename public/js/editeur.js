@@ -1,6 +1,7 @@
 import { installerGalerie } from "./galerie.js";
 import { ouvrir } from "./ouverture.js";
 import { installerPhoto } from "./photo.js";
+import { installerRetouches } from "./retouches.js";
 import { attendre, jouer, monter } from "./vitrine.js";
 import { installerVisiteur } from "./visiteur.js";
 
@@ -47,13 +48,18 @@ const actualiser = dernier(visiteur ? 350 : 200, async (signal) => {
 	const html = await dessiner(signal);
 	if (html) {
 		apercu.innerHTML = html;
+		retouches.montrer();
+		accorder();
 		habiller();
 		presenter();
 	}
 });
 // Les modèles de la fête, avec la photo et les mots du client. Seuls ceux qui sont à l'écran se dessinent, trois par trois.
 const pages = form.querySelector(".choix-page"),
-	LUS = "type nom_type titre age date heure lieu langue portrait_id cadrage".split(" "),
+	LUS =
+		"type nom_type titre age date heure lieu langue grand_titre premiere portrait_id cadrage".split(
+			" ",
+		),
 	visibles = new Set(),
 	dessinees = new Map(),
 	/** L'image d'exemple de chaque modèle : elle revient quand le client retire sa photo. */
@@ -214,6 +220,7 @@ function conseiller() {
 	proposer();
 }
 
+const retouches = installerRetouches(form, apercu);
 const photo = installerPhoto(
 	form,
 	({ arrivee, teintes: nouvelles }) => {
@@ -406,21 +413,35 @@ theme.addEventListener("click", (ev) => {
 });
 limiter();
 
-const ajouter = document.getElementById("ajouter-etape");
-const modele = document.querySelector(".etape").cloneNode(true);
-for (const i of modele.querySelectorAll("input")) {
-	i.removeAttribute("value");
-}
-ajouter.addEventListener("click", () => {
-	const ligne = modele.cloneNode(true);
-	ajouter.before(ligne);
-	ligne.querySelector("input").focus();
-});
-document.getElementById("etapes").addEventListener("click", (ev) => {
-	if (ev.target.matches("[data-retirer-etape]")) {
-		ev.target.closest(".etape").remove();
+/** Des lignes que le client ajoute et retire : les étapes du programme, les témoignages. */
+function lignes(zone, ligne, ajouter, max = Infinity) {
+	const modele = zone.querySelector(ligne).cloneNode(true),
+		borner = () => (ajouter.hidden = zone.querySelectorAll(ligne).length >= max);
+	for (const i of modele.querySelectorAll("input, textarea, select")) {
+		i.removeAttribute("value");
+		i.value = "";
 	}
-});
+	ajouter.addEventListener("click", () => {
+		const neuve = modele.cloneNode(true);
+		ajouter.before(neuve);
+		neuve.querySelector("input, textarea").focus();
+		borner();
+	});
+	zone.addEventListener("click", ({ target }) => {
+		if (target.matches("[data-retirer-ligne]")) {
+			target.closest(ligne).remove();
+			borner();
+		}
+	});
+	borner();
+}
+lignes(document.getElementById("etapes"), ".etape", document.getElementById("ajouter-etape"));
+const temoins = document.getElementById("temoins");
+lignes(temoins, ".temoin", document.getElementById("ajouter-temoin"), Number(temoins.dataset.max));
+/** Les témoignages ne se proposent que pour un hommage, même saisi sous « Autre ». */
+function accorder() {
+	temoins.hidden = apercu.querySelector("template").dataset.ton !== "hommage";
+}
 
 // Un visiteur retrouve le carton qu'il avait commencé, même après avoir quitté la page.
 const reprise = await visiteur?.reprendre();
@@ -434,6 +455,7 @@ if (reprise) {
 	for (const nom of SUIVENT) {
 		nommer(nom);
 	}
+	retouches.relire();
 	limiter();
 	rafraichir();
 }

@@ -1,3 +1,63 @@
+Copyright 2010-2020 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries.
+Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
+Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
+Copyright 2014 The Caveat Project Authors (https://github.com/googlefonts/caveat)
+Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name 'Dancing Script'.
+Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)
+Copyright 2016 The Alfa Slab One Project Authors (http://www.jmsole.cl | info@jmsole.cl), with Reserved Font Name "Alfa Slab".
+Copyright 2018 The Orbitron Project Authors (https://github.com/theleagueof/orbitron), with Reserved Font Name: "Orbitron"
+Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Names, 'Passion'
+Copyright 2010 The Bangers Project Authors (https://github.com/googlefonts/bangers)
+Copyright (c) 2011 by Sorkin Type Co (www.sorkintype.com),
+Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+Copyright 2012 The Fjalla One Project Authors (https://github.com/SorkinType/FjallaOne)
+Copyright 2018 The Manrope Project Authors (https://github.com/googlefonts/manrope)
+Copyright 2011 The Poiret One Project Authors (https://github.com/alexeiva/poiretone)
+Copyright 2011 The Comfortaa Project Authors (https://github.com/alexeiva/comfortaa), with Reserved Font Name "Comfortaa".
+Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+Copyright 2021 The Urbanist Project Authors (https://github.com/coreyhu/Urbanist)
+Copyright 2010 The Josefin Sans Project Authors (https://github.com/ThomasJockin/JosefinSansFont-master), with Reserved Font Name "Josefin Sans".
+Copyright 2011 The Quicksand Project Authors (https://github.com/andrew-paglinawan/QuicksandFamily), with Reserved Font Name “Quicksand”.
+Copyright (c) 2010-2014 by tyPoland Lukasz Dziedzic (team@latofonts.com) with Reserved Font Name "Lato"
+Copyright 2010 The Raleway Project Authors (impallari@gmail.com), with Reserved Font Name "Raleway".
+Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name "Playfair Display".
+Copyright (c) 2015, Christian Thalmann and the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)
+Copyright 2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)
+Copyright 2012 The Libre Caslon Display Authors (https://github.com/impallari/Libre-Caslon-Display)
+Copyright 2018 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces)
+Copyright 2015 The Bellefair Project Authors (https://github.com/shinntype/bellefair)
+Copyright (c) 2011, Denis Masharov <denis.masharov@gmail.com>,
+Copyright 2011 The Prata Project Authors (https://github.com/cyrealtype/Prata)
+Copyright 2012 The Libre Baskerville Project Authors (https://github.com/impallari/Libre-Baskerville) with Reserved Font Name Libre Baskerville.
+Copyright 2011 The Lora Project Authors (https://github.com/cyrealtype/Lora-Cyrillic), with Reserved Font Name "Lora".
+Copyright (c) 2011, TypeTogether (www.type-together.com),
+Copyright 2014-2018 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'. All Rights Reserved. Source is a trademark of Adobe in the United States and/or other countries. Copyright 2019 Google LLC.
+Copyright 2011 The Playball Project Authors (https://github.com/googlefonts/play-ball)
+Copyright 2010 The Indie Flower Authors (kimberlygeswein.com),
+Copyright 2010 The Lobster Project Authors (https://github.com/impallari/The-Lobster-Font), with Reserved Font Name "Lobster".
+Copyright 2018 The Pacifico Project Authors (https://github.com/googlefonts/Pacifico)
+Copyright (c) 2012 by Sorkin Type Co (www.sorkintype.com), with Reserved Font Name "Courgette".
+Copyright (c) 2011 by Ania Kruk (hello@aniakruk.com),
+Copyright (c) 2012, Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Names 'Quintessential'
+Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI)
+Copyright (c) 2012 by Brian J. Bonislawsky and Jim Lyles DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Mouse Memoirs"
+Copyright 2004 The Lovers Quarrel Project Authors (https://github.com/googlefonts/lovers-quarrel)
+Copyright (c), 2012 Typesenses (typesenses@live.com.ar),
+Copyright 2007-2021 The Arizonia Project Authors (https://github.com/googlefonts/arizonia)
+Copyright (c) 2011 TypeSETit, LLC (typesetit@att.net),
+Copyright 2010 The Corinthia Project Authors (https://github.com/googlefonts/corinthia)
+Copyright 2003-2021 The Mea Culpa Project Authors (https://github.com/googlefonts/mea-culpa)
+Copyright 2019 The Birthstone Project Authors (https://github.com/googlefonts/birthstone)
+Copyright 2020 The Carattere Project Authors (https://github.com/googlefonts/carattere)
+Copyright 2004-2021 The Ephesis Project Authors (https://github.com/googlefonts/ephesis)
+Copyright 2015-2021 The Luxurious Project Authors (https://github.com/googlefonts/luxurious)
+Copyright 2008 The Imperial Script Project Authors (https://github.com/googlefonts/imperial-script)
+Copyright 2020 The Ballet Project Authors (https://github.com/Omnibus-Type/Ballet)
+Copyright (c) 2011 Typesenses (typesenses@live.com.ar),
+Copyright (c) 2011, Pablo Impallari (www.impallari.com|impallari@gmail.com), Copyright (c) 2011, Brenda Gallo. (gbrenda1987@gmail.com), Copyright (c) 2011, Rodrigo Fuenzalida (www.rfuenzalida.com|hello@rfuenzalida.com), with Reserved Font Name Petit Formal Script.
+Copyright (c) 2010, Toshi Omagari (tosche@mac.com)
+Copyright 2009 The Italianno Project Authors (https://github.com/googlefonts/italianno)
 Ces polices sont distribuées sous la licence SIL Open Font License 1.1, reproduite plus bas.
 Fichiers repris des paquets @fontsource, sans modification pour cette première liste.
 

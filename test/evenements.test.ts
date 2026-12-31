@@ -282,7 +282,9 @@ describe("thème de la fête", () => {
 describe("fichiers du client", () => {
 	it("n'accepte la photo que par son propre chemin, jamais au milieu du formulaire", async () => {
 		const n = await organisateur(),
-			champ = /<input[^>]*type="file"[^>]*>/.exec(await n.lire("/evenements/nouveau"))?.[0];
+			champ = /<input[^>]*type="file"[^>]*>/.exec(
+				await n.lire("/evenements/nouveau?type=mariage"),
+			)?.[0];
 		// Sans nom, le navigateur n'envoie pas le fichier d'origine : la photo part allégée, à part.
 		expect(champ).not.toContain("name=");
 		const portrait_id = new File([JPEG], "photo.jpg", { type: "image/jpeg" });

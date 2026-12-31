@@ -1144,7 +1144,12 @@ describe("Journal et révocation", () => {
 		expect(r.d.live_card_changed).toBe(false);
 		expect((await evenement(n)).style).toBe("");
 		// Le reste est gardé d'une demande à l'autre.
-		await outil(claude, "update_invitation_style", { order: n, floating: "petales" });
+		await outil(claude, "update_invitation_style", {
+			order: n,
+			floating: "petales",
+			main_title: "Le grand jour",
+			text_fonts: { nom: "great-vibes" },
+		});
 		const v = await env.DB.prepare(
 			"SELECT contenu->>'$.style' style FROM versions WHERE evenement_id = ? AND statut = 'brouillon'",
 		)
@@ -1156,12 +1161,17 @@ describe("Journal et révocation", () => {
 			ambiance: "petales",
 			caches: ["mot"],
 			titres: { libre1: "Hébergement" },
+			grandTitre: "Le grand jour",
+			polices: { nom: "great-vibes" },
 		});
 		const fautes: Array<Record<string, unknown>> = [
 			{ palette: "fluo" },
 			{ custom_colors: { background: "red", text: "#000000", accent: "#111111" } },
 			{ sections: [{ id: "reponse", visible: false }] },
 			{ sections: [{ id: "mot", text: "Autre texte" }] },
+			{ text_fonts: { nom: "comic" } },
+			{ text_fonts: { inconnue: "great-vibes" } },
+			{ testimonials: [{ name: "Awa", relation: "Sa sœur", text: "Merci." }] },
 		];
 		for (const x of fautes) {
 			const f = await outil(claude, "update_invitation_style", { order: n, ...x });

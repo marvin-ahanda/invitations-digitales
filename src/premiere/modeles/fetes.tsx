@@ -1,16 +1,19 @@
 /** Les modèles d'anniversaire et de diplôme, première partie. Ils servent aussi aux autres fêtes heureuses. */
-import { Cercle } from "../../affiches/pieces.tsx";
+import { Adresse, H } from "../../affiches/pieces.tsx";
 import type { Police } from "../../affiches/texte.ts";
 import {
 	appel,
 	Bloc,
 	Cadre,
+	Cercle,
 	contour,
 	convier,
 	coupable,
 	Decor,
 	Degrade,
 	Etiquette,
+	exempleDe,
+	heureTenue,
 	Fonte,
 	Gris,
 	jourMois,
@@ -28,9 +31,13 @@ import {
 	Qui,
 	rendezVous,
 	Rond,
+	Support,
+	Tenant,
 	Texte,
+	useRetouche,
 	Voile,
 } from "./moteur.tsx";
+import { LETTRES_DIPLOME } from "./lettrages.ts";
 import type { Modele, Portrait } from "./moteur.tsx";
 import type { Mots } from "./mots.ts";
 
@@ -88,12 +95,13 @@ const Parchemins: Modele = ({ s }) => {
 	const { d, id, m } = s,
 		[a, b] = appel(d),
 		diplome = d.type === "diplome",
-		haut = diplome
-			? m.langue === "en"
-				? "Congratulations on your"
-				: "Félicitations pour ce"
-			: m.a,
-		mot = diplome ? (m.langue === "en" ? "Graduation" : "Diplôme") : m.b,
+		haut =
+			diplome && !m.libre
+				? m.langue === "en"
+					? "Congratulations on your"
+					: "Félicitations pour ce"
+				: m.a,
+		mot = diplome && !m.libre ? (m.langue === "en" ? "Graduation" : "Diplôme") : m.b,
 		p = "mr-dafoe" as Police,
 		neon = (c: number) => ({ f: "#fff6dc", ...contour("#ff9d2e", c * 0.05) });
 	return (
@@ -127,7 +135,9 @@ const Parchemins: Modele = ({ s }) => {
 					{b}
 				</Texte>
 			</g>
-			<rect x={740} y={1500} width={260} height={210} rx={26} fill="#ffffff" />
+			<Support t={[d.jour, maj(d.mois)]}>
+				<rect x={740} y={1500} width={260} height={210} rx={26} fill="#ffffff" />
+			</Support>
 			<Texte x={870} y={1612} p="league-gothic" c={124} f="#97182a" l={220}>
 				{d.jour}
 			</Texte>
@@ -161,7 +171,7 @@ const RubanRouge: Modele = ({ s }) => {
 				l={860}
 			>
 				{maj(
-					d.type === "diplome"
+					d.type === "diplome" && !m.libre
 						? m.langue === "en"
 							? "Congratulations"
 							: "Félicitations"
@@ -189,8 +199,9 @@ const RubanRouge: Modele = ({ s }) => {
 
 const Hbd: Modele = ({ s }) => {
 	const { d, id, m } = s,
-		lettres = Array.from(m.sigle),
-		entre = /[ÉÊ]/.test(m.sigle) ? 90 : 40,
+		sigle = useRetouche(m.sigle, "montserrat-900", "titre"),
+		lettres = Array.from(sigle?.t.replaceAll(/\s+/g, "") ?? "").slice(0, 7),
+		entre = /[ÉÊ]/.test(lettres.join("")) ? 90 : 40,
 		h = (1360 - (lettres.length - 1) * entre) / lettres.length;
 	return (
 		<>
@@ -208,24 +219,34 @@ const Hbd: Modele = ({ s }) => {
 				filtre={`url(#${id}g)`}
 				masque={`url(#${id}m)`}
 			/>
-			{lettres.map((t, n) => (
-				<Bloc
-					t={t}
-					p="montserrat-900"
-					x={270}
-					y={300 + (n + 1) * h + n * entre}
-					l={300}
-					h={h}
-					f="#ffffff"
-					min={0.5}
-				/>
-			))}
+			{sigle && (
+				<Tenant r={sigle}>
+					{lettres.map((t, n) => (
+						<Bloc
+							t={t}
+							p={sigle.p}
+							x={270}
+							y={300 + (n + 1) * h + n * entre}
+							l={300}
+							h={h}
+							f="#ffffff"
+							min={0.5}
+						/>
+					))}
+				</Tenant>
+			)}
 			<Posee
 				p={s.un}
 				pied={{ x: 540, haut: 300, bas: 1690, tete: [140, 260], large: 620 }}
 				coupe={{ x: 560, haut: 430, bas: 1800, tete: [280, 380], large: 900 }}
 			/>
 			<Voile id={`${id}v`} c="#2c1a06" y={1130} fin={1640} o={0.92} />
+			{/* Le titre du client se lit aussi en entier, au-dessus de ses initiales. */}
+			{m.libre && (
+				<Texte x={540} y={176} p="montserrat-700" c={58} e={8} f="#ffffff" l={900} info="titre">
+					{maj(m.libre)}
+				</Texte>
+			)}
 			<Cercle
 				id={`${id}c`}
 				cx={820}
@@ -279,7 +300,9 @@ const Satin: Modele = ({ s }) => {
 					<Voile id={`${id}w`} c="#0c4a86" y={1560} fin={1920} o={0.75} />
 				</>
 			)}
-			<circle cx={880} cy={250} r={132} fill="#0d3f86" stroke="#5cb7e2" stroke-width="20" />
+			<Support t={[d.jour, d.mois]}>
+				<circle cx={880} cy={250} r={132} fill="#0d3f86" stroke="#5cb7e2" stroke-width="20" />
+			</Support>
 			<Texte x={850} y={262} p={p} c={190} f="#ffffff" l={220}>
 				{d.jour}
 			</Texte>
@@ -415,13 +438,17 @@ const Ballon: Modele = ({ s }) => {
 			<Texte x={80} y={940} p="archivo-black" c={84} f="#15171c" a="start" l={270}>
 				{maj(moisCourt(d))}
 			</Texte>
-			<rect x={80} y={962} width={210} height={66} fill="#1467d8" />
+			<Support t={[d.annee]}>
+				<rect x={80} y={962} width={210} height={66} fill="#1467d8" />
+			</Support>
 			<Texte x={185} y={1013} p="montserrat-800" c={50} f="#ffffff" l={190}>
 				{d.annee}
 			</Texte>
 			<Cadre p={s.deux} x={775} y={1006} l={214} h={246} serre={s.paire ? 1 : 1.25} />
 			<Objet n="cadre-ruban" x={880} y={1130} l={380} h={396} />
-			<circle cx={930} cy={1452} r={62} fill="#1467d8" />
+			<Support t={[plus(d.type, d.jour)]}>
+				<circle cx={930} cy={1452} r={62} fill="#1467d8" />
+			</Support>
 			<Texte x={930} y={1472} p="montserrat-800" c={60} f="#ffffff" l={100}>
 				{plus(d.type, d.jour)}
 			</Texte>
@@ -469,17 +496,21 @@ function Eventail({
 	f: (n: number) => string;
 	[cle: string]: unknown;
 }) {
-	const n = t.length,
+	const r = useRetouche(t, p, "titre");
+	if (!r) {
+		return null;
+	}
+	const n = r.t.length,
 		pas = l / n;
 	return (
-		<>
-			{Array.from(t).map((x, k) => {
+		<Tenant r={r}>
+			{Array.from(r.t).map((x, k) => {
 				const t1 = n > 1 ? (2 * k) / (n - 1) - 1 : 0,
 					haut = h * (0.8 + 0.2 * t1 * t1);
 				return (
 					<Bloc
 						t={x}
-						p={p}
+						p={r.p}
 						x={540 - l / 2 + pas * (k + 0.5)}
 						y={y - (h - haut) / 2}
 						l={x === "I" ? pas * 0.42 : pas * 0.9}
@@ -491,7 +522,7 @@ function Eventail({
 					/>
 				);
 			})}
-		</>
+		</Tenant>
 	);
 }
 
@@ -520,7 +551,9 @@ const Turquoise: Modele = ({ s }) => {
 			</g>
 			<Qui p={s.un} x={s.paire ? 640 : 540} haut={330} bas={1400} tete={[340, 430]} large={960} />
 			<Voile id={`${id}v`} c="#ffffff" y={940} fin={1210} />
-			<Pinceau x={330} y={1236} l={770} h={300} f="#f9cc10" tourne={-7} graine={3} />
+			<Support t={[maj(titre(m))]}>
+				<Pinceau x={330} y={1236} l={770} h={300} f="#f9cc10" tourne={-7} graine={3} />
+			</Support>
 			<Pinceau x={420} y={1800} l={760} h={260} f="#f9cc10" tourne={-7} graine={5} />
 			<Pinceau x={-120} y={1850} l={420} h={200} f="#0f6d6a" tourne={-7} graine={8} />
 			{s.paire && <Seconde p={s.deux} x={190} haut={700} bas={1660} l={300} tete={[120, 190]} />}
@@ -592,7 +625,9 @@ const Champagne: Modele = ({ s }) => {
 				{maj(nomEntier(d))}
 			</Texte>
 			<Degrade id={`${id}g`} c={["#a87a1c", "#f0cf6a", "#a87a1c"]} sens="droite" />
-			<rect x={190} y={1600} width={700} height={118} rx={59} fill={`url(#${id}g)`} />
+			<Support t={[`le ${jourMois(d)} ${d.annee}`]}>
+				<rect x={190} y={1600} width={700} height={118} rx={59} fill={`url(#${id}g)`} />
+			</Support>
 			<Texte x={540} y={1690} p="alex-brush" c={96} f="#1a1204" l={620}>
 				{`le ${jourMois(d)} ${d.annee}`}
 			</Texte>
@@ -740,16 +775,20 @@ const Caramel: Modele = ({ s }) => {
 				large={1060}
 			/>
 			<Voile id={`${id}v`} c="#3b1c05" y={1130} fin={1700} o={0.94} />
-			<path d="M80 330V110H260" fill="none" stroke="#fff3e6" stroke-width="7" />
+			<Support t={[d.jour, maj(moisCourt(d)), d.annee]}>
+				<path d="M80 330V110H260" fill="none" stroke="#fff3e6" stroke-width="7" />
+			</Support>
 			{[d.jour, maj(moisCourt(d)), d.annee].map((t, n) => (
 				<Texte x={118} y={196 + n * 78} p="audiowide" c={74} f="#fff3e6" a="start" l={300}>
 					{t}
 				</Texte>
 			))}
-			<path
-				d="M70 1010C160 996 320 1012 420 990C404 1024 398 1044 402 1060C412 1086 398 1130 372 1176C280 1166 200 1180 96 1192C74 1184 84 1160 72 1146C88 1120 66 1090 78 1066C64 1046 84 1030 70 1010Z"
-				fill="#efe3cf"
-			/>
+			<Support t={[maj(a), maj(b)]}>
+				<path
+					d="M70 1010C160 996 320 1012 420 990C404 1024 398 1044 402 1060C412 1086 398 1130 372 1176C280 1166 200 1180 96 1192C74 1184 84 1160 72 1146C88 1120 66 1090 78 1066C64 1046 84 1030 70 1010Z"
+					fill="#efe3cf"
+				/>
+			</Support>
 			<Penche x={240} y={1100}>
 				<Texte x={240} y={b ? 1086 : 1118} p="federo" c={78} f="#4a2508" l={260}>
 					{maj(a)}
@@ -843,7 +882,9 @@ const NuitViolette: Modele = ({ s }) => {
 					{maj(b)}
 				</Texte>
 			</Penche>
-			<rect x={790} y={b ? 592 : 532} width={140} height={9} fill="#ffffff" />
+			<Support t={[a, maj(b)]}>
+				<rect x={790} y={b ? 592 : 532} width={140} height={9} fill="#ffffff" />
+			</Support>
 			<Degrade id={`${id}t`} c={["#ffd45c", "#fff3cf", "#ffffff"]} sens="droite" />
 			{coupable(m) && (
 				<Etiquette x={600} y={1260} fond="#e01019" h={92} p="outfit-400" c={68} f="#ffffff" l={420}>
@@ -883,21 +924,25 @@ const Soleil: Modele = ({ s }) => {
 			/>
 			<Qui p={s.un} x={530} haut={190} bas={1700} tete={[290, 400]} large={1020} />
 			<Degrade id={`${id}r`} c={["#e80d1c", "#4d0308"]} />
-			<rect
-				x={70}
-				y={250}
-				width={230}
-				height={390}
-				rx={22}
-				fill={`url(#${id}r)`}
-				stroke="#ff7a6a"
-				stroke-width="4"
-			/>
+			<Support t={[d.jour, maj(d.mois)]}>
+				<rect
+					x={70}
+					y={250}
+					width={230}
+					height={390}
+					rx={22}
+					fill={`url(#${id}r)`}
+					stroke="#ff7a6a"
+					stroke-width="4"
+				/>
+			</Support>
 			<Bloc t={d.jour} p="bebas-neue" x={185} y={470} l={160} h={170} f="#ffffff" />
 			<Texte x={185} y={545} p="outfit-600" c={52} f="#ffffff" l={200}>
 				{maj(d.mois)}
 			</Texte>
-			<path d="M120 580H230L190 598L252 590" fill="none" stroke="#ffffff" stroke-width="5" />
+			<Support t={[maj(d.mois)]}>
+				<path d="M120 580H230L190 598L252 590" fill="none" stroke="#ffffff" stroke-width="5" />
+			</Support>
 			<Degrade id={`${id}w`} c={["#0f8a1f", "#04340a"]} sens="droite" />
 			<Degrade id={`${id}p`} c={["#c012c9", "#3f0560"]} sens="droite" />
 			<Etiquette
@@ -1118,7 +1163,9 @@ const CoeursMagenta: Modele = ({ s }) => {
 	return (
 		<>
 			<Decor s={s} />
-			<rect x={720} y={120} width={104} height={64} fill={violet} />
+			<Support t={[d.jour]}>
+				<rect x={720} y={120} width={104} height={64} fill={violet} />
+			</Support>
 			<Texte x={772} y={168} p="montserrat-800" c={46} f="#ffffff" l={92}>
 				{d.jour}
 			</Texte>
@@ -1173,8 +1220,100 @@ const CoeursMagenta: Modele = ({ s }) => {
 	);
 };
 
+/** Où commence la composition : le mur continue au-dessus. */
+const TOGE = 250;
+/** L'écriture du nom, avec les lettres d'origine. Une lettre qui n'y est pas rend tout le nom à la police la plus proche. */
+function NomDiplome({ t, l }: { t: string; l: number }) {
+	const r = useRetouche(t, "fondamento", "nom");
+	if (!r) {
+		return null;
+	}
+	const lettres = Array.from(r.t),
+		x = 89.5,
+		y = TOGE + 1187;
+	if (r.p !== "fondamento" || !lettres.every((q) => Object.hasOwn(LETTRES_DIPLOME, q))) {
+		return (
+			<Tenant r={r}>
+				<Texte x={x} y={y} p={r.p} c={118 * r.k} f="#ffffff" a="start" l={l}>
+					{r.t}
+				</Texte>
+			</Tenant>
+		);
+	}
+	const avant = lettres.map((_, n) =>
+			lettres.slice(0, n).reduce((s, q) => s + LETTRES_DIPLOME[q][0], 0),
+		),
+		large = avant.at(-1)! + LETTRES_DIPLOME[lettres.at(-1)!][0];
+	return (
+		<Tenant r={r}>
+			<g
+				fill="#ffffff"
+				transform={`translate(${x} ${y}) scale(${Math.min(1, l / large).toFixed(3)})`}
+			>
+				{lettres.map((q, n) => (
+					<path transform={`translate(${avant[n].toFixed(1)} 0)`} d={LETTRES_DIPLOME[q][1]} />
+				))}
+			</g>
+		</Tenant>
+	);
+}
+const TogeCiel: Modele = ({ s }) => {
+	const { d, id, m } = s,
+		bravo = maj(m.libre || (m.langue === "en" ? "Congratulations" : "Félicitations"));
+	return (
+		<>
+			{exempleDe(s) === "alissa" ? (
+				<image href={`${s.decor}-exemple.webp`} {...PLEIN} />
+			) : (
+				<>
+					<Decor s={s} />
+					<Qui p={s.un} x={556} haut={TOGE + 124} bas={H + 40} tete={[360, 500]} large={1130} />
+					<Voile id={`${id}v`} c="#000000" y={TOGE + 850} fin={TOGE + 1300} />
+					<Decor s={s} avant />
+				</>
+			)}
+			<Etiquette
+				x={323}
+				y={TOGE + 1027}
+				tourne={-3.3}
+				fond="#cc0000"
+				h={66}
+				marge={34}
+				p="ubuntu-700"
+				c={39}
+				f="#ffffff"
+				l={620}
+			>
+				{bravo}
+			</Etiquette>
+			<NomDiplome t={nomEntier(d)} l={900} />
+			{[
+				d.noms.length === 2
+					? "vous invitent à fêter leur diplôme"
+					: "vous invite à fêter son diplôme",
+				`${d.date} à ${heureTenue(d)}`,
+				d.lieu,
+			].map((t, n) => (
+				<Texte
+					x={117}
+					y={TOGE + 1304 + n * 51}
+					p="source-sans"
+					c={43}
+					f="#ffffff"
+					a="start"
+					l={880}
+				>
+					{t}
+				</Texte>
+			))}
+			<Adresse x={1018} y={1862} />
+		</>
+	);
+};
+
 export const FETES: Record<string, Modele> = {
 	parchemins: Parchemins,
+	"toge-ciel": TogeCiel,
 	"ruban-rouge": RubanRouge,
 	hbd: Hbd,
 	satin: Satin,

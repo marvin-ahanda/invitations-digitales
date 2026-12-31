@@ -19,10 +19,12 @@ import {
 	Penche,
 	Qui,
 	rendezVous,
+	Support,
 	Texte,
 	Voile,
 } from "./moteur.tsx";
 import type { Modele } from "./moteur.tsx";
+import { partager } from "./mots.ts";
 import type { Mots } from "./mots.ts";
 
 const DOR = ["#fff0b8", "#eeb94a", "#b9770f", "#ffe39a"];
@@ -36,11 +38,15 @@ function defunt(d: Donnees) {
 	return { civil, prenom: mots.join(" "), nom };
 }
 const choix = <T,>(m: Mots, en: T, fr: T): T => (m.langue === "en" ? en : fr);
+/** Le grand titre du modèle, ou celui que le client a écrit, dans le même nombre de places. */
+const grand = (m: Mots, en: Array<string>, fr: Array<string>) =>
+	m.libre ? partager(m.libre, en.length) : choix(m, en, fr);
 const ans = (d: Donnees, m: Mots) => (d.age ? `${d.age} ${choix(m, "yrs", "ans")}` : "");
 
 const ChiffreGris: Modele = ({ s }) => {
 	const { d, id, m } = s,
-		{ civil, prenom, nom } = defunt(d);
+		{ civil, prenom, nom } = defunt(d),
+		[t1, t2] = grand(m, ["Called to", "Glory"], ["Dans la", "Lumière"]);
 	return (
 		<>
 			<Decor s={s} />
@@ -75,7 +81,7 @@ const ChiffreGris: Modele = ({ s }) => {
 				l={760}
 				{...contour("#161616", 14)}
 			>
-				{choix(m, "Called to", "Dans la")}
+				{t1}
 			</Texte>
 			<Texte
 				x={540}
@@ -86,7 +92,7 @@ const ChiffreGris: Modele = ({ s }) => {
 				l={820}
 				{...contour("#161616", 14)}
 			>
-				{choix(m, "Glory", "Lumière")}
+				{t2}
 			</Texte>
 			<Texte x={540} y={1424} p="marcellus" c={76} f="#ffffff" l={860}>
 				{[civil, nom && prenom].filter(Boolean).join(" ")}
@@ -96,7 +102,9 @@ const ChiffreGris: Modele = ({ s }) => {
 			</Texte>
 			{d.age && (
 				<>
-					<path d="M250 1660H400M680 1660H830" stroke="#c1121b" stroke-width="3" />
+					<Support t={[ans(d, m)]}>
+						<path d="M250 1660H400M680 1660H830" stroke="#c1121b" stroke-width="3" />
+					</Support>
 					<Etiquette
 						x={540}
 						y={1660}
@@ -111,7 +119,9 @@ const ChiffreGris: Modele = ({ s }) => {
 					</Etiquette>
 				</>
 			)}
-			<rect x={-4} y={1732} width={L + 8} height={112} fill="#6f6f6f" opacity=".62" />
+			<Support t={[maj(d.date), rendezVous(d)]}>
+				<rect x={-4} y={1732} width={L + 8} height={112} fill="#6f6f6f" opacity=".62" />
+			</Support>
 			<Texte x={540} y={1776} p="outfit-600" c={38} f="#ffffff" e={4} l={960}>
 				{maj(d.date)}
 			</Texte>
@@ -126,7 +136,7 @@ const CielCroix: Modele = ({ s }) => {
 	const { d, id, m } = s,
 		{ civil, prenom, nom } = defunt(d),
 		bleu = "#0b3f86",
-		[t1, t2, t3] = choix(m, ["Rest", "in", "Peace"], ["Repose", "en", "Paix"]);
+		[t1, t2, t3] = grand(m, ["Rest", "in", "Peace"], ["Repose", "en", "Paix"]);
 	return (
 		<>
 			<Decor s={s} />
@@ -142,16 +152,26 @@ const CielCroix: Modele = ({ s }) => {
 				masque={`url(#${id}m)`}
 			/>
 			<Penche x={780} y={200} de={-6}>
-				<Texte x={760} y={190} p="playfair-display" c={128} f="#ffffff" l={440}>
+				<Texte x={760} y={190} p="playfair-display" c={128} f="#ffffff" l={m.libre ? 520 : 440}>
 					{t1}
 				</Texte>
-				<rect x={600} y={220} width={150} height={104} fill="#ffffff" />
-				<Texte x={675} y={304} p="playfair-display" c={100} f={bleu} l={130}>
-					{t2}
-				</Texte>
-				<Texte x={890} y={312} p="playfair-display" c={128} f="#ffffff" l={270}>
-					{t3}
-				</Texte>
+				{m.libre ? (
+					<Texte x={760} y={318} p="playfair-display" c={128} f="#ffffff" l={520}>
+						{[t2, t3].filter(Boolean).join(" ")}
+					</Texte>
+				) : (
+					<>
+						<Support t={[t2]}>
+							<rect x={600} y={220} width={150} height={104} fill="#ffffff" />
+						</Support>
+						<Texte x={675} y={304} p="playfair-display" c={100} f={bleu} l={130}>
+							{t2}
+						</Texte>
+						<Texte x={890} y={312} p="playfair-display" c={128} f="#ffffff" l={270}>
+							{t3}
+						</Texte>
+					</>
+				)}
 			</Penche>
 			<Qui p={s.un} x={620} haut={400} bas={1660} tete={[330, 430]} large={960} />
 			<path
@@ -166,7 +186,11 @@ const CielCroix: Modele = ({ s }) => {
 			</Texte>
 			<path d="M586 1500V1700" stroke={bleu} stroke-width="6" />
 			<Degrade id={`${id}b`} c={["#1a5cb0", "#0a2f6b"]} />
-			<rect x={616} y={1580} width={410} height={128} rx={22} fill={`url(#${id}b)`} />
+			<Support
+				t={[`${jourMois(d)} ${d.annee}`, [d.jourSemaine, d.heure].filter(Boolean).join(" · ")]}
+			>
+				<rect x={616} y={1580} width={410} height={128} rx={22} fill={`url(#${id}b)`} />
+			</Support>
 			<Texte x={821} y={1634} p="montserrat-700" c={42} f="#ffffff" l={370}>
 				{`${jourMois(d)} ${d.annee}`}
 			</Texte>
@@ -175,15 +199,19 @@ const CielCroix: Modele = ({ s }) => {
 			</Texte>
 			{d.age && (
 				<>
-					<Ombre id={`${id}o`} y={8} r={9} o={0.4} />
-					<g filter={`url(#${id}o)`}>
-						<path
-							d="M720 1290H922V1470C922 1510 880 1530 821 1566C762 1530 720 1510 720 1470Z"
-							fill={`url(#${id}b)`}
-							stroke="#dfe9f6"
-							stroke-width="10"
-						/>
-					</g>
+					<Support t={[d.age ? choix(m, "AGE", "ÂGE") : "", String(d.age)]}>
+						<>
+							<Ombre id={`${id}o`} y={8} r={9} o={0.4} />
+							<g filter={`url(#${id}o)`}>
+								<path
+									d="M720 1290H922V1470C922 1510 880 1530 821 1566C762 1530 720 1510 720 1470Z"
+									fill={`url(#${id}b)`}
+									stroke="#dfe9f6"
+									stroke-width="10"
+								/>
+							</g>
+						</>
+					</Support>
 					<Texte x={821} y={1360} p="montserrat-700" c={50} f="#ffffff" l={170}>
 						{choix(m, "AGE", "ÂGE")}
 					</Texte>
@@ -192,7 +220,9 @@ const CielCroix: Modele = ({ s }) => {
 					</Texte>
 				</>
 			)}
-			<rect x={-4} y={1746} width={L + 8} height={94} fill={`url(#${id}b)`} />
+			<Support t={[d.lieu || choix(m, "Forever in our hearts", "À jamais dans nos cœurs")]}>
+				<rect x={-4} y={1746} width={L + 8} height={94} fill={`url(#${id}b)`} />
+			</Support>
 			<Texte x={540} y={1808} p="montserrat-600" c={42} f="#ffffff" l={980}>
 				{d.lieu || choix(m, "Forever in our hearts", "À jamais dans nos cœurs")}
 			</Texte>
@@ -203,6 +233,7 @@ const CielCroix: Modele = ({ s }) => {
 const Celebration: Modele = ({ s }) => {
 	const { d, id, m } = s,
 		{ civil, prenom, nom } = defunt(d),
+		[t1, t2] = grand(m, ["Celebration of", "Life"], ["Célébration d'une", "Vie"]),
 		bleu = "#17179a";
 	return (
 		<>
@@ -218,18 +249,20 @@ const Celebration: Modele = ({ s }) => {
 				masque={`url(#${id}m)`}
 			/>
 			<Texte x={800} y={104} p="cinzel" c={44} f={bleu} e={2} l={460} {...contour("#f4f2fd", 10)}>
-				{maj(choix(m, "Celebration of", "Célébration d'une"))}
+				{maj(t1)}
 			</Texte>
 			<Texte x={800} y={376} p="mrs-saint-delafield" c={280} f={bleu} l={420} {...contour(bleu, 4)}>
-				{choix(m, "Life", "Vie")}
+				{t2}
 			</Texte>
 			{(civil || nom) && (
 				<g transform="rotate(-4 800 500)">
-					<path
-						d="M560 462L620 470V452H980V470L1040 462L1012 500L1040 540L980 532V550H620V532L560 540L588 500Z"
-						fill="#cc1a20"
-					/>
-					<rect x={606} y={450} width={388} height={94} fill="#ea2a30" />
+					<Support t={[maj(civil || prenom)]}>
+						<path
+							d="M560 462L620 470V452H980V470L1040 462L1012 500L1040 540L980 532V550H620V532L560 540L588 500Z"
+							fill="#cc1a20"
+						/>
+						<rect x={606} y={450} width={388} height={94} fill="#ea2a30" />
+					</Support>
 					<Texte x={800} y={518} p="marcellus" c={58} f="#ffffff" l={350}>
 						{maj(civil || prenom)}
 					</Texte>
@@ -257,12 +290,14 @@ const Celebration: Modele = ({ s }) => {
 			<Degrade id={`${id}b`} c={["#3a4be0", "#10106e"]} />
 			{d.age && (
 				<>
-					<path
-						d="M700 1010Q800 980 830 960Q860 980 960 1010V1140C960 1200 900 1230 830 1270C760 1230 700 1200 700 1140Z"
-						fill={`url(#${id}b)`}
-						stroke="#ffffff"
-						stroke-width="12"
-					/>
+					<Support t={[choix(m, "AGED", "À L'ÂGE DE"), d.age, choix(m, "YEARS", "ANS")]}>
+						<path
+							d="M700 1010Q800 980 830 960Q860 980 960 1010V1140C960 1200 900 1230 830 1270C760 1230 700 1200 700 1140Z"
+							fill={`url(#${id}b)`}
+							stroke="#ffffff"
+							stroke-width="12"
+						/>
+					</Support>
 					<Texte x={830} y={1066} p="montserrat-700" c={42} f="#ffffff" l={200}>
 						{choix(m, "AGED", "À L'ÂGE DE")}
 					</Texte>
@@ -275,7 +310,9 @@ const Celebration: Modele = ({ s }) => {
 				</>
 			)}
 			<Voile id={`${id}v`} c="#f3f1ff" y={1500} fin={1800} o={0.94} />
-			<rect x={650} y={1390} width={186} height={186} rx={26} fill="#10106e" />
+			<Support t={[maj(d.jourSemaine), d.jour, maj(d.mois)]}>
+				<rect x={650} y={1390} width={186} height={186} rx={26} fill="#10106e" />
+			</Support>
 			<Texte x={743} y={1440} p="montserrat-600" c={34} f="#ffffff" l={160}>
 				{maj(d.jourSemaine)}
 			</Texte>
@@ -285,7 +322,9 @@ const Celebration: Modele = ({ s }) => {
 			<Texte x={743} y={1552} p="montserrat-600" c={34} f="#ffffff" l={164}>
 				{maj(d.mois)}
 			</Texte>
-			<rect x={858} y={1390} width={186} height={186} rx={26} fill="#e2141c" />
+			<Support t={[d.heure || d.annee]}>
+				<rect x={858} y={1390} width={186} height={186} rx={26} fill="#e2141c" />
+			</Support>
 			<Texte x={951} y={1512} p="league-gothic" c={104} f="#ffffff" l={156}>
 				{d.heure || d.annee}
 			</Texte>
@@ -307,7 +346,7 @@ const Celebration: Modele = ({ s }) => {
 const Etincelle: Modele = ({ s }) => {
 	const { d, id, m } = s,
 		{ civil, prenom, nom } = defunt(d),
-		[t1, t2] = choix(m, ["Forever in our", "Hearts"], ["À jamais dans nos", "Cœurs"]);
+		[t1, t2] = grand(m, ["Forever in our", "Hearts"], ["À jamais dans nos", "Cœurs"]);
 	return (
 		<>
 			<Decor s={s} />

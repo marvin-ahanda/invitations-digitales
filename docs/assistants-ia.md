@@ -109,36 +109,36 @@ L = lecture, M = modification directe, A = votre accord est demandé.
 
 ### Cartons, couvertures, galeries, fichiers et production
 
-| Outil                      | Rôle                              |     |
-| -------------------------- | --------------------------------- | --- |
-| `search_invitations`       | Chercher un carton                | L   |
-| `get_invitation`           | Consulter un carton               | L   |
-| `list_invitation_options`  | Pages, ouvertures et styles       | L   |
-| `update_invitation`        | Modifier un carton                | M   |
-| `update_invitation_style`  | Personnaliser le style            | M   |
-| `create_draft`             | Créer une version de travail      | M   |
-| `preview_invitation`       | Prévisualiser un carton           | L   |
-| `list_versions`            | Versions d'un carton              | L   |
-| `restore_version`          | Reprendre une ancienne version    | M   |
-| `discard_draft`            | Abandonner le brouillon           | M   |
-| `send_for_validation`      | Envoyer au client pour validation | M   |
-| `publish_version`          | Publier la version présentée      | A   |
-| `get_invitation_cover`     | Consulter la couverture           | L   |
-| `replace_invitation_cover` | Remplacer la couverture           | M   |
-| `restore_invitation_cover` | Remettre une ancienne couverture  | M   |
-| `get_invitation_gallery`   | Consulter la galerie              | L   |
-| `add_gallery_photo`        | Ajouter des photos à la galerie   | M   |
-| `replace_gallery_photo`    | Remplacer une photo de galerie    | M   |
-| `remove_gallery_photo`     | Retirer une photo de galerie      | M   |
-| `reorder_gallery_photos`   | Changer l'ordre de la galerie     | M   |
-| `update_gallery_title`     | Titre et affichage de la galerie  | M   |
-| `search_admin_assets`      | Chercher un fichier               | L   |
-| `get_admin_asset`          | Consulter un fichier              | L   |
-| `upload_admin_asset`       | Ajouter un fichier                | M   |
-| `update_admin_asset`       | Ranger un fichier                 | M   |
-| `delete_admin_asset`       | Supprimer un fichier              | A   |
-| `get_received_files`       | Fichiers d'une commande           | L   |
-| `list_correction_requests` | Demandes de correction            | L   |
+| Outil                      | Rôle                                     |     |
+| -------------------------- | ---------------------------------------- | --- |
+| `search_invitations`       | Chercher un carton                       | L   |
+| `get_invitation`           | Consulter un carton                      | L   |
+| `list_invitation_options`  | Pages, ouvertures et styles              | L   |
+| `update_invitation`        | Modifier un carton                       | M   |
+| `update_invitation_style`  | Style, polices, grand titre, témoignages | M   |
+| `create_draft`             | Créer une version de travail             | M   |
+| `preview_invitation`       | Prévisualiser un carton                  | L   |
+| `list_versions`            | Versions d'un carton                     | L   |
+| `restore_version`          | Reprendre une ancienne version           | M   |
+| `discard_draft`            | Abandonner le brouillon                  | M   |
+| `send_for_validation`      | Envoyer au client pour validation        | M   |
+| `publish_version`          | Publier la version présentée             | A   |
+| `get_invitation_cover`     | Consulter la couverture                  | L   |
+| `replace_invitation_cover` | Remplacer la couverture                  | M   |
+| `restore_invitation_cover` | Remettre une ancienne couverture         | M   |
+| `get_invitation_gallery`   | Consulter la galerie                     | L   |
+| `add_gallery_photo`        | Ajouter des photos à la galerie          | M   |
+| `replace_gallery_photo`    | Remplacer une photo de galerie           | M   |
+| `remove_gallery_photo`     | Retirer une photo de galerie             | M   |
+| `reorder_gallery_photos`   | Changer l'ordre de la galerie            | M   |
+| `update_gallery_title`     | Titre et affichage de la galerie         | M   |
+| `search_admin_assets`      | Chercher un fichier                      | L   |
+| `get_admin_asset`          | Consulter un fichier                     | L   |
+| `upload_admin_asset`       | Ajouter un fichier                       | M   |
+| `update_admin_asset`       | Ranger un fichier                        | M   |
+| `delete_admin_asset`       | Supprimer un fichier                     | A   |
+| `get_received_files`       | Fichiers d'une commande                  | L   |
+| `list_correction_requests` | Demandes de correction                   | L   |
 
 ### Invités
 

@@ -2,11 +2,22 @@
  * De quoi composer une première page à partir d'un modèle : un décor (public/modeles), de grands titres, et la personne
  * détourée posée entre les deux. Toutes les mesures sont dans le repère du carton : 1080 × 1920.
  */
+import { useContext } from "hono/jsx";
 import type { Child } from "hono/jsx";
 import { CAPITALES } from "../../affiches/chasses.ts";
 import type { Donnees } from "../../affiches/donnees.ts";
-import { H, L, Ligne, majuscule, polices } from "../../affiches/pieces.tsx";
+import {
+	Cercle as CercleNu,
+	Courbe as CourbeNue,
+	H,
+	L,
+	Ligne,
+	majuscule,
+	polices,
+} from "../../affiches/pieces.tsx";
 import type { Lettrage } from "../../affiches/pieces.tsx";
+import { ContexteRetouches, retoucher } from "../../affiches/retouches.ts";
+import type { Retouche } from "../../affiches/retouches.ts";
 import { ajuster, mesure } from "../../affiches/texte.ts";
 import type { Police } from "../../affiches/texte.ts";
 import type { Cadrage } from "../cadrage.ts";
@@ -234,6 +245,7 @@ export function Texte({
 	a = "middle",
 	l = 1000,
 	tourne,
+	info,
 	children,
 	...reste
 }: Lettrage & {
@@ -242,30 +254,76 @@ export function Texte({
 	l?: number;
 	a?: Ancre;
 	tourne?: number;
+	/** Ce que dit ce texte, quand il ne se devine pas. */
+	info?: string;
 	children: string;
 	[cle: string]: unknown;
 }) {
-	if (!children) {
+	const retouches = useContext(ContexteRetouches),
+		sien = children && retoucher(retouches, children, p, info);
+	if (!sien) {
 		return null;
 	}
-	const r = Math.min(1, l / Math.max(1, mesure(children, p, c, e))),
-		espace = e * r;
+	const { t, k } = sien,
+		corps = c * k,
+		ecart = sien.p === p ? e : 0,
+		r = Math.min(1, l / Math.max(1, mesure(t, sien.p, corps, ecart))),
+		espace = ecart * r;
 	return (
 		<text
-			{...polices[p]}
+			{...polices[sien.p]}
 			x={arrondi(a === "start" ? x : x + (a === "middle" ? espace / 2 : espace))}
 			y={arrondi(y)}
-			font-size={arrondi(c * r)}
+			font-size={arrondi(corps * r)}
 			fill={f}
 			letter-spacing={arrondi(espace) || undefined}
 			text-anchor={a === "start" ? undefined : a}
 			transform={tourne ? `rotate(${tourne} ${x} ${y})` : undefined}
+			{...sien.attributs}
 			{...reste}
 		>
-			{children}
+			{t}
 		</text>
 	);
 }
+/** Un texte fait de plusieurs pièces : le client le touche et le change d'un seul tenant. */
+export const Tenant = ({ r, children }: { r: Retouche; children: Child }) => (
+	<g {...r.attributs}>
+		<ContexteRetouches.Provider value={null}>{children}</ContexteRetouches.Provider>
+	</g>
+);
+/** Le fond d'un ou plusieurs textes : une pastille ne reste pas vide quand le client les a tous retirés. */
+export function Support({ t, children }: { t: Array<string>; children: Child }) {
+	const x = useContext(ContexteRetouches);
+	return t.some((s) => retoucher(x, s, "jost-400")) ? <>{children}</> : null;
+}
+/** Un texte en rond, puis un texte sur une courbe. */
+export function Cercle({ children, ...s }: Parameters<typeof CercleNu>[0]) {
+	const r = retoucher(useContext(ContexteRetouches), children, s.p);
+	return (
+		r && (
+			<g {...r.attributs}>
+				<CercleNu {...s} p={r.p} c={s.c * r.k}>
+					{r.t}
+				</CercleNu>
+			</g>
+		)
+	);
+}
+export function Courbe({ children, ...s }: Parameters<typeof CourbeNue>[0]) {
+	const r = retoucher(useContext(ContexteRetouches), children, s.p);
+	return (
+		r && (
+			<g {...r.attributs}>
+				<CourbeNue {...s} p={r.p} c={s.c * r.k} e={r.p === s.p ? (s.e ?? 0) : 0}>
+					{r.t}
+				</CourbeNue>
+			</g>
+		)
+	);
+}
+export const useRetouche = (t: string, p: Police, info: string) =>
+	retoucher(useContext(ContexteRetouches), t, p, info);
 /** Un contour sous les lettres : elles restent lisibles sur la personne. */
 export const contour = (c: string, n: number) => ({
 	stroke: c,
@@ -320,10 +378,12 @@ export function Bloc({
 	min = 0.55,
 	max = 1.7,
 	a = "middle",
+	info,
 	...reste
 }: {
 	t: string;
 	p: Police;
+	info?: string;
 	x?: number;
 	y: number;
 	l: number;
@@ -334,8 +394,12 @@ export function Bloc({
 	a?: Ancre;
 	[cle: string]: unknown;
 }) {
-	let c = h / cap(p),
-		k = l / Math.max(1, mesure(t, p, c));
+	const sien = retoucher(useContext(ContexteRetouches), t, p, info);
+	if (!sien) {
+		return null;
+	}
+	let c = h / cap(sien.p),
+		k = l / Math.max(1, mesure(sien.t, sien.p, c));
 	if (k < min) {
 		c *= k / min;
 		k = min;
@@ -343,14 +407,15 @@ export function Bloc({
 	k = Math.min(k, max);
 	return (
 		<text
-			{...polices[p]}
+			{...polices[sien.p]}
 			font-size={arrondi(c)}
 			fill={f}
 			text-anchor={a === "start" ? undefined : a}
 			transform={`translate(${arrondi(x)} ${arrondi(y)}) scale(${k.toFixed(3)} 1)`}
+			{...sien.attributs}
 			{...reste}
 		>
-			{t}
+			{sien.t}
 		</text>
 	);
 }
@@ -372,15 +437,20 @@ export function Paragraphe({
 	i?: number;
 	a?: Ancre;
 }) {
-	const { corps, lignes } = ajuster(t, s.p, s.c, l, n, s.e);
+	const sien = retoucher(useContext(ContexteRetouches), t, s.p);
+	if (!sien) {
+		return null;
+	}
+	const e = sien.p === s.p ? s.e : 0,
+		{ corps, lignes } = ajuster(sien.t, sien.p, s.c * sien.k, l, n, e);
 	return (
-		<>
+		<g {...sien.attributs}>
 			{lignes.map((x, k) => (
-				<Ligne {...s} c={corps} y={arrondi(s.y + k * corps * i)}>
+				<Ligne {...s} p={sien.p} e={e ?? 0} c={corps} y={arrondi(s.y + k * corps * i)}>
 					{x}
 				</Ligne>
 			))}
-		</>
+		</g>
 	);
 }
 
@@ -411,14 +481,20 @@ export function Etiquette({
 	bord?: string;
 	children: string;
 }) {
-	const m = marge ?? h * 0.42,
-		k = Math.min(1, (l - m * 2) / mesure(children, s.p, s.c, s.e)),
-		c = arrondi(s.c * k),
-		e = arrondi((s.e ?? 0) * k),
-		large = mesure(children, s.p, c, e) + m * 2,
+	const sien = retoucher(useContext(ContexteRetouches), children, s.p);
+	if (!sien) {
+		return null;
+	}
+	const { t, p } = sien,
+		espace = p === s.p ? (s.e ?? 0) : 0,
+		m = marge ?? h * 0.42,
+		k = Math.min(1, (l - m * 2) / Math.max(1, mesure(t, p, s.c * sien.k, espace))),
+		c = arrondi(s.c * sien.k * k),
+		e = arrondi(espace * k),
+		large = mesure(t, p, c, e) + m * 2,
 		g = a === "start" ? x : a === "end" ? x - large : x - large / 2;
 	return (
-		<g transform={tourne ? `rotate(${tourne} ${x} ${y})` : undefined}>
+		<g {...sien.attributs} transform={tourne ? `rotate(${tourne} ${x} ${y})` : undefined}>
 			<rect
 				x={arrondi(g)}
 				y={arrondi(y - h / 2)}
@@ -429,8 +505,8 @@ export function Etiquette({
 				stroke={bord}
 				stroke-width={bord ? 3 : undefined}
 			/>
-			<Ligne {...s} c={c} e={e} x={arrondi(g + large / 2)} y={arrondi(y + (c * cap(s.p)) / 2)}>
-				{children}
+			<Ligne {...s} p={p} c={c} e={e} x={arrondi(g + large / 2)} y={arrondi(y + (c * cap(p)) / 2)}>
+				{t}
 			</Ligne>
 		</g>
 	);
@@ -582,9 +658,11 @@ export function appel(d: Donnees): [string, string] {
 	return [a, b && d.noms.length === 2 ? `& ${b}` : b];
 }
 export const nomEntier = (d: Donnees) => appel(d).filter(Boolean).join(" ");
+/** « 14 h » ne se coupe pas en fin de ligne. */
+export const heureTenue = (d: Donnees) => d.heure.replaceAll(" ", "\u00A0");
 /** « Samedi 19 juin 2027 à 14 h, Domaine des Palmiers, Kribi ». */
 export const convier = (d: Donnees) =>
-	[majuscule(d.date) + (d.heure ? ` à ${d.heure}` : ""), d.lieu].filter(Boolean).join(", ");
+	[majuscule(d.date) + (d.heure ? ` à ${heureTenue(d)}` : ""), d.lieu].filter(Boolean).join(", ");
 const COUPES: Record<string, [string, string]> = {
 	Birthday: ["Birth", "day"],
 	Anniversaire: ["Anni", "versaire"],
@@ -677,14 +755,18 @@ export function Rond({
 	const h = cap(p);
 	return (
 		<>
-			<circle cx={x} cy={y} r={r} fill={fond} stroke={bord} stroke-width={bord && epais} />
-			<Texte x={x} y={y + r * 0.12} p={p} c={(r * 0.72) / h} f={f} l={r * 1.35}>
+			<Support t={[d.jour, maj(long ? d.mois : moisCourt(d))]}>
+				<circle cx={x} cy={y} r={r} fill={fond} stroke={bord} stroke-width={bord && epais} />
+			</Support>
+			<Texte x={x} y={y + r * 0.12} p={p} c={(r * 0.72) / h} f={f} l={r * 1.35} info="date">
 				{d.jour}
 			</Texte>
-			<Texte x={x} y={y + r * 0.58} p={p} c={(r * 0.3) / h} f={f} l={r * 1.4}>
+			<Texte x={x} y={y + r * 0.58} p={p} c={(r * 0.3) / h} f={f} l={r * 1.4} info="date">
 				{maj(long ? d.mois : moisCourt(d))}
 			</Texte>
 		</>
 	);
 }
+/** La photo d'un de nos exemples, montrée avec sa composition d'origine : « alissa », ou rien. */
+export const exempleDe = (s: Scene) => /^\/premieres\/([a-z-]+)\.webp$/.exec(s.un.photo)?.[1] ?? "";
 export type Modele = (p: { s: Scene }) => Child;
