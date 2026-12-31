@@ -93,7 +93,7 @@ export const Atelier = () => (
 				<p class="aide">
 					Ne change que la première page. La suite du carton garde ce que dit le formulaire.
 				</p>
-				<div class="gestes">
+				<div class="sur-ce-texte">
 					<button type="button" class="bouton second petit" data-retirer>
 						Retirer ce texte
 					</button>

@@ -35,6 +35,7 @@
 	border-color: var(--bord-fort);
 }
 .choix-polices li b {
+	flex: none;
 	overflow: hidden;
 	max-width: 60%;
 	color: var(--trait);
@@ -156,7 +157,10 @@ html:has(#atelier[open]) {
 	font-size: 14px;
 	line-height: 1.4;
 }
-#atelier .reecrire .gestes {
+#atelier .reecrire .sur-ce-texte .bouton {
+	border: 1px solid var(--bord-fort);
+}
+#atelier .reecrire .sur-ce-texte {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
